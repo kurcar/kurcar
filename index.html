@@ -154,7 +154,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .flipper{display:grid;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.7,.2,1)}
 .flipbox.flipped .flipper{transform:rotateY(180deg)}
 .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex}
-.face.back{transform:rotateY(180deg)}
+.face.reves{transform:rotateY(180deg)}
 .face .card{max-width:none;width:100%}
 .fliphint{margin:8px 0 0;color:#c2ccd5;font-size:.78rem;text-align:center}
 .cback{display:flex;flex-direction:column;background:var(--paper)}
@@ -1772,9 +1772,13 @@ function backHTML(c){
 async function genBack(c){
   const sample=await obtenerIA();
   if(!sample)throw {code:"no_sample"};
-  const r=await sample.json(`Escribe el reverso de una carta coleccionable del coche "${c.marca} ${c.modelo}" (${c.anio||""}, ${c.cv||"?"} CV). Responde SOLO JSON: {"reverso":string,"curiosidades":[string,string]}
+  const pedir=()=>sample.json(`Escribe el reverso de una carta coleccionable del coche "${c.marca} ${c.modelo}" (${c.anio||""}, ${c.cv||"?"} CV). Responde SOLO JSON: {"reverso":string,"curiosidades":[string,string]}
 - reverso: 3-4 frases en español de España, entre 280 y 380 caracteres, con el tono de un programa de coches británico irreverente: si es un coche corriente o aburrido, irónico y gracioso; si es deportivo, especial o un clásico, pura poesía épica. Sin nombrar a presentadores ni programas. Solo si encaja con el carácter del coche (un deportivo bruto, un clásico con mala fama, una anécdota de carretera), y no en la mayoría de cartas, puedes soltar como mucho una expresión malsonante o de bar muy española, bien integrada en la frase, como haría un buen narrador: "ponía los huevos de corbata", "el padre cagándose en todo", "tener un par", "con cara de gilipollas". Nunca metida a la fuerza ni al final para rematar; nada sexual ni insultos a personas o colectivos.
 - curiosidades: 2 datos curiosos reales y comprobables del modelo, una frase cada uno. Si no estás seguro de un dato, elige otro más conocido. Nada inventado.`,{modelTier:"default",cache:false});
+  /* si falla (Google saturado un momento, respuesta rara), se reintenta una vez sola; los límites no se reintentan */
+  let r;try{r=await pedir();if(Array.isArray(r))r=r[0];if(!r?.reverso)throw {code:"empty"}}
+  catch(e){if(["limite_diario","sin_cuenta","no_sample","clave_google"].includes(e?.code))throw e;
+    await new Promise(ok=>setTimeout(ok,e?.code==="rate_limited"?8000:2500));r=await pedir();if(Array.isArray(r))r=r[0]}
   if(!r?.reverso)throw {code:"empty"};
   return {reverso:String(r.reverso).slice(0,600),curiosidades:(Array.isArray(r.curiosidades)?r.curiosidades:[]).slice(0,3).map(x=>String(x).slice(0,220))};
 }
@@ -2817,7 +2821,7 @@ function analysis(c){
 }
 function showCard(i){
   cur=(i+view.length)%view.length;const c=view[cur];
-  $("#sh-stage").innerHTML=`<div class="flipbox" role="button" tabindex="0" aria-label="Ampliar la carta"><div class="flipper"><div class="face front">${cardHTML(c)}</div><div class="face back">${backHTML(c)}</div></div></div><p class="fliphint">Toca para darle la vuelta · pellizca con dos dedos para ampliar</p>`;
+  $("#sh-stage").innerHTML=`<div class="flipbox" role="button" tabindex="0" aria-label="Ampliar la carta"><div class="flipper"><div class="face front">${cardHTML(c)}</div><div class="face reves">${backHTML(c)}</div></div></div><p class="fliphint">Toca para darle la vuelta · pellizca con dos dedos para ampliar</p>`;
   $("#sh-anal").innerHTML=analysis(c)+(c.alt&&c.h?versionBox(c):"");
   $("#sh-anal").onclick=async e=>{const b=e.target.closest("[data-alt]");if(!b)return;await switchVersion(c,+b.dataset.alt);showCard(cur)};
   $("#sh-pos").textContent=`${cur+1} / ${view.length}`;
@@ -2836,8 +2840,8 @@ function showCard(i){
   if(gb)gb.onclick=async e=>{e.stopPropagation();gb.disabled=true;const st=box.querySelector(".genst");st.textContent="Escribiendo…";
     try{const r=await genBack(c);Object.assign(c,r);const own=mine.find(x=>x.id===c.id);
       if(own){Object.assign(own,r);await guardarCarta(own)}else REV[(c.marca+" "+c.modelo).trim()]=[r.reverso,r.curiosidades];
-      box.querySelector(".face.back").innerHTML=backHTML(c)}
-    catch(err){gb.disabled=false;st.textContent=err?.code==="no_sample"?"Para escribirla tienes que entrar en tu cuenta.":err?.code==="rate_limited"?"Espera un minuto y vuelve a probar.":err?.code==="limite_diario"?"Has gastado los usos de hoy. Mañana más.":"No ha salido. Prueba otra vez."}};
+      box.querySelector(".face.reves").innerHTML=backHTML(c)}
+    catch(err){gb.disabled=false;st.textContent=err?.code==="no_sample"?"Para escribirla tienes que entrar en tu cuenta.":err?.code==="rate_limited"?"Espera un minuto y vuelve a probar.":err?.code==="limite_diario"?"Has gastado los usos de hoy. Mañana más.":`No ha salido. Prueba otra vez. (${String(err?.code||"error").slice(0,30)})`}};
   box.onpointermove=e=>{if(e.pointerType!=="mouse"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
     box.style.transform=`rotateY(${(x-.5)*12}deg) rotateX(${(.5-y)*10}deg)`;box.style.setProperty("--mx",x*100+"%");box.style.setProperty("--my",y*100+"%");box.style.setProperty("--glow",1)};
   box.onpointerleave=()=>{box.style.transform="";box.style.setProperty("--glow",0)};
