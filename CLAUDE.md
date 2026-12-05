@@ -59,7 +59,8 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - `iaGemini.json(prompt,{images})` imita a `sample.json`: añade `IA_NOTA` (formato JSON, cajas en 0-1) y `cajasIA()` pasa cajas en escala 0-1000/`box_2d` a fracciones.
 - Función de Supabase: `supabase/functions/kurcar-ia/index.ts` (Deno). Comprueba la cuenta y el límite diario (`kurcar_ia_contar`, `supabase/ia.sql`, 25 usos/día/jugador), y prueba modelos en orden (`GEMINI_MODELOS`, por defecto gemini-flash-latest → 2.5-flash → flash-lite) si uno no existe o se queda sin cuota.
 - Secretos en Supabase (Edge Functions → Secrets): `GEMINI_API_KEY` (clave gratis de Google AI Studio, de Pedro). NUNCA en el repo.
-- Límite de cazas: `CAZAS_DIA=10` fotos al día por jugador (en el navegador, `meta.caz`; contador "X de 10 fotos" en la barra de hoy). Si la IA no llega a contestar, la foto no cuenta. Aparte, Supabase limita a 25 usos de IA al día (cazas + historias).
+- Cuentas de IA por jugador y día: `CAZAS_DIA=10` fotos de caza + `HISTORIAS_DIA=15` historias del reverso = 25, igual que el límite de Supabase (`meta.caz` = {d, n cazas, h historias}; contador "X de 10 fotos" en la barra de hoy). Si la IA no llega a contestar, no cuenta.
+- Los sobres NO gastan IA (sus cartas ya están en el código). Las historias del reverso de los coches del catálogo van escritas en `REV`: todo coche que salga en sobres debe tener su historia en `REV`, así darle la vuelta no gasta IA.
 - Plan gratis de Google: límite de peticiones al día, y Google puede usar lo que se envía para mejorar sus productos.
 - Prueba sin internet de la función: con Deno, simulando `fetch` (ver historial de la sesión).
 
