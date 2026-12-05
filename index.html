@@ -1680,7 +1680,7 @@ function backHTML(c){
   </article>`;
 }
 async function genBack(c){
-  let sample=null;try{sample=await window.claude?.use?.("sample")}catch(_){}
+  const sample=await obtenerIA();
   if(!sample)throw {code:"no_sample"};
   const r=await sample.json(`Escribe el reverso de una carta coleccionable del coche "${c.marca} ${c.modelo}" (${c.anio||""}, ${c.cv||"?"} CV). Responde SOLO JSON: {"reverso":string,"curiosidades":[string,string]}
 - reverso: 3-4 frases en español de España, entre 280 y 380 caracteres, con el tono de un programa de coches británico irreverente: si es un coche corriente o aburrido, irónico y gracioso; si es deportivo, especial o un clásico, pura poesía épica. Sin nombrar a presentadores ni programas. Solo si encaja con el carácter del coche (un deportivo bruto, un clásico con mala fama, una anécdota de carretera), y no en la mayoría de cartas, puedes soltar como mucho una expresión malsonante o de bar muy española, bien integrada en la frase, como haría un buen narrador: "ponía los huevos de corbata", "el padre cagándose en todo", "tener un par", "con cara de gilipollas". Nunca metida a la fuerza ni al final para rematar; nada sexual ni insultos a personas o colectivos.
@@ -1785,6 +1785,31 @@ const SUPABASE_CLAVE="sb_publishable_wg5n9VgRHLxu0cRTeVO7PQ_mZJpygWR";
 const sb=(()=>{try{return window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_CLAVE):null}catch(e){console.warn("Kurcar: sin Supabase",e);return null}})();
 let cuenta=null; /* {id, email} del jugador conectado, o null si juega sin cuenta */
 
+/* ---------- IA: Gemini (Google) a través de la función "kurcar-ia" de Supabase ----------
+   Sustituye a la IA que el juego tenía dentro de claude.ai. Se usa igual: ia.json(instrucciones,{images:[foto]}).
+   La clave de Google está guardada en Supabase, nunca aquí. Hace falta cuenta, y hay un límite de usos al día.
+   Si el juego se abre dentro de claude.ai, sigue usando la IA de Claude. */
+const IA_NOTA="\n\nIMPORTANTE (formato): responde únicamente con el JSON pedido, sin texto antes ni después y sin bloques de código. Todos los textos en español de España. Si se piden cajas con x, y, w, h, van en fracciones de la imagen entre 0 y 1 (no en píxeles ni en escala 0-1000). No te inventes datos que no se vean o no sepas: usa el valor vacío o null que indiquen las instrucciones.";
+const blobB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=ko;r.readAsDataURL(b)});
+/* Gemini a veces da las cajas en su escala nativa (0-1000, o box_2d=[ymin,xmin,ymax,xmax]): se pasan a fracciones 0-1 */
+function cajasIA(v){
+  if(Array.isArray(v))return v.map(cajasIA);
+  if(!v||typeof v!=="object")return v;
+  if(Array.isArray(v.box_2d)&&v.box_2d.length===4&&!("x" in v)){const [y0,x0,y1,x1]=v.box_2d.map(Number);return {x:x0/1000,y:y0/1000,w:(x1-x0)/1000,h:(y1-y0)/1000}}
+  const k=["x","y","w","h"];
+  if(k.every(n=>typeof v[n]==="number")){const m=Math.max(...k.map(n=>v[n]));if(m>1.5&&m<=1000){const o={...v};k.forEach(n=>o[n]=v[n]/1000);return o}return v}
+  const o={};for(const [n,x] of Object.entries(v))o[n]=cajasIA(x);return o}
+const iaGemini={async json(prompt,opts={}){
+  const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
+  const {data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes}});
+  if(error){let code="error";try{const j=await error.context?.json?.();code=j?.code||code;console.warn("Kurcar IA:",j)}catch(_){}
+    throw {code:code==="cuota_google"?"rate_limited":code,message:String(error.message||"")}}
+  if(!data?.ok)throw {code:data?.code||"error"};
+  return cajasIA(data.json)}};
+/* Devuelve la IA disponible: la de Claude (dentro de claude.ai) o Gemini (con cuenta). fondo=true: tareas automáticas,
+   que con Gemini no se hacen para no gastar los usos diarios del jugador. */
+async function obtenerIA(fondo){try{const s=await window.claude?.use?.("sample");if(s)return s}catch(_){}return (!fondo&&sb&&cuenta)?iaGemini:null}
+
 const AlmacenSupabase={
   nombre:"Supabase",
   async cargar(){
@@ -1866,7 +1891,7 @@ async function initStore(){
 function dataUrlBlob(u){try{const m=/^data:([^;]+);base64,(.*)$/.exec(u||"");if(!m)return null;const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1]})}catch(_){return null}}
 let repricing=false,repriceOff=false;
 async function repriceCaught(){if(repricing||repriceOff)return;const todo=mine.filter(c=>!c.premio&&c.t&&c.h&&c.pv!==2);if(!todo.length)return;
-  let sample=null;try{sample=await window.claude?.use?.("sample")}catch(_){}if(!sample)return;repricing=true;
+  const sample=await obtenerIA(true);if(!sample)return;repricing=true;
   for(const c of todo){try{const b=dataUrlBlob(c.foto);
       const r=await sample.json(`Eres tasador de vehículos en España. Mira la foto adjunta y estos datos: ${c.marca} ${c.modelo}, año ${c.anio||"?"}, ${c.cv||"?"} CV.
 Di cuánto vale HOY en España este vehículo concreto tal como se ve: mercado de segunda mano real para esa versión y año. Si es una ambulancia, taxi, policía, camper, grúa, furgón rotulado o lleva otra transformación o equipamiento especial, inclúyelo en el valor. Si es un clásico o un mito, su valor de colección en buen estado.
@@ -2030,8 +2055,8 @@ function setStatus(t,cls){const s=$("#status");s.textContent=t;s.className="stat
 $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
   $("#fresh").innerHTML="";
-  let sample=null; try{sample=await window.claude?.use?.("sample")}catch(_){}
-  if(!sample){setStatus("Aquí no puedo reconocer coches. Abre la página en Claude con tu cuenta.","bad");return}
+  const sample=await obtenerIA();
+  if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
   try{
     startBusy();
     const img=await loadImg(file);
@@ -2092,7 +2117,7 @@ Reglas:
     $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
   }catch(err){
     const code=err?.code;
-    setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":"No he podido leer la foto. Prueba con otra más clara.","bad");
+    setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
   }finally{stopBusy();renderToday()}
 };
 let busyT=null;
@@ -2646,7 +2671,7 @@ function showCard(i){
     try{const r=await genBack(c);Object.assign(c,r);const own=mine.find(x=>x.id===c.id);
       if(own){Object.assign(own,r);await guardarCarta(own)}else REV[(c.marca+" "+c.modelo).trim()]=[r.reverso,r.curiosidades];
       box.querySelector(".face.back").innerHTML=backHTML(c)}
-    catch(err){gb.disabled=false;st.textContent=err?.code==="no_sample"?"Aquí no puedo escribirla. Ábrela en Claude con tu cuenta.":err?.code==="rate_limited"?"Espera un minuto y vuelve a probar.":"No ha salido. Prueba otra vez."}};
+    catch(err){gb.disabled=false;st.textContent=err?.code==="no_sample"?"Para escribirla tienes que entrar en tu cuenta.":err?.code==="rate_limited"?"Espera un minuto y vuelve a probar.":err?.code==="limite_diario"?"Has gastado los usos de hoy. Mañana más.":"No ha salido. Prueba otra vez."}};
   box.onpointermove=e=>{if(e.pointerType!=="mouse"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
     box.style.transform=`rotateY(${(x-.5)*12}deg) rotateX(${(.5-y)*10}deg)`;box.style.setProperty("--mx",x*100+"%");box.style.setProperty("--my",y*100+"%");box.style.setProperty("--glow",1)};
   box.onpointerleave=()=>{box.style.transform="";box.style.setProperty("--glow",0)};
@@ -3893,7 +3918,7 @@ async function hidePlate(cv,box){if(!box||!(box.w>0&&box.h>0))return false;const
 function imgFromUrl(u){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u})}
 let plateFixing=false,plateFixOff=false;
 async function fixOldPlates(){if(plateFixing||plateFixOff)return;const todo=mine.filter(c=>c.h&&c.foto&&c.pf!==2);if(!todo.length)return;
-  let sample=null;try{sample=await window.claude?.use?.("sample")}catch(_){}if(!sample)return;plateFixing=true;
+  const sample=await obtenerIA(true);if(!sample)return;plateFixing=true;
   for(const c of todo){try{const b=dataUrlBlob(c.foto);
       const r=await sample.json(`En esta foto de un coche, la matrícula está tapada con un rectángulo liso (blanco, gris o del color de la placa, a veces con la franja azul) o todavía se ve. Localiza ESE rectángulo o la placa.
 Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null} en fracciones de la imagen (0 a 1, origen arriba a la izquierda; x,y = esquina superior izquierda). Ajusta la caja al borde exterior de la placa o parche. null si no hay ninguno.`,{images:b?[b]:[],modelTier:"default",cache:false});

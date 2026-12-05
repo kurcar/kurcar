@@ -24,7 +24,7 @@ El artifact usaba el "runtime" de claude.ai, que FUERA de claude.ai no existe. H
 | `db.collection("data/users/...")` | Guardar colección de cada jugador | — | ✅ HECHO: `Almacen` = navegador sin cuenta, Supabase con cuenta (ver abajo) |
 | `db.collection("matriculas")` | Registro de matrículas ya fotografiadas | buscar `registry()` | Supabase (pendiente) |
 | `db.collection("intercambios")` | Cambios de cartas repetidas entre jugadores | — | ✅ HECHO: mercadillo con Supabase (ver abajo) |
-| `sample.json(...)` | IA: reverso de carta, tasación por foto, motor de juego, tapar matrícula | líneas ~1627, 1685, 1854, 3664 | API de Claude llamada desde un servidor (nunca poner la API key en el navegador) |
+| `sample.json(...)` | IA: reverso de carta, tasación por foto, motor de juego, tapar matrícula | buscar `obtenerIA` | ✅ HECHO: Gemini (gratis) vía función de Supabase `kurcar-ia` (ver abajo) |
 
 ## Guardado de la colección (`Almacen`) y Supabase
 Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.html` (buscar "Almacen"). Cada almacén tiene 4 funciones: `cargar()`, `guardarCarta(c)`, `borrarCarta(id)`, `guardarMeta(m)`.
@@ -37,6 +37,14 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Ajustes hechos en Supabase: "Confirm email" APAGADO (el email gratis de Supabase no llega a gente de fuera del equipo); Site URL = https://kurcar.github.io/kurcar/.
 - Librería: `@supabase/supabase-js@2.118.0` desde jsDelivr. Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
 - `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`: el registro de matrículas está pendiente.
+
+## IA con Gemini (cazar coches) — decidido por Pedro el 05-12-2026: gratis con Google
+- `obtenerIA(fondo)` en `index.html`: dentro de claude.ai usa la IA de Claude; fuera, `iaGemini` (hace falta cuenta). Las tareas automáticas (`fondo=true`: retasar y re-tapar matrículas de cartas antiguas) NO usan Gemini, para no gastar usos.
+- `iaGemini.json(prompt,{images})` imita a `sample.json`: añade `IA_NOTA` (formato JSON, cajas en 0-1) y `cajasIA()` pasa cajas en escala 0-1000/`box_2d` a fracciones.
+- Función de Supabase: `supabase/functions/kurcar-ia/index.ts` (Deno). Comprueba la cuenta y el límite diario (`kurcar_ia_contar`, `supabase/ia.sql`, 25 usos/día/jugador), y prueba modelos en orden (`GEMINI_MODELOS`, por defecto gemini-flash-latest → 2.5-flash → flash-lite) si uno no existe o se queda sin cuota.
+- Secretos en Supabase (Edge Functions → Secrets): `GEMINI_API_KEY` (clave gratis de Google AI Studio, de Pedro). NUNCA en el repo.
+- Plan gratis de Google: límite de peticiones al día, y Google puede usar lo que se envía para mejorar sus productos.
+- Prueba sin internet de la función: con Deno, simulando `fetch` (ver historial de la sesión).
 
 ## Mercadillo de cromos (intercambios)
 - SQL en `supabase/intercambios.sql` (se puede re-ejecutar sin error). Tablas `perfiles` (apodo único, visible para jugadores con cuenta) y `ofertas`.
