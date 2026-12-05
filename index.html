@@ -1371,7 +1371,7 @@ body.mom-open{overflow:hidden}
     <button class="mk-open" id="mk-open"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Mercadillo de cromos</span><b></b></button>
     <div class="gbar">
       <div class="seg" role="group" aria-label="Filtrar cartas" id="filt">
-        <button data-f="todas" aria-pressed="true">Todas</button><button data-f="cazadas" aria-pressed="false">Cazadas</button><button data-f="premios" aria-pressed="false">Premios</button><button data-f="regalo" aria-pressed="false">Regalo</button>
+        <button data-f="todas" aria-pressed="true">Todas</button><button data-f="cazadas" aria-pressed="false">Cazadas</button><button data-f="premios" aria-pressed="false">Premios</button>
       </div>
       <div class="seg icons" role="group" aria-label="Vista" id="vmode"><button data-v="lista" aria-pressed="true" aria-label="Lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button data-v="cuadricula" aria-pressed="false" aria-label="Cuadrícula"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button></div>
       <div class="gctl">
@@ -1498,7 +1498,7 @@ body.mom-open{overflow:hidden}
   <div class="pk-bg"></div><div class="pk-rays"></div><div class="pk-beams"></div>
   <canvas id="pk-fx" aria-hidden="true"></canvas>
   <div class="pk-stage">
-    <button class="pk-pack" id="pk-pack" aria-label="Abrir el sobre"><span class="pk-top"></span><span class="pk-logo">Kurcar</span><span class="pk-kind" id="pk-kind">Sobre</span><span class="pk-n">5 cromos</span></button>
+    <button class="pk-pack" id="pk-pack" aria-label="Abrir el sobre"><span class="pk-top"></span><span class="pk-logo">Kurcar</span><span class="pk-kind" id="pk-kind">Sobre</span><span class="pk-n" id="pk-n">5 cromos</span></button>
     <div class="pk-card" id="pk-card"></div>
     <div class="pk-sum" id="pk-sum" hidden><p class="label">Tu sobre</p><div class="minis" id="pk-grid"></div></div>
     <p class="pk-hint" id="pk-hint" aria-live="polite"></p>
@@ -1824,6 +1824,7 @@ const AlmacenSupabase={
     return {cartas,meta:pr?pr.datos:null}},
   async guardarCarta(c){const {error}=await sb.from("cartas").upsert({user_id:cuenta.id,id:c.id,datos:copiaPlana(c),actualizado:new Date().toISOString()});if(error)throw error},
   async borrarCarta(id){const {error}=await sb.from("cartas").delete().eq("id",id);if(error)throw error},
+  async vaciar(ids){for(let i=0;i<ids.length;i+=200){const {error}=await sb.from("cartas").delete().in("id",ids.slice(i,i+200));if(error)throw error}},
   async guardarMeta(m){const {error}=await sb.from("progreso").upsert({user_id:cuenta.id,datos:copiaPlana(m),actualizado:new Date().toISOString()});if(error)throw error}
 };
 
@@ -1839,7 +1840,7 @@ const MODO_CARRERAS=false;
 /* ---------- estado de la partida en memoria ---------- */
 let mine=[], meta={claimed:{},packs:[]}, db=null, uid=null;const openedPacks=new Set();
 /* uid: id del jugador en Supabase cuando ha entrado (lo usa el mercadillo). db: era la base de datos de claude.ai (matrículas); sigue en null */
-function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0}}
+function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1}}
 let avisadoFallo=false;
 function falloGuardar(e){console.error("Kurcar: no se pudo guardar",e);if(!avisadoFallo){avisadoFallo=true;try{setStatus(Almacen===AlmacenSupabase?"Ojo: no he podido guardar en la nube. Revisa tu conexión.":"Ojo: no he podido guardar tu colección en este navegador.","bad")}catch(_){}}}
 async function guardarCarta(c){try{await Almacen.guardarCarta(c)}catch(e){falloGuardar(e)}}
@@ -1871,14 +1872,29 @@ async function cargarDeLaNube(){
     return {cartas:[...nube.cartas,...nuevas],meta:m}}
   return nube}
 
+/* ---------- temporadas: empezar de cero ----------
+   Al subir TEMPORADA, todos los jugadores empiezan sin cartas (en la nube y en el navegador)
+   y reciben un sobre de bienvenida. Temporada 2: puesta a cero del 05-12-2026 (petición de Pedro). */
+const TEMPORADA=2;
+const SOBRE_BIENVENIDA={id:"bienvenida-t"+TEMPORADA,kind:"bienvenida"};
+async function borrarTemporadaVieja(almacen,r){
+  if(r.meta&&(r.meta.temporada||1)>=TEMPORADA)return r;
+  const ids=(r.cartas||[]).map(c=>c&&c.id).filter(Boolean);
+  if(ids.length)await almacen.vaciar(ids);
+  const m={temporada:TEMPORADA,packs:[SOBRE_BIENVENIDA],claimed:{["bienvenida:"+TEMPORADA]:true}};
+  await almacen.guardarMeta(metaCompleta(m));
+  return {cartas:[],meta:m}}
+
 async function initStore(){
   let r=null;
+  /* lo que quede en este navegador de la temporada anterior se borra antes de nada (y no se sube a la cuenta) */
+  try{await borrarTemporadaVieja(AlmacenNavegador,await cargarDelNavegador())}catch(e){console.warn("Kurcar: no pude preparar la temporada nueva",e)}
   if(sb){try{const {data}=await sb.auth.getSession();const u=data?.session?.user;if(u)cuenta={id:u.id,email:u.email}}catch(e){console.warn("Kurcar: no pude leer la sesión",e)}}
   if(cuenta){
-    try{r=await cargarDeLaNube();Almacen=AlmacenSupabase;uid=cuenta.id}
+    try{r=await borrarTemporadaVieja(AlmacenSupabase,await cargarDeLaNube());Almacen=AlmacenSupabase;uid=cuenta.id}
     catch(e){console.error("Kurcar: no pude cargar de la nube",e);nubeCaida=true}}
   if(!r){
-    try{r=await cargarDelNavegador()}catch(e){console.error("Kurcar: no se pudo cargar la colección",e);r={cartas:[],meta:null}}
+    try{r=await borrarTemporadaVieja(AlmacenNavegador,await cargarDelNavegador())}catch(e){console.error("Kurcar: no se pudo cargar la colección",e);r={cartas:[],meta:null}}
     Almacen=AlmacenNavegador}
   mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));meta=metaCompleta(r.meta);
   pintarCuenta();render();
@@ -1924,7 +1940,7 @@ function render(){
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
-  $("#deckinfo").textContent=`Tienes ${mine.length+STARTER.length} cartas en el garaje. Necesitas 5 por batalla.`;
+  $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
 /* ---------- pestañas ---------- */
@@ -2414,7 +2430,7 @@ async function claim(key){
 /* ===== Sobres de 5 cromos ===== */
 /* En los sobres solo entran coches que ya tienen foto real; los demás se irán sumando según lleguen sus fotos */
 const PACKPOOL=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
-const PACK_ODDS={normal:{comun:50,rara:35,epica:12,legendaria:3},mejorado:{comun:20,rara:45,epica:27,legendaria:8}};
+const PACK_ODDS={normal:{comun:50,rara:35,epica:12,legendaria:3},mejorado:{comun:20,rara:45,epica:27,legendaria:8},bienvenida:{rara:0,epica:80,legendaria:20}};
 const FILL={comun:{comun:1},rara:{comun:70,rara:30},epica:{comun:55,rara:35,epica:10},legendaria:{comun:50,rara:32,epica:13,legendaria:5}};
 const wpick=o=>{const ks=Object.keys(o);let t=ks.reduce((a,k)=>a+o[k],0),x=Math.random()*t;for(const k of ks){if((x-=o[k])<0)return k}return ks[0]};
 function rollPack(kind,tier){
@@ -2422,11 +2438,12 @@ function rollPack(kind,tier){
   const order=["legendaria","epica","rara","comun"];
   while(!PACKPOOL.some(p=>p.rareza===tier)&&order.indexOf(tier)<3)tier=order[order.indexOf(tier)+1];
   const used=new Set(),k=c=>c.marca+" "+c.modelo;
-  const have={};mine.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});STARTER.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});
+  const have={};mine.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});
   /* los coches que aún no tienes salen mucho más; los repetidos, cada vez menos */
   const take=r=>{const o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p)));if(!o.length)return null;const w=o.map(p=>{const n=have[k(p)]||0;return n?1/(1+n*1.5):6});let t=w.reduce((a,b)=>a+b,0),x=Math.random()*t,c=o[0];for(let i=0;i<o.length;i++){if((x-=w[i])<0){c=o[i];break}}used.add(k(c));return c};
   const cards=[take(tier)].filter(Boolean);
-  while(cards.length<5){let r=wpick(FILL[tier]);const c=take(r)||take("comun")||take("rara");if(!c)break;cards.push(c)}
+  const cuantas=kind==="bienvenida"?10:5;
+  while(cards.length<cuantas){let r=wpick(FILL[tier]);const c=take(r)||take("comun")||take("rara");if(!c)break;cards.push(c)}
   cards.sort((a,b)=>(RANK[a.rareza]-RANK[b.rareza])||(media(a)-media(b)));
   return {tier,cards};
 }
@@ -2448,7 +2465,7 @@ async function openPack(pack){
 function showPackUI(){
   const ov=$("#pk");ov.className="pk t-x";ov.hidden=false;document.body.style.overflow="hidden";
   $("#pk-pack").hidden=false;$("#pk-pack").className="pk-pack";$("#pk-card").innerHTML="";$("#pk-sum").hidden=true;$("#pk-skip").hidden=false;
-  $("#pk-kind").textContent=PK.kind==="mejorado"?"Sobre mejorado":"Sobre";
+  $("#pk-n").textContent=(PK.cards?PK.cards.length:5)+" cromos";$("#pk-kind").textContent=PK.kind==="bienvenida"?"Sobre de bienvenida":PK.kind==="mejorado"?"Sobre mejorado":"Sobre";
   $("#pk-hint").textContent="Toca el sobre para abrirlo";
   fx(null);
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){showSummary();return}
@@ -2516,7 +2533,7 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres de regalo, además de los de retos y medallas.</p>${pk.map(p=>`<button class="btn" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":p.kind==="mejorado"?"Abrir sobre mejorado":"Abrir sobre"}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres de regalo, además de los de retos y medallas.</p>${pk.map(p=>`<button class="btn" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":p.kind==="bienvenida"?"🎁 Abrir sobre de bienvenida":p.kind==="mejorado"?"Abrir sobre mejorado":"Abrir sobre"}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   const s=streak();$("#streak").textContent=s;
   $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
@@ -2590,10 +2607,10 @@ function plate(marca,pais,lg){const c=PCOL[pais]||["#9aa3ad","#c9ced4","#9aa3ad"
 const RCOL={comun:"#9aa3ad",rara:"#2f80ed",epica:"#8b5cf6",legendaria:"#d4a020"};
 function allCards(){
   const own=mine.slice().reverse().map(c=>({...c,precio:+c.precio>0?c.precio:precioOf(c),_src:c.premio?"premios":"cazadas"}));
-  return own.concat(STARTER.map(c=>({...c,_src:"regalo"})));
+  return own;
 }
 function rowHTML(c,i){
-  const nCop=(()=>{const k=(c.marca+" "+c.modelo).trim();return mine.filter(x=>(x.marca+" "+x.modelo).trim()===k).length+STARTER.filter(x=>(x.marca+" "+x.modelo).trim()===k).length})();
+  const nCop=(()=>{const k=(c.marca+" "+c.modelo).trim();return mine.filter(x=>(x.marca+" "+x.modelo).trim()===k).length})();
   const sub=[c.anio,RAR[c.rareza]||"Común",(MODO_CARRERAS&&typeof fmtKmS==="function"?fmtKmS(kmCard(c)):""),nCop>1?`Repetida ×${nCop}`:"",c.zona?("Cazado en "+c.zona):c.premio?"Premio":c._src==="regalo"?"Regalo":""].filter(Boolean).join(" · ");
   return `<button class="rc r-${esc(c.rareza)}" data-i="${i}" aria-label="${esc(c.marca+" "+c.modelo)}, media ${media(c)}">
     <span class="rc-pic">${picOf(c)?`<img src="${picOf(c)}" alt="" loading="lazy">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}</span>
@@ -3757,7 +3774,7 @@ function garageRows(){const used=carsAvail().filter(c=>meta.cs&&meta.cs[c.id]);
 const MK={offers:[],unsub:null,users:null,tab:"ofertas",sel:null,want:"",busy:false,done:new Set()};
 const kOf=c=>(c.marca+" "+c.modelo).trim();
 const MK_MAX=5;
-function copiesOf(){const m={};mine.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1});STARTER.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1});return m}
+function copiesOf(){const m={};mine.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1});return m}
 /* coches del catálogo oficial: solo estos se pueden cambiar (Supabase tiene la misma lista, ver supabase/catalogo.sql) */
 const OFICIALES=new Set([...STARTER,...PRIZES,...CATALOG].map(kOf));
 /* cromos que puedes cambiar: copias de sobre de un coche que tienes más de una vez (siempre te queda una) */

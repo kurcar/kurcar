@@ -38,6 +38,11 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Librería: `@supabase/supabase-js@2.118.0` desde jsDelivr. Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
 - `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`: el registro de matrículas está pendiente.
 
+## Temporadas (empezar de cero) — 05-12-2026
+- `const TEMPORADA=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
+- Las cartas de regalo (`STARTER`) ya NO están en la colección de nadie; siguen en el catálogo de sobres y en las barajas rivales.
+- `supabase/temporada2.sql` borra cartas, progreso y ofertas de todos (se ejecutó/ejecuta a mano). Para otra puesta a cero: subir TEMPORADA y, si se quiere, un SQL igual.
+
 ## IA con Gemini (cazar coches) — decidido por Pedro el 05-12-2026: gratis con Google
 - `obtenerIA(fondo)` en `index.html`: dentro de claude.ai usa la IA de Claude; fuera, `iaGemini` (hace falta cuenta). Las tareas automáticas (`fondo=true`: retasar y re-tapar matrículas de cartas antiguas) NO usan Gemini, para no gastar usos.
 - `iaGemini.json(prompt,{images})` imita a `sample.json`: añade `IA_NOTA` (formato JSON, cajas en 0-1) y `cajasIA()` pasa cajas en escala 0-1000/`box_2d` a fracciones.
