@@ -46,6 +46,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Las cartas que llegan por cambio llevan `cambio:true` y un id nuevo (`x...`).
 - Se necesita cuenta y apodo. El email nunca se muestra; solo el apodo.
 - Probado con las cuentas `prueba-kurcar@example.com` / `prueba2-kurcar@example.com` (contraseña de prueba en los scripts del scratchpad, no en el repo).
+- Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Límite conocido: el juego confía en el cliente para los sobres; un tramposo puede inflar SU colección, pero no tocar la de otros.
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 

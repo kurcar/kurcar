@@ -51,6 +51,27 @@ create policy "marcar visto" on public.ofertas for update to authenticated
 
 -- ========== OPERACIONES (las hace Supabase de una sola vez) ==========
 
+-- Interna: deja en una carta SOLO los datos normales (marca, modelo, CV...). Los textos pierden los
+-- caracteres < > " ` (con ellos se podría colar código) y se recortan; los números tienen que ser números.
+-- Así nadie puede pasar a otro jugador una carta con código escondido o con datos enormes.
+create or replace function public.kurcar_limpia(carta jsonb)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare r jsonb := '{}'::jsonb; k text; v jsonb;
+begin
+  if carta is null or jsonb_typeof(carta) <> 'object' then return '{}'::jsonb; end if;
+  foreach k in array array['marca','modelo','pais','tipo','rareza','frase','color'] loop
+    v := carta -> k;
+    if v is not null and jsonb_typeof(v) = 'string' then
+      r := r || jsonb_build_object(k, left(regexp_replace(v #>> '{}', '[<>"`]', '', 'g'), case when k = 'frase' then 160 else 40 end));
+    end if;
+  end loop;
+  foreach k in array array['anio','cv','cc','cilindros','velocidad','aceleracion','peso','consumo','mito','precio'] loop
+    v := carta -> k;
+    if v is not null and jsonb_typeof(v) = 'number' then r := r || jsonb_build_object(k, v); end if;
+  end loop;
+  return r;
+end $$;
+
 -- Interna: mete una carta nueva en la colección de alguien. Nadie puede llamarla directamente.
 create or replace function public.kurcar_nueva_carta(dueno uuid, carta jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -58,7 +79,7 @@ declare n int; nid text; c jsonb;
 begin
   select count(*) into n from public.cartas where user_id = dueno and (datos->>'premio') = 'true';
   nid := 'x' || replace(gen_random_uuid()::text, '-', '');
-  c := (carta - 'id' - 'h' - 'code' - 't') || jsonb_build_object(
+  c := public.kurcar_limpia(carta) || jsonb_build_object(
          'id', nid, 't', (extract(epoch from clock_timestamp()) * 1000)::bigint,
          'premio', true, 'code', 'P' || (n + 1), 'cambio', true);
   insert into public.cartas (user_id, id, datos) values (dueno, nid, c);
@@ -77,7 +98,7 @@ begin
   if c is null then raise exception 'no_es_tuya'; end if;
   if c ? 'h' or coalesce(c->>'premio', '') <> 'true' then raise exception 'no_cambiable'; end if;
   insert into public.ofertas (autor, da, quiere)
-    values (yo, c - 'id' - 't' - 'code' - 'h', coalesce(quiere, ''))
+    values (yo, public.kurcar_limpia(c), left(regexp_replace(coalesce(quiere, ''), '[<>"`]', '', 'g'), 90))
     returning id into nueva;
   return nueva;
 end $$;
@@ -98,7 +119,7 @@ begin
   if o.quiere <> '' and trim(coalesce(c->>'marca', '') || ' ' || coalesce(c->>'modelo', '')) <> o.quiere then
     raise exception 'no_es_la_buscada';
   end if;
-  c := c - 'id' - 't' - 'code' - 'h';
+  c := public.kurcar_limpia(c);
   recibida := public.kurcar_nueva_carta(yo, o.da);
   perform public.kurcar_nueva_carta(o.autor, c);
   update public.ofertas set estado = 'cerrada', comprador = yo, recibe = c, cerrada = now() where id = oferta_id;
@@ -119,9 +140,15 @@ end $$;
 
 -- Quién puede usar cada operación
 revoke execute on function public.kurcar_nueva_carta(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.kurcar_limpia(jsonb) from public, anon, authenticated;
 revoke execute on function public.kurcar_publicar(text, text) from public, anon;
 revoke execute on function public.kurcar_aceptar(uuid, text) from public, anon;
 revoke execute on function public.kurcar_retirar(uuid) from public, anon;
 grant execute on function public.kurcar_publicar(text, text) to authenticated;
 grant execute on function public.kurcar_aceptar(uuid, text) to authenticated;
 grant execute on function public.kurcar_retirar(uuid) to authenticated;
+
+-- Limpieza de las ofertas que ya hubiera publicadas (por si alguna llevaba una carta trucada).
+update public.ofertas set da = public.kurcar_limpia(da),
+  recibe = case when recibe is null then null else public.kurcar_limpia(recibe) end,
+  quiere = left(regexp_replace(quiere, '[<>"`]', '', 'g'), 90);
