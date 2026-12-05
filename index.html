@@ -155,6 +155,8 @@ button.spec:hover{outline:2px solid var(--code)}
 .flipbox.flipped .flipper{transform:rotateY(180deg)}
 .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex}
 .face.reves{transform:rotateY(180deg)}
+/* el iPhone a veces deja ver la cara de detrás (y sus etiquetas) al revés: a mitad del giro se esconde del todo */
+.flipper .face{transition:visibility 0s .3s}.flipbox.flipped .face.front,.flipbox:not(.flipped) .face.reves{visibility:hidden}
 .face .card{max-width:none;width:100%}
 .fliphint{margin:8px 0 0;color:#c2ccd5;font-size:.78rem;text-align:center}
 .cback{display:flex;flex-direction:column;background:var(--paper)}
@@ -187,7 +189,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .facts{display:flex;flex-wrap:wrap;gap:6px}
 .facts span{font-size:.75rem;padding:4px 9px;border-radius:20px;background:#e6edf2;color:#1d2a36}
 @media (min-width:720px){.sheet-in{grid-template-columns:380px 1fr;align-items:start}.sheet-bar{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){.mini::after,.bar .tr i{animation:none}.flipbox,.flipper{transition:none}}
+@media (prefers-reduced-motion:reduce){.flipper .face{transition:none}.mini::after,.bar .tr i{animation:none}.flipbox,.flipper{transition:none}}
 @media (prefers-reduced-motion:no-preference){.sheet:not([hidden]) .stage .flipbox{animation:pop .32s cubic-bezier(.2,.9,.3,1.2)}@keyframes pop{from{transform:scale(.55) rotateY(-25deg);opacity:.2}}}
 /* Batalla por retos */
 .rulebox{background:var(--table-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left;max-width:56ch}
