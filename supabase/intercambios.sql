@@ -1,5 +1,5 @@
 -- KURCAR: mercadillo de cromos (intercambio de repetidas) y apodos.
--- Se puede ejecutar varias veces sin error.
+-- Se puede ejecutar varias veces sin error. ANTES hay que ejecutar supabase/catalogo.sql.
 
 -- ========== APODOS ==========
 create table if not exists public.perfiles (
@@ -72,6 +72,14 @@ begin
   return r;
 end $$;
 
+-- Interna: busca la carta en el catálogo oficial (supabase/catalogo.sql) y devuelve sus datos de verdad,
+-- o null si no es una carta real del juego. Así nadie puede cambiar cartas inventadas o con datos trucados.
+create or replace function public.kurcar_oficial(carta jsonb)
+returns jsonb language sql stable set search_path = '' as $$
+  select datos from public.kurcar_catalogo
+  where clave = trim(coalesce(carta->>'marca', '') || ' ' || coalesce(carta->>'modelo', ''))
+$$;
+
 -- Interna: mete una carta nueva en la colección de alguien. Nadie puede llamarla directamente.
 create or replace function public.kurcar_nueva_carta(dueno uuid, carta jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -79,7 +87,7 @@ declare n int; nid text; c jsonb;
 begin
   select count(*) into n from public.cartas where user_id = dueno and (datos->>'premio') = 'true';
   nid := 'x' || replace(gen_random_uuid()::text, '-', '');
-  c := public.kurcar_limpia(carta) || jsonb_build_object(
+  c := coalesce(public.kurcar_oficial(carta), public.kurcar_limpia(carta)) || jsonb_build_object(
          'id', nid, 't', (extract(epoch from clock_timestamp()) * 1000)::bigint,
          'premio', true, 'code', 'P' || (n + 1), 'cambio', true);
   insert into public.cartas (user_id, id, datos) values (dueno, nid, c);
@@ -97,8 +105,10 @@ begin
   delete from public.cartas where user_id = yo and id = carta_id returning datos into c;
   if c is null then raise exception 'no_es_tuya'; end if;
   if c ? 'h' or coalesce(c->>'premio', '') <> 'true' then raise exception 'no_cambiable'; end if;
+  c := public.kurcar_oficial(c);
+  if c is null then raise exception 'no_cambiable'; end if;
   insert into public.ofertas (autor, da, quiere)
-    values (yo, public.kurcar_limpia(c), left(regexp_replace(coalesce(quiere, ''), '[<>"`]', '', 'g'), 90))
+    values (yo, c, left(regexp_replace(coalesce(quiere, ''), '[<>"`]', '', 'g'), 90))
     returning id into nueva;
   return nueva;
 end $$;
@@ -119,7 +129,8 @@ begin
   if o.quiere <> '' and trim(coalesce(c->>'marca', '') || ' ' || coalesce(c->>'modelo', '')) <> o.quiere then
     raise exception 'no_es_la_buscada';
   end if;
-  c := public.kurcar_limpia(c);
+  c := public.kurcar_oficial(c);
+  if c is null then raise exception 'no_cambiable'; end if;
   recibida := public.kurcar_nueva_carta(yo, o.da);
   perform public.kurcar_nueva_carta(o.autor, c);
   update public.ofertas set estado = 'cerrada', comprador = yo, recibe = c, cerrada = now() where id = oferta_id;
@@ -141,12 +152,20 @@ end $$;
 -- Quién puede usar cada operación
 revoke execute on function public.kurcar_nueva_carta(uuid, jsonb) from public, anon, authenticated;
 revoke execute on function public.kurcar_limpia(jsonb) from public, anon, authenticated;
+revoke execute on function public.kurcar_oficial(jsonb) from public, anon, authenticated;
 revoke execute on function public.kurcar_publicar(text, text) from public, anon;
 revoke execute on function public.kurcar_aceptar(uuid, text) from public, anon;
 revoke execute on function public.kurcar_retirar(uuid) from public, anon;
 grant execute on function public.kurcar_publicar(text, text) to authenticated;
 grant execute on function public.kurcar_aceptar(uuid, text) to authenticated;
 grant execute on function public.kurcar_retirar(uuid) to authenticated;
+
+-- Ofertas abiertas con una carta que no está en el catálogo: se retiran y la carta vuelve (limpia) a su dueño.
+select public.kurcar_nueva_carta(autor, da) from public.ofertas
+  where estado = 'abierta' and public.kurcar_oficial(da) is null;
+delete from public.ofertas where estado = 'abierta' and public.kurcar_oficial(da) is null;
+-- Las demás ofertas abiertas pasan a llevar los datos oficiales de su carta.
+update public.ofertas set da = public.kurcar_oficial(da) where estado = 'abierta';
 
 -- Limpieza de las ofertas que ya hubiera publicadas (por si alguna llevaba una carta trucada).
 update public.ofertas set da = public.kurcar_limpia(da),

@@ -3733,9 +3733,11 @@ const MK={offers:[],unsub:null,users:null,tab:"ofertas",sel:null,want:"",busy:fa
 const kOf=c=>(c.marca+" "+c.modelo).trim();
 const MK_MAX=5;
 function copiesOf(){const m={};mine.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1});STARTER.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1});return m}
+/* coches del catálogo oficial: solo estos se pueden cambiar (Supabase tiene la misma lista, ver supabase/catalogo.sql) */
+const OFICIALES=new Set([...STARTER,...PRIZES,...CATALOG].map(kOf));
 /* cromos que puedes cambiar: copias de sobre de un coche que tienes más de una vez (siempre te queda una) */
 function tradables(){const n=copiesOf(),left={...n};const out=[];
-  mine.filter(c=>c.premio&&!c.h).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
+  mine.filter(c=>c.premio&&!c.h&&OFICIALES.has(kOf(c))).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
 function snapCard(c){const o={};["marca","modelo","anio","pais","tipo","cv","cc","cilindros","velocidad","aceleracion","peso","consumo","rareza","mito","frase","precio","color"].forEach(k=>{if(c[k]!=null)o[k]=c[k]});return o}
 /* ---- mercadillo con Supabase: las operaciones las hace la base de datos (supabase/intercambios.sql) ---- */
 MK.nombres={};MK.apodo=null;MK.cargado=false;MK.msg=null;

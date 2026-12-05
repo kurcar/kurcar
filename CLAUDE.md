@@ -47,7 +47,10 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Se necesita cuenta y apodo. El email nunca se muestra; solo el apodo.
 - Probado con las cuentas `prueba-kurcar@example.com` / `prueba2-kurcar@example.com` (contraseña de prueba en los scripts del scratchpad, no en el repo).
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
-- Límite conocido: el juego confía en el cliente para los sobres; un tramposo puede inflar SU colección, pero no tocar la de otros.
+- Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
+  - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql`.
+- Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
 Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
