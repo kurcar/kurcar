@@ -1936,7 +1936,7 @@ const MODO_CARRERAS=false;
 /* ---------- estado de la partida en memoria ---------- */
 let mine=[], meta={claimed:{},packs:[]}, db=null, uid=null;const openedPacks=new Set();
 /* uid: id del jugador en Supabase cuando ha entrado (lo usa el mercadillo). db: era la base de datos de claude.ai (matrículas); sigue en null */
-function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0}}}
+function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0}}}
 let avisadoFallo=false;
 function falloGuardar(e){console.error("Kurcar: no se pudo guardar",e);if(!avisadoFallo){avisadoFallo=true;try{setStatus(Almacen===AlmacenSupabase?"Ojo: no he podido guardar en la nube. Revisa tu conexión.":"Ojo: no he podido guardar tu colección en este navegador.","bad")}catch(_){}}}
 async function guardarCarta(c){try{await Almacen.guardarCarta(c)}catch(e){falloGuardar(e)}}
@@ -2194,12 +2194,15 @@ $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
   $("#fresh").innerHTML="";
   const sample=await obtenerIA();
+  if(sample&&!cazasQuedan()){setStatus(`Ya has hecho las ${CAZAS_DIA} fotos de caza de hoy. Mañana más.`,"bad");return}
   if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
+  let contada=false;
   try{
     startBusy();
     const img=await loadImg(file);
     const big=await blobOf(shrink(img,1024),.82);
     const workCv=shrink(img,1800);
+    cazasHoy().n++;contada=true;saveMeta().catch(()=>{});renderToday();
     const r=await sample.json(`Eres el motor de un juego de cartas de coches (tipo Top Trumps) en español.
 Mira la foto adjunta. Responde SOLO con JSON con esta forma:
 {"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"reverso":string,"curiosidades":[string,string],"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
@@ -2255,6 +2258,8 @@ Reglas:
     $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
   }catch(err){
     const code=err?.code;
+    /* si la IA no ha llegado a contestar, la foto no cuenta */
+    if(contada&&code!=="limite_diario"){const cz=cazasHoy();if(cz.n>0){cz.n--;saveMeta().catch(()=>{})}}
     setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
   }finally{stopBusy();renderToday()}
 };
@@ -2289,7 +2294,7 @@ addEventListener("resize",()=>{if(!$("#rv").hidden)fitReveal()});
 $("#pk-done").onclick=closePack;$("#pk-skip").onclick=()=>{fx(null);$("#pk").classList.remove("go");showSummary()};
 function renderToday(){
   const t=caught().filter(c=>dayKey(c.t)===todayKey()).length,ts=dailyTasks(),done=ts.filter(x=>x.done).length;
-  $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${streak()}</b> ${streak()===1?"día":"días"} de racha</span><span><b>${done}/${ts.length}</b> retos</span>`;
+  $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${streak()}</b> ${streak()===1?"día":"días"} de racha</span><span><b>${done}/${ts.length}</b> retos</span><span title="Fotos de caza que te quedan hoy"><b>${cazasQuedan()}</b> de ${CAZAS_DIA} fotos</span>`;
 }
 
 /* ---------- zonas ---------- */
@@ -2509,6 +2514,10 @@ function weekKey(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.g
 function semana(){const k=weekKey();if(!meta.sem||meta.sem.k!==k)meta.sem={k,gan:0,sob:0};return meta.sem}
 function batHoy(){const d=todayKey();if(!meta.bat||meta.bat.d!==d)meta.bat={d,gan:0,sob:0};return meta.bat}
 const SOBRES_BATALLA_DIA=3;
+/* límite de fotos de caza al día por jugador (cada foto es una consulta a la IA gratis de Google, que tiene cupo) */
+const CAZAS_DIA=10;
+function cazasHoy(){const d=todayKey();if(!meta.caz||meta.caz.d!==d)meta.caz={d,n:0};return meta.caz}
+const cazasQuedan=()=>Math.max(0,CAZAS_DIA-(meta?.caz?.d===todayKey()?meta.caz.n:0));
 /* al ganar a la máquina: cuenta la victoria y da un sobre de plata (máximo 3 al día) */
 function premioBatalla(){const b=batHoy();b.gan++;semana().gan++;let r=null;
   if(b.sob<SOBRES_BATALLA_DIA){b.sob++;meta.packs=[...(meta.packs||[]),{id:"b"+Date.now().toString(36),kind:"plata"}];r={quedan:SOBRES_BATALLA_DIA-b.sob}}
