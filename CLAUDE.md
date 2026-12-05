@@ -38,6 +38,11 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Librería: `@supabase/supabase-js@2.118.0` desde jsDelivr. Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
 - `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`: el registro de matrículas está pendiente.
 
+## Portada (pantalla de entrada) — 05-12-2026
+- `#portada` en `index.html` (CSS `.po-*`, objeto `Portada`). Estados: `cargando` → `inicio` (Crear cuenta / Ya tengo cuenta) → `form`; `sinred` si no carga Supabase (botón "Jugar sin conexión").
+- Hace falta cuenta para jugar: sin sesión, `initStore()` se para en la portada. Con sesión, la portada se desvanece al cargar la colección.
+- `hacerCuenta()` es el alta/entrada común a la portada y al diálogo de cuenta de la cabecera.
+
 ## Temporadas (empezar de cero) — 05-12-2026
 - `const TEMPORADA=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
 - Las cartas de regalo (`STARTER`) ya NO están en la colección de nadie; siguen en el catálogo de sobres y en las barajas rivales.

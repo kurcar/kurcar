@@ -1333,8 +1333,87 @@ body.mom-open{overflow:hidden}
 .cd-row{display:flex;gap:8px;flex-wrap:wrap}
 .cd-row .btn{flex:1;min-width:0}
 .cd-row .btn[disabled]{opacity:.55;cursor:progress}
-</style>
 
+/* ===== PORTADA (pantalla de entrada) ===== */
+#portada{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;
+  padding:calc(34px + env(safe-area-inset-top,0px)) 16px calc(34px + env(safe-area-inset-bottom,0px));overflow-y:auto;overflow-x:hidden;
+  color:#eceef0;font-family:var(--f-ui);text-align:center;color-scheme:dark;
+  background:radial-gradient(110% 55% at 50% -8%,rgba(255,194,26,.26),transparent 62%),radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/7px 7px,#0d0e10;
+  transition:opacity .5s ease,visibility .5s}
+#portada::before,#portada::after{content:"";position:fixed;left:0;right:0;height:10px;background:repeating-linear-gradient(-45deg,#ffc21a 0 12px,#0b0c0d 12px 24px)}
+#portada::before{top:0}#portada::after{bottom:0}
+#portada>:first-child{margin-top:auto}#portada>:last-child{margin-bottom:auto}
+#portada.fuera{opacity:0;visibility:hidden;pointer-events:none}
+.po-logo{margin:0;font-family:var(--f-stencil);font-weight:400;font-size:clamp(2.6rem,12.5vw,5rem);line-height:1;letter-spacing:.12em;flex:none;color:#ffc21a;background:#0b0c0d;text-transform:uppercase;font-style:normal;
+  padding:.1em .22em .02em .34em;border:3px solid #ffc21a;border-radius:4px;transform:rotate(-3deg);box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 46px rgba(255,194,26,.22)}
+.po-plate{flex:none;display:inline-flex;align-items:stretch;border:2px solid #111214;border-radius:5px;background:#f7f7f2;color:#111214;overflow:hidden;
+  font-family:var(--f-num);font-weight:700;font-size:.92rem;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.po-plate b{display:grid;place-items:end center;width:18px;padding-bottom:2px;background:#1f45a6;color:#fff;font-size:.62rem;letter-spacing:0}
+.po-plate span{padding:3px 12px 2px}
+.po-fan{position:relative;width:min(360px,100%);height:176px;margin-top:4px;pointer-events:none;flex:none}
+.po-fan .po-c{position:absolute;left:50%;top:10px;width:122px;margin-left:-61px;animation:po-flota 5s ease-in-out infinite}
+.po-fan .po-c .mini{width:100%;box-shadow:0 16px 30px rgba(0,0,0,.6)}
+.po-fan .po-c:nth-child(1){transform:translateX(-96px) rotate(-14deg);animation-delay:-1.6s}
+.po-fan .po-c:nth-child(2){transform:translateY(-8px) scale(1.08);z-index:2;animation-delay:-.4s}
+.po-fan .po-c:nth-child(3){transform:translateX(96px) rotate(14deg);animation-delay:-3.1s}
+@keyframes po-flota{50%{margin-top:-7px}}
+.po-tag{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(1.25rem,6vw,1.6rem);line-height:1.12;letter-spacing:.06em;text-transform:uppercase}
+.po-tag em{font-style:normal;color:#ffc21a}
+.po-sub{margin:-6px 0 0;color:#a3a9b1;font-size:.95rem;max-width:30ch}
+.po-acc{display:grid;gap:10px;width:min(340px,100%)}
+.po-btn{font:inherit;font-family:var(--f-display);font-weight:800;font-size:1.08rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
+  padding:15px 18px;border-radius:6px;border:2px solid #ffc21a;background:#ffc21a;color:#111214;box-shadow:0 6px 0 #a87e00;transition:transform .08s}
+.po-btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a87e00}
+.po-btn.ghost{background:transparent;color:#ffc21a;box-shadow:none}
+.po-btn:disabled{opacity:.6;cursor:default}
+.po-btn:focus-visible,.po-in:focus-visible,.po-link:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.po-link{font:inherit;background:none;border:0;color:#a3a9b1;text-decoration:underline;cursor:pointer;padding:6px}
+.po-form{display:grid;gap:12px;width:min(340px,100%);text-align:left;background:#17181b;border:1px solid #2c2f33;border-radius:10px;padding:18px}
+.po-form h2{margin:0 0 2px;font-family:var(--f-display);font-weight:800;font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;color:#ffc21a;border:0;padding:0;display:block}
+.po-form h2::before{display:none}
+.po-form label{display:grid;gap:5px;font-size:.85rem;font-weight:600;color:#c4c9cf;letter-spacing:.04em}
+.po-in{font:inherit;font-size:16px;padding:12px;border-radius:6px;border:1px solid #3a3e44;background:#0d0e10;color:#fff;width:100%}
+.po-msg{margin:0;font-size:.9rem;color:#ff8a7e}.po-msg.ok{color:#7fe0a8}
+.po-nota{margin:0;font-size:.8rem;color:#8d939b}
+.po-carga{display:flex;align-items:center;gap:10px;color:#a3a9b1;font-family:var(--f-display);letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.po-carga svg{width:26px;height:26px;animation:po-gira 1s linear infinite}
+@keyframes po-gira{to{transform:rotate(360deg)}}
+#portada [data-solo]{display:none!important}
+#portada[data-estado="cargando"] [data-solo~="cargando"],#portada[data-estado="inicio"] [data-solo~="inicio"],
+#portada[data-estado="form"] [data-solo~="form"],#portada[data-estado="sinred"] [data-solo~="sinred"]{display:revert!important}
+#portada .po-acc[data-solo],#portada .po-form[data-solo]{}
+#portada[data-estado="inicio"] .po-acc[data-solo~="inicio"],#portada[data-estado="sinred"] .po-acc[data-solo~="sinred"],#portada[data-estado="form"] .po-form{display:grid!important}
+#portada[data-estado="cargando"] .po-carga{display:flex!important}
+#portada[data-estado="form"] .po-fan,#portada[data-estado="form"] .po-tag{display:none}
+@media (max-height:640px){.po-fan{height:150px}.po-fan .po-c{width:100px;margin-left:-50px}.po-fan .po-c:nth-child(1){transform:translateX(-74px) rotate(-14deg)}.po-fan .po-c:nth-child(3){transform:translateX(74px) rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.po-fan .po-c,.po-carga svg{animation:none}#portada{transition:none}}
+</style>
+<div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
+  <h1 class="po-logo">Kurcar</h1>
+  <div class="po-plate" aria-hidden="true"><b>E</b><span>Caza · Colecciona · Cambia</span></div>
+  <div class="po-fan" id="po-fan" aria-hidden="true"></div>
+  <p class="po-tag">Caza coches por la calle.<br><em>Conviértelos en cartas.</em></p>
+  <p class="po-sub" data-solo="inicio sinred">Haz una foto a cualquier coche, consigue su carta y cámbiala con tus amigos.</p>
+  <div class="po-carga" data-solo="cargando" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#ffc21a" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#ffc21a"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7" stroke="#ffc21a" stroke-width="2"/></svg>Arrancando motores…</div>
+  <div class="po-acc" data-solo="inicio">
+    <button type="button" class="po-btn" id="po-crear">Crear cuenta</button>
+    <button type="button" class="po-btn ghost" id="po-entrar">Ya tengo cuenta</button>
+  </div>
+  <form class="po-form" id="po-form" data-solo="form" novalidate>
+    <h2 id="po-tit">Crear cuenta</h2>
+    <label>Email<input class="po-in" type="email" id="po-email" autocomplete="email" inputmode="email" required></label>
+    <label>Contraseña<input class="po-in" type="password" id="po-pass" autocomplete="new-password" minlength="6" required></label>
+    <p class="po-msg" id="po-msg" role="alert" hidden></p>
+    <button type="submit" class="po-btn" id="po-ok">Crear cuenta</button>
+    <p class="po-nota" id="po-nota">Mínimo 6 caracteres. Apúntala bien: de momento no se puede recuperar por email.</p>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button type="button" class="po-link" id="po-cambia">Ya tengo cuenta</button><button type="button" class="po-link" id="po-volver">‹ Volver</button></div>
+  </form>
+  <div class="po-acc" data-solo="sinred">
+    <p class="po-msg">Ahora mismo no puedo conectar con las cuentas. Revisa tu internet.</p>
+    <button type="button" class="po-btn" id="po-recargar">Reintentar</button>
+    <button type="button" class="po-btn ghost" id="po-offline">Jugar sin conexión</button>
+  </div>
+</div>
 <header><div class="wrap" style="padding-bottom:0">
   <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span></button></div></div>
 </div></header>
@@ -1850,7 +1929,7 @@ function juntarMeta(nube,local){
   if(!nube)return local;if(!local)return nube;
   const diaDe=p=>p.id.slice(2,p.id.lastIndexOf("-")); /* los sobres diarios se llaman d-AAAA-MM-DD-n */
   const ids=new Set((nube.packs||[]).map(p=>p.id));
-  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
+  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(p.kind==="bienvenida"&&(nube.temporada||1)>=TEMPORADA)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
   return {...nube,claimed:{...(local.claimed||{}),...(nube.claimed||{})},packs:[...(nube.packs||[]),...extra]}}
 
 async function cargarDelNavegador(){
@@ -1885,11 +1964,36 @@ async function borrarTemporadaVieja(almacen,r){
   await almacen.guardarMeta(metaCompleta(m));
   return {cartas:[],meta:m}}
 
+/* ---------- portada: pantalla de entrada con crear cuenta / entrar ---------- */
+const Portada={
+  estado(e){const p=$("#portada");if(p)p.dataset.estado=e},
+  ocultar(){const p=$("#portada");if(!p||p.hidden)return;p.classList.add("fuera");document.body.style.overflow="";setTimeout(()=>{p.hidden=true},600)},
+  aviso(t,ok){const m=$("#po-msg");m.hidden=!t;m.textContent=t||"";m.classList.toggle("ok",!!ok)},
+  crear:true,
+  form(crear){Portada.crear=crear;Portada.estado("form");Portada.aviso("");
+    $("#po-tit").textContent=crear?"Crear cuenta":"Entrar";$("#po-ok").textContent=crear?"Crear cuenta":"Entrar";
+    $("#po-pass").autocomplete=crear?"new-password":"current-password";$("#po-cambia").textContent=crear?"Ya tengo cuenta":"No tengo cuenta: crear una";
+    $("#po-nota").hidden=!crear;setTimeout(()=>{try{$("#po-email").focus()}catch(_){}},50)},
+  montar(){const p=$("#portada");if(!p)return;document.body.style.overflow="hidden";
+    /* abanico con tres cartas de verdad del juego */
+    try{const todas=[...STARTER,...PRIZES,...CATALOG],busca=k=>todas.find(c=>(c.marca+" "+c.modelo).trim()===k);
+      const cs=["Seat 600 E","Lamborghini Countach 5000 QV","Toyota Supra 3.0 Turbo"].map(busca).filter(Boolean);
+      $("#po-fan").innerHTML=cs.map(c=>`<div class="po-c">${miniHTML({...c,code:""})}</div>`).join("")}catch(e){console.warn("Kurcar: portada",e)}
+    $("#po-crear").onclick=()=>Portada.form(true);$("#po-entrar").onclick=()=>Portada.form(false);
+    $("#po-cambia").onclick=()=>Portada.form(!Portada.crear);$("#po-volver").onclick=()=>Portada.estado("inicio");
+    $("#po-form").onsubmit=e=>{e.preventDefault();hacerCuenta(Portada.crear,$("#po-email").value,$("#po-pass").value,Portada.aviso,[$("#po-ok")])};
+    $("#po-recargar").onclick=()=>location.reload();$("#po-offline").onclick=()=>Portada.ocultar()}
+};
+
 async function initStore(){
+  Portada.montar();
   let r=null;
   /* lo que quede en este navegador de la temporada anterior se borra antes de nada (y no se sube a la cuenta) */
   try{await borrarTemporadaVieja(AlmacenNavegador,await cargarDelNavegador())}catch(e){console.warn("Kurcar: no pude preparar la temporada nueva",e)}
   if(sb){try{const {data}=await sb.auth.getSession();const u=data?.session?.user;if(u)cuenta={id:u.id,email:u.email}}catch(e){console.warn("Kurcar: no pude leer la sesión",e)}}
+  /* sin sesión: se queda la portada para crear cuenta o entrar (al entrar, la página se recarga) */
+  if(!cuenta&&sb){Portada.estado("inicio");pintarCuenta();return}
+  if(!sb)Portada.estado("sinred");
   if(cuenta){
     try{r=await borrarTemporadaVieja(AlmacenSupabase,await cargarDeLaNube());Almacen=AlmacenSupabase;uid=cuenta.id}
     catch(e){console.error("Kurcar: no pude cargar de la nube",e);nubeCaida=true}}
@@ -1899,6 +2003,7 @@ async function initStore(){
   mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));meta=metaCompleta(r.meta);
   pintarCuenta();render();
   cargaTerminada=true;
+  if(cuenta)Portada.ocultar();
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
   grantDaily();repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
@@ -4008,11 +4113,12 @@ function errorEnEspanol(e){const t=(e&&(e.message||e.msg||e.error_description))|
   if(/email not confirmed/i.test(t))return "Esa cuenta no está confirmada todavía.";
   if(/fetch|network|failed to/i.test(t))return "No hay conexión con la nube. Revisa tu internet.";
   return "No ha funcionado: "+t}
-async function accionCuenta(crear){
-  const email=$("#cuenta-email").value.trim(),pass=$("#cuenta-pass").value;
+function accionCuenta(crear){return hacerCuenta(crear,$("#cuenta-email").value,$("#cuenta-pass").value,avisoCuenta,[$("#cuenta-entrar"),$("#cuenta-crear")])}
+async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
+  email=String(email||"").trim();pass=String(pass||"");
   if(!email||!/^\S+@\S+\.\S+$/.test(email))return avisoCuenta("Escribe tu email.");
   if(pass.length<6)return avisoCuenta("La contraseña tiene que tener al menos 6 caracteres.");
-  const bs=[$("#cuenta-entrar"),$("#cuenta-crear")];bs.forEach(b=>b.disabled=true);avisoCuenta(crear?"Creando tu cuenta…":"Entrando…",true);
+  bs.forEach(b=>b.disabled=true);avisoCuenta(crear?"Creando tu cuenta…":"Entrando…",true);
   try{
     const {data,error}=crear?await sb.auth.signUp({email,password:pass}):await sb.auth.signInWithPassword({email,password:pass});
     if(error)throw error;
