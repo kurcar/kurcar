@@ -43,6 +43,12 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Hace falta cuenta para jugar: sin sesión, `initStore()` se para en la portada. Con sesión, la portada se desvanece al cargar la colección.
 - `hacerCuenta()` es el alta/entrada común a la portada y al diálogo de cuenta de la cabecera.
 
+## Sobres y recompensas — 05-12-2026 (diseño de Pedro)
+- `SOBRES` en `index.html`: básico (`normal`, 2 gratis/día), bronce (cada reto diario), plata (ganar a la máquina, máx. 3/día: `premioBatalla`), oro (retos semanales y medallas; `mejorado` = alias antiguo), leyenda (medallas m3, m9, m12) y bienvenida (10: 1 legendaria, 1 épica, 1 rara, 7 comunes).
+- Cada carta sortea su rareza con las `odds` del tipo; `min` garantiza una rara/épica. Lo gordo es difícil en los corrientes (básico: ~1 % de sobres con legendaria).
+- Retos semanales (`weeklyTasks`, semana desde el lunes, `meta.sem`): cazar 10, ganar 5 batallas, abrir 8 sobres. Contador diario de batallas en `meta.bat`. En Retos hay una tabla "¿Qué puede salir en cada sobre?".
+- En batallas "a muerte"/"extremo" se ganan además las cartas del rival (como antes).
+
 ## Temporadas (empezar de cero) — 05-12-2026
 - `const TEMPORADA=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
 - Las cartas de regalo (`STARTER`) ya NO están en la colección de nadie; siguen en el catálogo de sobres y en las barajas rivales.
