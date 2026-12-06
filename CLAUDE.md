@@ -90,6 +90,11 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 
 Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 
+## Fotos de coches (06-12-2026)
+- 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
+- Herramienta: `herramientas/fotos-wikimedia.py` (busca candidatas, se miran a ojo, baja la elegida a 960x640 con autor y licencia). Wikimedia frena si se va rápido: `PAUSA=4`.
+- Créditos: la lista del Garaje solo enseña los coches que tienes; el autor de cada foto sale al ampliar la carta (`creditoFoto`).
+
 ## Ideas y deseos de Pedro (hoja de ruta)
 - Fotos reales de Wikimedia Commons añadidas a diario, priorizando los coches más vistos en calles españolas.
 - Diseño estilo garaje/taller; cada carta con estilo según la época del coche.
