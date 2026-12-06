@@ -1,9 +1,13 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ia-fallo{display:block;margin-top:6px;font-size:.7rem;opacity:.75;word-break:break-word;font-weight:400}
-</style></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kurcar</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ia-fallo{display:block;margin-top:6px;font-size:.7rem;opacity:.75;word-break:break-word;font-weight:400}
+.cd-borrar{margin-top:16px;border-top:1px solid rgba(127,127,127,.25);padding-top:10px}.cd-borrar summary{cursor:pointer;font-size:.8rem;opacity:.8}.btn.peligro{background:#b42318;border-color:#b42318;color:#fff}
+</style></head><body>
 <style>
 /* Layout: una mesa de juego. Cabecera fija con pestañas, debajo una sola columna de cartas tipo cromo de los 90 (código azul gigante, filas con bandas). */
 :root{
@@ -1318,7 +1322,7 @@ body.mom-open{overflow:hidden}
 .cta-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .cta-btn.dentro{background:var(--go);border-color:var(--go);color:#fff}
 .cta-btn.aviso{border-color:var(--stop);color:var(--stop)}
-@media (max-width:420px){.cta-btn.dentro #cuenta-txt{display:none}.cta-btn.dentro{padding:5px 7px}}
+@media (max-width:420px){#cuenta-txt{display:none}.cta-btn{padding:5px 7px}}
 #cuenta-dlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--table-2);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #cuenta-dlg::backdrop{background:rgba(10,12,15,.55)}
 #cuenta-form{padding:18px 18px 16px;display:grid;gap:12px}
@@ -1416,7 +1420,7 @@ body.mom-open{overflow:hidden}
     <label>Contraseña<input class="po-in" type="password" id="po-pass" autocomplete="new-password" minlength="6" required></label>
     <p class="po-msg" id="po-msg" role="alert" hidden></p>
     <button type="submit" class="po-btn" id="po-ok">Crear cuenta</button>
-    <p class="po-nota" id="po-nota">Mínimo 6 caracteres. Apúntala bien: de momento no se puede recuperar por email.</p>
+    <p class="po-nota" id="po-nota">Mínimo 8 caracteres, con letras y algún número. Apúntala bien: de momento no se puede recuperar por email.</p>
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button type="button" class="po-link" id="po-cambia">Ya tengo cuenta</button><button type="button" class="po-link" id="po-volver">‹ Volver</button></div>
   </form>
   <div class="po-acc" data-solo="sinred">
@@ -1437,13 +1441,19 @@ body.mom-open{overflow:hidden}
       <label class="cd-l">Contraseña<input type="password" id="cuenta-pass" autocomplete="current-password" minlength="6" required></label>
       <p class="cd-msg" id="cuenta-msg" role="alert" hidden></p>
       <div class="cd-row"><button type="submit" class="btn" id="cuenta-entrar">Entrar</button><button type="button" class="btn ghost" id="cuenta-crear">Crear cuenta</button></div>
-      <p class="cd-nota">Si creas una cuenta, las cartas que tengas ahora en este navegador pasarán a ella. Contraseña de 6 caracteres como mínimo.</p>
+      <p class="cd-nota">Si creas una cuenta, las cartas que tengas ahora en este navegador pasarán a ella. Para crear cuenta: contraseña de 8 caracteres como mínimo, con letras y algún número.</p>
     </div>
     <div id="cuenta-dentro" hidden>
       <p class="cd-txt">Has entrado como <b id="cuenta-quien"></b>. Tu colección se guarda en la nube.</p>
       <label class="cd-l">Tu apodo en el mercadillo<input type="text" id="cuenta-apodo" maxlength="20" autocomplete="nickname" placeholder="Por ejemplo: ElDelSeat"></label>
       <p class="cd-msg" id="cuenta-msg2" role="alert" hidden></p>
       <div class="cd-row"><button type="button" class="btn" id="cuenta-apodo-ok">Guardar apodo</button><button type="button" class="btn ghost" id="cuenta-salir">Salir</button></div>
+      <details class="cd-borrar"><summary>Borrar mi cuenta</summary>
+        <p class="cd-nota">Se borrarán <b>para siempre</b> tu cuenta, tu email, tus cartas, tu progreso, tu apodo y tus ofertas del mercadillo. No se puede deshacer.</p>
+        <label class="cd-l">Escribe BORRAR para confirmar<input type="text" id="cuenta-borrar-txt" autocomplete="off" autocapitalize="characters"></label>
+        <p class="cd-msg" id="cuenta-msg3" role="alert" hidden></p>
+        <button type="button" class="btn peligro" id="cuenta-borrar">Borrar mi cuenta para siempre</button>
+      </details>
     </div>
   </form>
 </dialog>
@@ -1636,7 +1646,7 @@ body.mom-open{overflow:hidden}
 </div>
 
 <!-- Supabase (login y colección en la nube). Si no carga, la app sigue funcionando sin cuenta. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="vendor/supabase-js-2.118.0.js"></script>
 <script>
 const STATS=[
   {k:"cv",l:"CV",u:"",hi:true},{k:"cc",l:"Cm³",u:"",hi:true},
@@ -4222,7 +4232,8 @@ function avisoCuenta(txt,ok){const m=$("#cuenta-msg");m.hidden=!txt;m.textConten
 function errorEnEspanol(e){const t=(e&&(e.message||e.msg||e.error_description))||String(e||"");
   if(/invalid login credentials/i.test(t))return "Email o contraseña incorrectos.";
   if(/already registered|already exists/i.test(t))return "Ya hay una cuenta con ese email. Pulsa «Entrar».";
-  if(/password.*(at least|characters|short)/i.test(t))return "La contraseña tiene que tener al menos 6 caracteres.";
+  if(/password.*(at least|characters|short)/i.test(t))return "La contraseña es demasiado corta: usa 8 caracteres como mínimo, con letras y algún número.";
+  if(/weak|pwned|leaked|compromised/i.test(t))return "Esa contraseña es demasiado fácil o ha aparecido en filtraciones de internet. Elige otra.";
   if(/weak|pwned/i.test(t))return "Esa contraseña es demasiado fácil. Prueba otra más larga.";
   if(/invalid.*email|email.*invalid|unable to validate email/i.test(t))return "Ese email no parece válido.";
   if(/rate limit|too many/i.test(t))return "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.";
@@ -4234,6 +4245,9 @@ async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
   email=String(email||"").trim();pass=String(pass||"");
   if(!email||!/^\S+@\S+\.\S+$/.test(email))return avisoCuenta("Escribe tu email.");
   if(pass.length<6)return avisoCuenta("La contraseña tiene que tener al menos 6 caracteres.");
+  /* cuentas nuevas: contraseña más segura (las cuentas antiguas de 6 pueden seguir entrando) */
+  if(crear&&(pass.length<8||!/[a-zñ]/i.test(pass)||!/\d/.test(pass)))return avisoCuenta("Para crear la cuenta, la contraseña necesita 8 caracteres como mínimo, con letras y algún número.");
+  if(crear&&pass.toLowerCase().includes(email.split("@")[0].toLowerCase())&&email.split("@")[0].length>=4)return avisoCuenta("La contraseña no puede contener tu email. Elige otra.");
   bs.forEach(b=>b.disabled=true);avisoCuenta(crear?"Creando tu cuenta…":"Entrando…",true);
   try{
     const {data,error}=crear?await sb.auth.signUp({email,password:pass}):await sb.auth.signInWithPassword({email,password:pass});
@@ -4251,6 +4265,15 @@ async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
   $("#cuenta-apodo-ok").onclick=async()=>{const b=$("#cuenta-apodo-ok"),m=$("#cuenta-msg2");b.disabled=true;
     const err=uid?await guardarApodo($("#cuenta-apodo").value):"Ahora mismo no hay conexión con la nube.";
     m.hidden=false;m.textContent=err||"Apodo guardado.";m.classList.toggle("ok",!err);b.disabled=false;renderMkBadge()};
+  $("#cuenta-borrar").onclick=async()=>{const b=$("#cuenta-borrar"),m=$("#cuenta-msg3");m.hidden=false;m.classList.remove("ok");
+    if($("#cuenta-borrar-txt").value.trim().toUpperCase()!=="BORRAR"){m.textContent="Escribe BORRAR en la casilla para confirmar.";return}
+    b.disabled=true;m.textContent="Borrando…";
+    try{const {error}=await sb.rpc("kurcar_borrar_cuenta");if(error)throw error;
+      try{localStorage.removeItem("cdc-cards");localStorage.removeItem("cdc-meta");indexedDB.deleteDatabase("kurcar")}catch(_){}
+      try{await sb.auth.signOut({scope:"local"})}catch(_){}
+      m.classList.add("ok");m.textContent="Tu cuenta y todos tus datos se han borrado.";setTimeout(()=>location.reload(),1500)}
+    catch(e){console.warn("Kurcar: borrar cuenta",e);b.disabled=false;
+      m.textContent=/could not find|does not exist|PGRST202/i.test(String(e?.message||e?.code||""))?"Todavía no se puede borrar la cuenta desde aquí. Escríbenos y la borramos a mano.":"No se ha podido borrar ahora. Revisa tu conexión y prueba otra vez."}};
   $("#cuenta-salir").onclick=async()=>{$("#cuenta-salir").disabled=true;try{await sb.auth.signOut()}catch(_){}location.reload()};
   pintarCuenta()})();
 
