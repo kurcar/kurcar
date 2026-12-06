@@ -2959,9 +2959,14 @@ function newBattle(){
   M.B={duel:0,res:[],hand:{me:[],cpu:[]},played:{me:new Set(),cpu:new Set()}};
   board();
   if(M.pvp){handoff("me",()=>showPick("me"),`Batalla ${M.bat}: ${NM("me")} elige sus 5 cartas`);return}
-  const cpuAll=basePool().filter(c=>inCat(c,M.cat));let pool=cpuAll.filter(c=>!M.used.cpu.has(c.id));if(pool.length<5)pool=cpuAll;
-  pool=shuffle(pool).slice(0,12).sort((a,b)=>media(b)-media(a));
-  M.B.hand.cpu=shuffle(pool.slice(0,3).concat(shuffle(pool.slice(3)).slice(0,2)));
+  /* la máquina juega con coches que tienen foto (y por tanto historia) y a un nivel parecido al tuyo:
+     la media de sus cartas se acerca a la media de tus 5 mejores de esta categoría */
+  const todas=basePool().filter(c=>inCat(c,M.cat)),conFoto=todas.filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
+  const cpuAll=conFoto.length>=10?conFoto:todas;let pool=cpuAll.filter(c=>!M.used.cpu.has(c.id));if(pool.length<5)pool=cpuAll;
+  const mias=battlePoolMine().filter(c=>inCat(c,M.cat)).map(media).sort((a,b)=>b-a).slice(0,5);
+  const nivel=mias.length?mias.reduce((a,b)=>a+b,0)/mias.length:70;
+  pool=shuffle(pool).sort((a,b)=>Math.abs(media(a)-nivel)-Math.abs(media(b)-nivel)).slice(0,16);
+  M.B.hand.cpu=shuffle(pool).slice(0,5);
   M.B.hand.cpu.forEach(c=>{M.used.cpu.add(c.id);M.played.cpu.set(c.id,c)});
   showPick("me");
 }
