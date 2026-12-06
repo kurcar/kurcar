@@ -85,11 +85,17 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
   - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
-  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql`.
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql`.
 - Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
 Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
+
+## Jugar en línea (06-12-2026)
+- SQL: `supabase/enlinea.sql` (re-ejecutable; antes `intercambios.sql` por los apodos). Tablas `partidas` (pública para los 2 jugadores: estado, marcador, reto, `historial` de duelos destapados) y `partida_secretos` (mano y carta de ataque; cada uno ve solo la suya).
+- Todo lo decide Supabase: `kurcar_partida_crear` (código de 4 letras, hace falta apodo), `_unirse`, `_mano` (5 cartas de `cartas` del jugador; catálogo = datos oficiales, cazadas = limpias y con números topados por `kurcar_partida_carta`), `_atacar`, `_defender` (destapa y apunta), `_abandonar` (gana el otro). Partidas de más de 2 días se borran al crear otra.
+- Cliente: objeto `OL` en `index.html` (recuadro `#online`/`#ol-box` en Batalla; reutiliza la pantalla `#game` con `M.online`). Pregunta cada 2 s (6 s con la app en segundo plano). Amistosa, sin categoría, sin premios (para que nadie se regale sobres con dos cuentas).
+- Prueba de punta a punta: Postgres local + dos navegadores (`enlinea.js` en el scratchpad de la sesión).
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
@@ -102,7 +108,8 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Circuitos con trazados reales.
 - Modo carreras: circuito, resistencia, rally, off-road; km, experiencia de piloto, clima, paradas en boxes, cartas de piezas/mantenimiento y más adelante modificaciones.
   - ⏸️ De momento OCULTO por deseo de Pedro (10-11-2026). Interruptor `const MODO_CARRERAS=false` en `index.html`: oculta la pestaña, las horas de taller, las piezas en sobres, los km y el estado de las cartas. El código sigue ahí; poner `true` para recuperarlo.
-- Intercambiar solo cartas repetidas con otras personas.
+- Intercambiar solo cartas repetidas con otras personas. ✅ (mercadillo)
+- Jugar en línea contra otras personas. ✅ (06-12-2026, con código de partida)
 - Convertirla en app móvil descargable (iPhone/Android).
 
 ## Forma de trabajar
