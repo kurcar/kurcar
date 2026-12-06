@@ -56,6 +56,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Cada carta sortea su rareza con las `odds` del tipo; `min` garantiza una rara/épica. Lo gordo es difícil en los corrientes (básico: ~1 % de sobres con legendaria).
 - Retos semanales (`weeklyTasks`, semana desde el lunes, `meta.sem`): cazar 10, ganar 5 batallas, abrir 8 sobres. Contador diario de batallas en `meta.bat`. En Retos hay una tabla "¿Qué puede salir en cada sobre?".
 - En batallas "a muerte"/"extremo" se ganan además las cartas del rival (como antes).
+- Máquina "lista" (06-12-2026, objeto `CPU` en `index.html`, sin IA de internet): no ve las cartas escondidas; recuerda las enseñadas, guarda sus buenas cartas, defiende con la justa y sacrifica cuando un duelo está perdido. Mano al azar de su nivel; si el jugador va ganando la partida, monta una mano pensada (`CPU.mano`). Simulación contra un jugador sencillo: antes ganaba la máquina 16 %, ahora ~45 % (con mano pensada siempre, 60 %: demasiado). Comentarios 🤖 bajo el resultado del duelo.
 
 ## Temporadas (empezar de cero) — 05-12-2026
 - `const TEMPORADA=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).

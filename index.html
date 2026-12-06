@@ -1305,6 +1305,7 @@ body.mom-open{overflow:hidden}
 .result>.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.result>.row .btn{padding:13px 6px}
 .hrs{margin:8px 0;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,#1d8a4e 12%,var(--table-2));font-weight:800;color:#1d8a4e}.hrs small{font-weight:600;color:var(--muted);margin-left:6px}
 .hrs-i{display:inline-block;padding:1px 8px;border-radius:4px;background:#1d8a4e;color:#fff;font-size:.8rem;font-weight:800}
+.cpu-nota{display:block;margin-top:4px;color:var(--muted);font-size:.82rem;font-weight:600}
 .rep{display:grid;gap:5px;margin-top:6px;padding:8px 10px;border-radius:6px;background:var(--table-2)}
 .rep-r{display:flex;justify-content:space-between;gap:8px;font-size:.82rem}.rep-r b.ok{color:#1d8a4e}.rep-r b.bad{color:var(--stop)}
 .avr.sev3{border-width:3px}
@@ -2969,6 +2970,47 @@ function miniHTML(c,extra="",attrs=""){return `<button class="mini ${esc(c.rarez
   <span class="m-foot"><span>${fmt("cv",c.cv)} CV</span>${flagSVG(c.pais)}</span></button>`}
 /* probabilidad de que la carta gane el reto (s, dir) contra una carta cualquiera de la baraja */
 function edge(c,k,dir){const v=sv(c,k),vals=BASE.map(x=>sv(x,k));const w=vals.filter(x=>dir==="mas"?v>x:v<x).length,e=vals.filter(x=>x===v).length;return (w+e/2)/vals.length}
+/* ===== Cerebro de la máquina (no usa la IA de internet: no gasta usos) =====
+   Juega limpio: no ve tus cartas escondidas. Recuerda las que ya has enseñado, imagina las que te pueden
+   quedar (sueles llevar tus mejores) y piensa la jugada: guarda sus cartas buenas para luego, gana con la
+   carta justa, sacrifica la peor cuando un duelo está perdido y elige el reto que más le conviene. */
+const CPU={
+  OPS:PLAY.flatMap(s=>["mas","menos"].map(d=>({s,d}))),
+  _v:new WeakMap(),
+  /* lo buena que es una carta en general (media de sus 4 mejores retos) */
+  vers(c){if(!this._v.has(c)){const e=this.OPS.map(o=>edge(c,o.s.k,o.d)).sort((a,b)=>b-a);this._v.set(c,(e[0]+e[1]+e[2]+e[3])/4)}return this._v.get(c)},
+  /* cartas que el jugador puede tener aún en la mano */
+  posibles(){const pool=battlePoolMine().filter(c=>inCat(c,M.cat)),prev=M.B.prevMe||new Set();
+    let libres=pool.filter(c=>!prev.has(c.id));if(libres.length<5)libres=pool;
+    libres=libres.filter(c=>!M.B.played.me.has(c.id));
+    return libres.length?libres.sort((a,b)=>media(b)-media(a)).slice(0,12):BASE},
+  /* probabilidad de que c gane el reto contra esas cartas (con pesos) */
+  gana(c,k,d,cands,pesos){const v=sv(c,k);let g=0,t=0;cands.forEach((x,i)=>{const w=pesos?pesos[i]:1,o=sv(x,k);t+=w;g+=w*(v===o?.5:(d==="mas"?v>o:v<o)?1:0)});return t?g/t:.5},
+  /* ¿tiene que ganar sí o sí lo que queda? */
+  apurado(quedan){const r=M.B.res,yo=r.filter(x=>x==="cpu").length,tu=r.filter(x=>x==="me").length;return quedan===1||tu-yo>=quedan-1},
+  /* las 5 cartas (cuando va perdiendo): que se cubran unas a otras (una buena en velocidad, otra en peso…) */
+  mano(pool){if(pool.length<=5)return pool.slice();const E=new Map(pool.map(c=>[c,this.OPS.map(o=>edge(c,o.s.k,o.d))]));
+    const set=[pool.slice().sort((a,b)=>this.vers(b)-this.vers(a))[Math.random()*3|0]];
+    while(set.length<5){let best=null,bs=-1;for(const c of pool){if(set.includes(c))continue;let s=0;
+      E.get(c).forEach((e,i)=>{s+=Math.max(e,...set.map(x=>E.get(x)[i]))});s+=Math.random()*.4;if(s>bs){bs=s;best=c}}set.push(best)}
+    return shuffle(set)},
+  atacar(){const mias=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id)),cands=this.posibles(),lam=this.apurado(mias.length)?0:.3;
+    let best=null,bs=-9;
+    for(const c of mias)for(const o of this.OPS){const p=this.gana(c,o.s.k,o.d,cands),sc=p-lam*this.vers(c)+Math.random()*.04;if(sc>bs){bs=sc;best={c,s:o.s,d:o.d,p}}}
+    const guarda=mias.filter(c=>c!==best.c).sort((a,b)=>this.vers(b)-this.vers(a))[0];
+    M.B.nota=guarda&&lam&&this.vers(guarda)>this.vers(best.c)+.08&&Math.random()<.6?`La máquina se guarda su ${guarda.marca} ${guarda.modelo.split(" ")[0]} para más adelante.`:null;
+    return best},
+  defender(k,d){const mias=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id)),cands=this.posibles();
+    if(mias.length===1){M.B.nota=null;return mias[0]}
+    const pesos=cands.map(x=>Math.pow(edge(x,k,d),3)+.02); /* si retas a eso, será porque tu carta es buena en eso */
+    const ps=mias.map(c=>this.gana(c,k,d,cands,pesos)),max=Math.max(...ps),apu=this.apurado(mias.length);
+    const lam=apu?0:max<.35?.7:.35;let bi=0,bs=-9;
+    mias.forEach((c,i)=>{const sc=ps[i]-lam*this.vers(c)+Math.random()*.03;if(sc>bs){bs=sc;bi=i}});
+    const c=mias[bi],mejor=mias[ps.indexOf(max)];
+    M.B.nota=!apu&&ps[bi]<.3&&max<.35?`La máquina veía el duelo perdido y ha preferido no gastar sus mejores cartas.`
+      :!apu&&c!==mejor&&ps[bi]>=.5&&this.vers(mejor)>this.vers(c)+.05?`La máquina ha defendido sin gastar su ${mejor.marca} ${mejor.modelo.split(" ")[0]}.`:null;
+    return c}
+};
 let M=null; /* estado de la partida. Lados: "me" (jugador 1) y "cpu" (máquina o jugador 2 en el mismo móvil) */
 const other=x=>x==="me"?"cpu":"me";
 const NM=x=>M.names[x];
@@ -2985,7 +3027,7 @@ function startMatch(pvp){
 }
 function newBattle(){
   M.bat++;M.first=M.bat%2===1?"me":"cpu";
-  M.B={duel:0,res:[],hand:{me:[],cpu:[]},played:{me:new Set(),cpu:new Set()}};
+  M.B={duel:0,res:[],hand:{me:[],cpu:[]},played:{me:new Set(),cpu:new Set()},prevMe:new Set(M.used.me),nota:null};
   board();
   if(M.pvp){handoff("me",()=>showPick("me"),`Batalla ${M.bat}: ${NM("me")} elige sus 5 cartas`);return}
   /* la máquina juega con coches que tienen foto (y por tanto historia) y a un nivel parecido al tuyo:
@@ -2995,7 +3037,8 @@ function newBattle(){
   const mias=battlePoolMine().filter(c=>inCat(c,M.cat)).map(media).sort((a,b)=>b-a).slice(0,5);
   const nivel=mias.length?mias.reduce((a,b)=>a+b,0)/mias.length:70;
   pool=shuffle(pool).sort((a,b)=>Math.abs(media(a)-nivel)-Math.abs(media(b)-nivel)).slice(0,16);
-  M.B.hand.cpu=shuffle(pool).slice(0,5);
+  /* juega con cabeza siempre; si vas ganando la partida, además se pica y monta una mano más pensada */
+  M.B.hand.cpu=M.me>M.cpu?CPU.mano(pool):shuffle(pool).slice(0,5);
   M.B.hand.cpu.forEach(c=>{M.used.cpu.add(c.id);M.played.cpu.set(c.id,c)});
   showPick("me");
 }
@@ -3074,14 +3117,11 @@ function nextDuel(){
   if(att==="me"){
     attackUI("me",n,(card,stat,dir)=>{
       $("#call").textContent=`Retas: gana ${dir==="mas"?"MÁS":"MENOS"} ${stat.l}. La máquina elige carta…`;drawHand("me",null,card.id);
-      const opts=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id));
-      const sorted=opts.slice().sort((a,b)=>edge(b,stat.k,dir)-edge(a,stat.k,dir));
-      const d=sorted.length>1&&edge(sorted[1],stat.k,dir)>.8&&Math.random()<.5?sorted[1]:sorted[0];
+      const d=CPU.defender(stat.k,dir);
       setTimeout(()=>resolveDuel(card,d,stat,dir,"me"),900);
     });
   }else{
-    const opts=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id));let best=null,bs=-1;
-    for(const c of opts)for(const s of PLAY)for(const d of ["mas","menos"]){const e=edge(c,s.k,d)+Math.random()*.08;if(e>bs){bs=e;best={c,s,d}}}
+    const best=CPU.atacar();
     $("#call").innerHTML=`Duelo ${n} de 5 · La máquina reta: <b>gana ${best.d==="mas"?"MÁS":"MENOS"} ${best.s.l}</b>. Elige tu carta.`;
     drawHand("me",c=>{drawHand("me",null,c.id);resolveDuel(c,best.c,best.s,best.d,"cpu")},null);
   }
@@ -3099,7 +3139,7 @@ function resolveDuel(mc,cc,s,dir,att){
     <div class="vcol flip ${w==="cpu"?"win":w==="me"?"lose":""}"><span class="who">${esc(NM("cpu"))}${att==="cpu"?" · ataca":""}</span>${miniHTML(cc)}<span class="big">${val(b)}</span></div></div>`;
   addLens($("#reveal"),[mc,cc]);
   const win=w==="tie"?"<b>empate, nadie suma.</b>":M.pvp?`<b>¡duelo para ${esc(NM(w))}!</b>`:w==="me"?"<b>¡duelo para ti!</b>":"<b>duelo para la máquina.</b>";
-  $("#call").innerHTML=`Gana ${dir==="mas"?"más":"menos"} ${s.l}: `+win;
+  $("#call").innerHTML=`Gana ${dir==="mas"?"más":"menos"} ${s.l}: `+win+(!M.pvp&&M.B.nota?` <small class="cpu-nota">🤖 ${esc(M.B.nota)}</small>`:"");M.B.nota=null;
   $("#next").textContent=M.B.duel>=5?"Ver resultado":"Siguiente duelo";$("#next").onclick=nextDuel;$("#next-row").hidden=false;
 }
 function endBattle(){
