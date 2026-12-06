@@ -1,5 +1,14 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kurcar</title>
+<meta name="description" content="Caza coches por la calle y colecciona sus cromos.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="icon" type="image/png" sizes="48x48" href="iconos/favicon-48.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kurcar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -7,6 +16,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ia-fallo{display:block;margin-top:6px;font-size:.7rem;opacity:.75;word-break:break-word;font-weight:400}
 .cd-borrar{margin-top:16px;border-top:1px solid rgba(127,127,127,.25);padding-top:10px}.cd-borrar summary{cursor:pointer;font-size:.8rem;opacity:.8}.btn.peligro{background:#b42318;border-color:#b42318;color:#fff}
+.instalar{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border-radius:10px;background:var(--tape-k,#111);color:#f2f2f2;border:1px solid var(--hz,#ffc21a)}
+.instalar[hidden]{display:none}.instalar p{margin:0;flex:1;font-size:.82rem;line-height:1.35}.instalar .in-ico img{width:34px;height:34px;border-radius:8px;display:block}
+.instalar .in-x{background:none;border:0;color:inherit;font-size:1.4rem;line-height:1;padding:2px 6px;cursor:pointer;opacity:.75}
 </style></head><body>
 <style>
 /* Layout: una mesa de juego. Cabecera fija con pestañas, debajo una sola columna de cartas tipo cromo de los 90 (código azul gigante, filas con bandas). */
@@ -1466,6 +1478,7 @@ body.mom-open{overflow:hidden}
 </nav>
 
 <main class="wrap">
+<div class="instalar" id="instalar" hidden><span class="in-ico" aria-hidden="true"><img src="iconos/icono-192.png" alt=""></span><p id="instalar-txt"></p><button type="button" class="btn small" id="instalar-si" hidden>Instalar</button><button type="button" class="in-x" id="instalar-no" aria-label="No mostrar más">×</button></div>
   <section id="garaje">
     <div class="gstats" id="gstats"></div>
     <button class="mk-open" id="mk-open"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Mercadillo de cromos</span><b></b></button>
@@ -1949,7 +1962,7 @@ function cajasIA(v){
 let iaUltimoFallo=""; /* lo último que dijo la IA al fallar, para enseñarlo y poder averiguar qué pasa */
 const iaGemini={async json(prompt,opts={}){
   const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
-  const {data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes}});
+  const {data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes},timeout:120000});
   if(error){let code="error",detalle="";try{const j=await error.context?.json?.();code=j?.code||code;detalle=String(j?.detalle||"");console.warn("Kurcar IA:",j)}catch(_){}
     if(!detalle)detalle=(error.context?.status?"HTTP "+error.context.status+" ":"")+String(error.name||"")+" "+String(error.message||"");
     if(code==="error"&&/FunctionsFetchError|Failed to send|fetch/i.test(detalle))code="sin_respuesta";
@@ -4276,6 +4289,25 @@ async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
       m.textContent=/could not find|does not exist|PGRST202/i.test(String(e?.message||e?.code||""))?"Todavía no se puede borrar la cuenta desde aquí. Escríbenos y la borramos a mano.":"No se ha podido borrar ahora. Revisa tu conexión y prueba otra vez."}};
   $("#cuenta-salir").onclick=async()=>{$("#cuenta-salir").disabled=true;try{await sb.auth.signOut()}catch(_){}location.reload()};
   pintarCuenta()})();
+
+/* ===== APP INSTALABLE: ayudante (service worker) y aviso de "instálala" ===== */
+(function appInstalable(){
+  const enApp=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("Kurcar: sw",e));
+  const caja=$("#instalar");if(!caja||enApp)return;
+  let no=false;try{no=localStorage.getItem("kurcar-instalar-no")==="1"}catch(_){}
+  if(no)return;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const movil=ios||/android/i.test(navigator.userAgent);
+  let aviso=null;
+  const ensenar=(txt,boton)=>{$("#instalar-txt").innerHTML=txt;$("#instalar-si").hidden=!boton;caja.hidden=false};
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();aviso=e;ensenar("<b>Instala Kurcar</b> en tu móvil: se abre como una app, con su icono.",true)});
+  if(ios)ensenar(`<b>Instala Kurcar</b> como una app: pulsa <b>Compartir</b> <svg viewBox="0 0 24 24" width="15" height="15" aria-label="(el cuadrado con la flecha)" style="vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> y luego <b>«Añadir a pantalla de inicio»</b>.`,false);
+  else if(movil&&!aviso)setTimeout(()=>{if(!aviso)ensenar("<b>Instala Kurcar</b>: abre el menú del navegador (⋮) y elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.",false)},4000);
+  $("#instalar-si").onclick=async()=>{if(!aviso)return;aviso.prompt();try{await aviso.userChoice}catch(_){}aviso=null;caja.hidden=true};
+  $("#instalar-no").onclick=()=>{caja.hidden=true;try{localStorage.setItem("kurcar-instalar-no","1")}catch(_){}};
+  window.addEventListener("appinstalled",()=>{caja.hidden=true});
+})();
 
 render();initStore();
 </script>

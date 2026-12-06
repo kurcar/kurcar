@@ -35,8 +35,16 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Si la nube falla al cargar, se juega en el navegador (botón "Sin conexión") y se sube la próxima vez.
 - Proyecto Supabase: `lmmrcdyxepmllcaefira` (nombre "kurcar"). En el código solo van la URL y la clave **publicable** (`sb_publishable_...`), que son públicas a propósito. NUNCA la clave secret/service_role ni la contraseña de la base de datos.
 - Ajustes hechos en Supabase: "Confirm email" APAGADO (el email gratis de Supabase no llega a gente de fuera del equipo); Site URL = https://kurcar.github.io/kurcar/.
-- Librería: `@supabase/supabase-js@2.118.0` desde jsDelivr. Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
+- Librería: `@supabase/supabase-js@2.118.0` en `vendor/` (antes jsDelivr). Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
 - `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`: el registro de matrículas está pendiente.
+
+## Seguridad y app instalable — 06-12-2026
+- `vendor/supabase-js-2.118.0.js`: la librería de Supabase va dentro del repo (sacada de npm, que comprueba su huella), ya no se carga de jsDelivr. Al actualizarla: `npm pack @supabase/supabase-js@X`, copiar `package/dist/umd/supabase.js` a `vendor/` con la versión en el nombre y cambiar el `<script>` y la lista de `sw.js`.
+- `<head>` de `index.html`: política de seguridad (CSP) que solo deja conectar con Supabase y cargar fuentes de Google. Si se añade otra web (una API, imágenes de fuera…), hay que añadirla ahí o el navegador la bloqueará.
+- Contraseñas: para CREAR cuenta, 8 caracteres con letras y algún número, y sin el nombre del email; para ENTRAR, 6 (cuentas antiguas). Recomendado en Supabase: Authentication → Providers/Policies → mínimo 8.
+- Borrar mi cuenta: botón en el diálogo de cuenta → `kurcar_borrar_cuenta()` (`supabase/seguridad.sql`, borra el usuario y todo lo suyo en cascada). El mismo SQL limita el tamaño de cartas (400 KB) y progreso (300 KB) y el número de cartas (3000 por jugador).
+- No hay recuperación de contraseña por email (el email gratis de Supabase no llega a gente de fuera; haría falta un servidor de correo propio, SMTP).
+- App instalable (PWA): `manifest.webmanifest`, `sw.js` (página: red primero; fotos/iconos/vendor: guardados; nunca toca Supabase), iconos en `iconos/` (generados con la fuente Saira Stencil One). Aviso "Instala Kurcar" (`#instalar`) en iPhone (Compartir → Añadir a pantalla de inicio) y Android (botón Instalar); si se cierra no vuelve (`kurcar-instalar-no`). Si cambia algo de `sw.js`, subir `VERSION`.
 
 ## Portada (pantalla de entrada) — 05-12-2026
 - `#portada` en `index.html` (CSS `.po-*`, objeto `Portada`). Estados: `cargando` → `inicio` (Crear cuenta / Ya tengo cuenta) → `form`; `sinred` si no carga Supabase (botón "Jugar sin conexión").
