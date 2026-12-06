@@ -1940,7 +1940,9 @@ let iaUltimoFallo=""; /* lo último que dijo la IA al fallar, para enseñarlo y 
 const iaGemini={async json(prompt,opts={}){
   const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
   const {data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes}});
-  if(error){let code="error",detalle="";try{const j=await error.context?.json?.();code=j?.code||code;detalle=String(j?.detalle||"");console.warn("Kurcar IA:",j)}catch(_){detalle=String(error.message||"")}
+  if(error){let code="error",detalle="";try{const j=await error.context?.json?.();code=j?.code||code;detalle=String(j?.detalle||"");console.warn("Kurcar IA:",j)}catch(_){}
+    if(!detalle)detalle=(error.context?.status?"HTTP "+error.context.status+" ":"")+String(error.name||"")+" "+String(error.message||"");
+    if(code==="error"&&/FunctionsFetchError|Failed to send|fetch/i.test(detalle))code="sin_respuesta";
     iaUltimoFallo=(code+" "+detalle).replace(/\s+/g," ").slice(0,160);
     throw {code:code==="cuota_google"?"rate_limited":code,message:String(error.message||""),detalle}}
   if(!data?.ok)throw {code:data?.code||"error"};
@@ -2303,7 +2305,7 @@ Reglas:
     const code=err?.code;
     /* si la IA no ha llegado a contestar, la foto no cuenta */
     if(contada&&code!=="limite_diario"){const cz=cazasHoy();if(cz.n>0){cz.n--;saveMeta().catch(()=>{})}}
-    setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
+    setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":code==="sin_respuesta"?"La IA ha tardado demasiado en contestar. Prueba otra vez en un momento.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
     if(iaUltimoFallo&&code!=="limite_diario"&&code!=="rate_limited"){const sm=document.createElement("small");sm.className="ia-fallo";sm.textContent="Motivo: "+iaUltimoFallo;$("#status").append(sm);iaUltimoFallo=""}
   }finally{stopBusy();renderToday()}
 };

@@ -9,8 +9,9 @@
 // Seguridad: solo la pueden usar jugadores con cuenta, y cada uno tiene un límite diario
 // (función kurcar_ia_contar en supabase/ia.sql).
 
+// Primero 2.5-flash sin "pensar" (contesta en segundos); los demás, de reserva.
 const MODELOS = (Deno.env.get("GEMINI_MODELOS") ||
-  "gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite")
+  "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-latest,gemini-flash-lite-latest")
   .split(",").map((m) => m.trim()).filter(Boolean);
 
 const CORS = {
@@ -68,17 +69,43 @@ Deno.serve(async (req) => {
   }
   partes.push({ text: prompt }); // Google recomienda poner la foto antes del texto
 
-  // 3) Preguntar a Gemini, probando los modelos en orden si uno no existe o está saturado
+  // 3) Preguntar a Gemini, probando los modelos en orden si uno falla, no existe, está saturado o tarda.
+  //    Supabase corta a los ~150 s, así que cada intento tiene un tope y hay un tope total.
+  const inicio = Date.now(), TOTAL = 110_000;
   let ultimo = "";
+  const pedir = async (modelo: string, sinPensar: boolean) => {
+    const queda = TOTAL - (Date.now() - inicio);
+    if (queda < 8000) throw new Error("tiempo_total");
+    const corta = new AbortController(), t = setTimeout(() => corta.abort(), Math.min(55_000, queda));
+    try {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+        method: "POST",
+        signal: corta.signal,
+        headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: partes }],
+          generationConfig: {
+            responseMimeType: "application/json", temperature: 0.4,
+            ...(sinPensar ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }),
+      });
+    } finally { clearTimeout(t); }
+  };
   for (const modelo of MODELOS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: partes }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
-      }),
-    });
+    let r: Response;
+    try {
+      r = await pedir(modelo, /2\.5-flash/.test(modelo));
+      // si ese modelo no acepta lo de "no pensar", se repite sin ello
+      if (r.status === 400) {
+        const t = await r.clone().text();
+        if (/thinking/i.test(t)) r = await pedir(modelo, false);
+      }
+    } catch (e) {
+      ultimo = `${modelo}: ${String((e as Error)?.name === "AbortError" ? "tardó demasiado" : (e as Error)?.message || e)}`;
+      if (/tiempo_total/.test(ultimo)) break;
+      continue;
+    }
     if (r.ok) {
       const j = await r.json();
       const texto = (j?.candidates?.[0]?.content?.parts || [])
@@ -96,8 +123,8 @@ Deno.serve(async (req) => {
     // Clave mala o sin permiso: no sirve probar otro modelo
     if (r.status === 403 || /API_KEY_INVALID|API key not valid/i.test(t)) return fallo("clave_google", 502, ultimo);
     // 404 = ese modelo no existe; 429 = cuota gastada; 5xx = saturado → probar el siguiente
-    if (r.status === 404 || r.status === 429 || r.status >= 500 || /not found|is not supported/i.test(t)) continue;
-    return fallo("google", 502, ultimo);
+    // cualquier otro fallo: probar el siguiente modelo
+    continue;
   }
   return fallo(/ 429 /.test(ultimo) ? "cuota_google" : "google", 503, ultimo);
 });
