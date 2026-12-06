@@ -3302,13 +3302,18 @@ $("#start2").onclick=()=>startMatch(true);
 try{const a=localStorage.getItem("cdc-p1"),b=localStorage.getItem("cdc-p2");if(a)$("#p1name").value=a;if(b)$("#p2name").value=b}catch(_){}
 /* ===== Jugar en línea (cada uno en su móvil). Las reglas y las cartas escondidas las guarda Supabase
    (supabase/enlinea.sql): el móvil solo enseña lo que toca y pregunta cada 2 s si el otro ya ha jugado. ===== */
-const OL={id:null,p:null,sec:null,visto:0,timer:null,busy:false,msg:null,rival:"Rival",pendiente:undefined,firma:"",carga:null};
+const OL_AP={normal:"Amistoso",muerte:"A muerte",extremo:"Extremo"};
+const OL_AP_TXT={normal:"Amistosa: nadie pierde cartas.",muerte:"A muerte: quien gane elige UNA de las cartas que ha jugado el otro y se la queda.",extremo:"Extremo: quien gane se queda TODAS las cartas que ha jugado el otro."};
+const OL={apuesta:"normal",aceptar:null,cambioLocal:0,id:null,p:null,sec:null,visto:0,timer:null,busy:false,msg:null,rival:"Rival",pendiente:undefined,firma:"",carga:null};
 const OL_STATS=["anio","cv","cc","cilindros","velocidad","aceleracion","peso","consumo","precio"];
 function olError(e){const t=(e&&(e.message||e.code))||String(e||"");
   if(/no_existe/.test(t))return "No hay ninguna partida con ese código. Revisa las letras.";
   if(/llena/.test(t))return "Esa partida ya tiene dos jugadores.";
   if(/sin_apodo/.test(t))return "Antes tienes que elegir un apodo.";
   if(/cartas_no_tuyas/.test(t))return "Alguna de esas cartas ya no está en tu garaje. Recarga la página.";
+  if(/pocas_cartas/.test(t))return "Necesitas al menos 5 cartas en tu garaje para jugar en línea. Abre sobres o caza coches.";
+  if(/tienes_partida/.test(t))return "Tienes una partida a medias: vuelve a ella (o abandónala) antes de empezar otra.";
+  if(/aun_no/.test(t))return "Aún no: hay que esperar 3 minutos sin que tu rival juegue.";
   if(/no_toca|ya_elegida|ya_jugada/.test(t))return "Eso ya no se puede hacer ahora (quizá ya se había jugado).";
   if(/function .* does not exist|PGRST202|404/i.test(t))return "El juego en línea aún no está activado en el servidor.";
   return "No se ha podido conectar. Mira que tengas internet y prueba otra vez."}
@@ -3326,11 +3331,20 @@ async function olLeer(){
     if(data.j2&&!OL.rivalOk){const otro=data.j1===uid?data.j2:data.j1;
       const {data:pf}=await sb.from("perfiles").select("apodo").eq("user_id",otro).maybeSingle();
       OL.rival=limpiaCarta({a:pf?.apodo||"Rival"}).a;OL.rivalOk=true}}
-  const cambio=f!==OL.firma;OL.p=data;OL.firma=f;return cambio}
+  const cambio=f!==OL.firma;if(cambio)OL.cambioLocal=Date.now();OL.p=data;OL.firma=f;return cambio}
 function olParar(){clearTimeout(OL.timer);OL.timer=null}
 function olSeguir(){olParar();OL.timer=setTimeout(async()=>{if(!OL.id)return;
-  try{if(await olLeer())olPintar()}catch(e){console.warn("Kurcar: en línea",e)}
+  try{if(await olLeer())olPintar();else olReclamable()}catch(e){console.warn("Kurcar: en línea",e)}
   if(OL.id&&OL.p&&OL.p.estado!=="terminada")olSeguir()},document.hidden?6000:2000)}
+/* si al rival le toca y lleva más de 3 minutos sin jugar, se puede reclamar la victoria */
+function olEsperoRival(){const p=OL.p;if(!p||!p.j2||OL.mostrando)return false;const yo=olYo(),at=olAtacante(p);
+  if(p.estado==="elegir")return (yo==="j1"?p.listo1:p.listo2)&&!(yo==="j1"?p.listo2:p.listo1);
+  if(p.estado==="atacar")return at!==yo;if(p.estado==="defender")return at===yo;return false}
+function olReclamable(){if(!olEsperoRival()||Date.now()-OL.cambioLocal<185000||$("#ol-reclamar"))return;
+  $("#call").insertAdjacentHTML("beforeend",`<div class="row" style="margin-top:10px"><button class="btn ghost small" id="ol-reclamar">${esc(OL.rival)} no responde: reclamar la victoria</button></div>`);
+  $("#ol-reclamar").onclick=async()=>{const b=$("#ol-reclamar");b.disabled=true;
+    try{const {error}=await sb.rpc("kurcar_partida_reclamar",{partida_id:OL.id});if(error)throw error;OL.firma="";await olLeer();olPintar()}
+    catch(e){b.textContent=olError(e)}}}
 /* ---- recuadro del vestíbulo ---- */
 function olLobby(){const box=$("#ol-box");if(!box)return;
   let h,key;
@@ -3339,11 +3353,15 @@ function olLobby(){const box=$("#ol-box");if(!box)return;
   else if(!MK.apodo){key="apodo";h=`<p class="ol-txt">Elige un <b>apodo</b>: es el nombre que verá tu rival (tu email no se enseña nunca).</p>
     <div class="ol-row"><input id="ol-apodo" maxlength="20" autocomplete="off" style="letter-spacing:0;text-transform:none;width:auto;flex:1;font-size:1rem" placeholder="Tu apodo"><button class="btn" id="ol-apodo-ok">Guardar</button></div>`}
   else if(OL.id&&OL.p&&!OL.p.j2){key="esp"+OL.p.codigo;h=`<p class="ol-txt">Dile a tu amigo que abra Kurcar, vaya a <b>Batalla</b> y escriba este código:</p>
-    <span class="ol-cod">${esc(OL.p.codigo)}</span><p class="ol-msg"><span class="ol-wait">Esperando a que entre tu amigo…</span></p>
+    <span class="ol-cod">${esc(OL.p.codigo)}</span>${OL.p.apuesta!=="normal"?`<p class="ol-msg"><b>⚠ ${esc(OL_AP[OL.p.apuesta]||"")}</b>: ${esc(OL_AP_TXT[OL.p.apuesta]||"")}</p>`:""}<p class="ol-msg"><span class="ol-wait">Esperando a que entre tu amigo…</span></p>
     <div class="row"><button class="btn ghost small" id="ol-cancel">Cancelar</button></div>`}
-  else{key="menu"+(OL.pendiente?OL.pendiente.id:"");h=`<p class="ol-txt">Partida amistosa (nadie pierde cartas), con las cartas de tu garaje. Cada uno juega en su móvil.</p>
+  else if(OL.aceptar){key="acepta"+OL.aceptar.ap;h=`<p class="ol-txt"><b>⚠ Esta partida es «${esc(OL_AP[OL.aceptar.ap])}».</b> ${esc(OL_AP_TXT[OL.aceptar.ap])} Si abandonas a mitad, pierdes igual.</p>
+    <div class="row"><button class="btn" id="ol-acepto">Entrar y jugármela</button><button class="btn ghost" id="ol-noacepto">Mejor no</button></div>`}
+  else{key="menu"+OL.apuesta+(OL.pendiente?OL.pendiente.id:"");h=`<p class="ol-txt">Cada uno juega en su móvil, con las cartas de su garaje.</p>
     ${OL.pendiente?`<div class="row"><button class="btn" id="ol-volver">Volver a tu partida contra ${esc(OL.pendiente.rival)}</button></div>`:""}
-    <div class="row"><button class="btn" id="ol-crear">Crear partida</button></div>
+    <div class="seg stk" role="group" aria-label="Apuesta de la partida en línea" id="ol-ap">${Object.entries(OL_AP).map(([k,n])=>`<button data-ap="${k}" aria-pressed="${OL.apuesta===k}">${n}</button>`).join("")}</div>
+    <p class="ol-msg">${esc(OL_AP_TXT[OL.apuesta])}</p>
+    <div class="row"><button class="btn" id="ol-crear">Crear partida${OL.apuesta==="normal"?"":" "+OL_AP[OL.apuesta].toLowerCase()}</button></div>
     <p class="ol-txt">¿Tu amigo ya tiene un código? Escríbelo:</p>
     <div class="ol-row"><input id="ol-cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Código de la partida"><button class="btn" id="ol-unir">Unirme</button></div>`}
   const m=OL.msg?`<p class="ol-msg${OL.msg.bad?" bad":""}" aria-live="polite">${esc(OL.msg.t)}</p>`:"";
@@ -3351,29 +3369,33 @@ function olLobby(){const box=$("#ol-box");if(!box)return;
   box.dataset.k=key+(OL.msg?OL.msg.t:"");box.innerHTML=h+m;
   const on=(id,f)=>{const b=$("#"+id);if(b)b.onclick=f};
   on("ol-apodo-ok",async()=>{const b=$("#ol-apodo-ok");b.disabled=true;const err=await guardarApodo($("#ol-apodo").value);OL.msg=err?{t:err,bad:true}:null;b.disabled=false;olLobby()});
-  on("ol-crear",olCrear);on("ol-unir",olUnir);on("ol-volver",()=>{const id=OL.pendiente.id;OL.pendiente=null;olEntrar(id)});
+  on("ol-crear",olCrear);on("ol-unir",()=>olUnir());
+  on("ol-acepto",()=>{const a=OL.aceptar;OL.aceptar=null;olUnir(a.cod,a.ap)});on("ol-noacepto",()=>{OL.aceptar=null;OL.msg=null;olLobby()});
+  document.querySelectorAll("#ol-ap button").forEach(b=>b.onclick=()=>{OL.apuesta=b.dataset.ap;OL.msg=null;olLobby()});on("ol-volver",()=>{const id=OL.pendiente.id;OL.pendiente=null;olEntrar(id)});
   on("ol-cancel",async()=>{const id=OL.id;olSalir();try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id})}catch(_){}olLobby()});
   const ci=$("#ol-cod");if(ci){ci.oninput=()=>{ci.value=ci.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)};ci.onkeydown=e=>{if(e.key==="Enter")olUnir()}}
   if(key==="menu"&&OL.pendiente===undefined){OL.pendiente=null;olBuscarPendiente()}
 }
 async function olBuscarPendiente(){try{
-  const {data}=await sb.from("partidas").select("id,j1,j2,estado").neq("estado","terminada").not("j2","is",null).or(`j1.eq.${uid},j2.eq.${uid}`).order("actualizado",{ascending:false}).limit(1);
-  const p=data&&data[0];if(!p)return;const otro=p.j1===uid?p.j2:p.j1;
+  const {data}=await sb.from("partidas").select("id,j1,j2,estado,ganador").neq("estado","terminada").not("j2","is",null).or(`j1.eq.${uid},j2.eq.${uid}`).order("actualizado",{ascending:false}).limit(5);
+  const p=(data||[]).find(x=>x.estado!=="botin"||x.ganador===uid);if(!p)return;const otro=p.j1===uid?p.j2:p.j1;
   const {data:pf}=await sb.from("perfiles").select("apodo").eq("user_id",otro).maybeSingle();
   OL.pendiente={id:p.id,rival:limpiaCarta({a:pf?.apodo||"tu rival"}).a};OL.forzar=true;olLobby()}catch(_){}}
 async function olCrear(){if(OL.busy)return;OL.busy=true;OL.msg={t:"Creando partida…"};olLobby();
-  try{const {data,error}=await sb.rpc("kurcar_partida_crear");if(error)throw error;
+  try{const {data,error}=await sb.rpc("kurcar_partida_crear",{apuesta:OL.apuesta});if(error)throw error;
     OL.msg=null;OL.pendiente=null;OL.eligiendo=0;OL.id=data.id;OL.visto=0;OL.firma="";OL.sec=null;OL.rivalOk=false;await olLeer();olLobby();olSeguir()}
   catch(e){console.warn(e);OL.msg={t:olError(e),bad:true};olLobby()}finally{OL.busy=false}}
-async function olUnir(){const c=($("#ol-cod")?.value||"").trim().toUpperCase();
+async function olUnir(cod,acepto){const c=(cod||$("#ol-cod")?.value||"").trim().toUpperCase();
   if(c.length!==4){OL.msg={t:"El código tiene 4 letras.",bad:true};olLobby();return}
   if(OL.busy)return;OL.busy=true;OL.msg={t:"Entrando…"};olLobby();
-  try{const {data,error}=await sb.rpc("kurcar_partida_unirse",{cod:c});if(error)throw error;OL.msg=null;OL.pendiente=null;await olEntrar(data)}
-  catch(e){console.warn(e);OL.msg={t:olError(e),bad:true};olLobby()}finally{OL.busy=false}}
+  try{const {data,error}=await sb.rpc("kurcar_partida_unirse",acepto?{cod:c,acepto}:{cod:c});if(error)throw error;OL.msg=null;OL.pendiente=null;await olEntrar(data)}
+  catch(e){const m=/apuesta:(muerte|extremo)/.exec((e&&(e.message||""))||"");
+    if(m){OL.msg=null;OL.aceptar={cod:c,ap:m[1]};OL.busy=false;olLobby();return}
+    console.warn(e);OL.msg={t:olError(e),bad:true};olLobby()}finally{OL.busy=false}}
 async function olEntrar(id){OL.id=id;OL.eligiendo=0;OL.firma="";OL.sec=null;OL.rivalOk=false;
   try{await olLeer()}catch(e){OL.id=null;OL.msg={t:olError(e),bad:true};olLobby();return}
   /* al volver a una partida empezada no se repiten los duelos ya vistos, salvo el último */
-  OL.visto=Math.max(0,OL.p.historial.length-(OL.p.estado==="terminada"?0:1));olPintar();olSeguir()}
+  OL.visto=Math.max(0,OL.p.historial.length-(OL.p.estado==="terminada"||OL.p.estado==="botin"?0:1));olPintar();olSeguir()}
 function olSalir(){olParar();OL.id=null;OL.p=null;OL.sec=null;OL.msg=null;OL.firma="";
   if(M&&M.online){M=null;$("#game").hidden=true;$("#lobby").hidden=false}OL.forzar=true}
 /* ---- la partida ---- */
@@ -3404,7 +3426,7 @@ function olPintar(){const p=OL.p;if(!p)return;
   olPreparaM();olTablero(OL.visto);
   const yo=olYo(),R=esc(OL.rival);
   $("#reveal").innerHTML="";$("#next-row").hidden=true;$("#callbox").hidden=true;$("#pickwrap").hidden=true;$("#duel").hidden=false;
-  if(p.estado==="terminada")return olFin();
+  if(p.estado==="terminada"||p.estado==="botin")return olFin();
   if(p.estado==="elegir"){
     const listo=yo==="j1"?p.listo1:p.listo2;
     if(!listo){if(OL.eligiendo===p.bat&&!$("#pickwrap").hidden)return;/* no borrar lo que ya llevas elegido */
@@ -3430,7 +3452,7 @@ function olElegir(){const p=OL.p,pool=battlePoolMine(),usadas=new Set(OL.sec?.us
   const libres=pool.filter(c=>!usadas.has(c.id)),reuse=libres.length<5,sel=new Set();
   $("#duel").hidden=true;$("#pickwrap").hidden=false;
   const prim=(p.bat%2===1)===(olYo()==="j1");
-  $("#call").textContent=`Batalla ${p.bat}: elige tus 5 cartas. ${prim?"Empiezas atacando tú.":"Empieza atacando "+OL.rival+"."}`;
+  $("#call").textContent=`Batalla ${p.bat}: elige tus 5 cartas. ${prim?"Empiezas atacando tú.":"Empieza atacando "+OL.rival+"."}`+(p.apuesta!=="normal"?` ⚠ ${OL_AP[p.apuesta]}: ${OL_AP_TXT[p.apuesta]}`:"");
   if(pool.length<5){$("#call").textContent=`Necesitas al menos 5 cartas en tu garaje para jugar. Abre sobres o caza coches.`;$("#pickgrid").innerHTML="";$("#pick-ok").disabled=true;return}
   const draw=()=>{
     $("#pickgrid").innerHTML=pool.map((c,i)=>{const u=!reuse&&usadas.has(c.id),on=sel.has(c.id);
@@ -3458,18 +3480,35 @@ function olDestapar(i){const e=OL.p.historial[i],yo=olYo();OL.mostrando=true;
   if(r.res.length===5){const x=r.res.filter(v=>v==="me").length,y=r.res.filter(v=>v==="cpu").length;
     t+=" "+(x>y?`¡Batalla ${e.bat} para ti, ${x} a ${y}!`:y>x?`${esc(OL.rival)} gana la batalla ${e.bat}, ${y} a ${x}.`:`Batalla ${e.bat} empatada a ${x}.`)}
   $("#call").innerHTML=t;
-  $("#next").textContent=i+1<OL.p.historial.length||OL.p.estado!=="terminada"?"Seguir":"Ver resultado";
+  $("#next").textContent=i+1<OL.p.historial.length||!/terminada|botin/.test(OL.p.estado)?"Seguir":"Ver resultado";
   $("#next").onclick=()=>{OL.mostrando=false;OL.visto=i+1;olPintar()};$("#next-row").hidden=false}
 function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar();
   const gano=p.ganador?p.ganador===uid:null,R=esc(OL.rival);
   let t=p.fin==="abandono"?(gano?`<b>${R} ha abandonado la partida. ¡Ganas tú!</b>`:gano===false?"<b>Has abandonado la partida.</b>":"<b>Partida cancelada.</b>")
     :gano?`<b>¡Has ganado la partida ${r.me}-${r.cpu} a ${R}!</b>`:gano===false?`<b>${R} gana la partida ${r.cpu}-${r.me}.</b> A por la revancha.`:"<b>Partida empatada.</b>";
-  if(gano)buzz([40,60,40,60,80]);
+  if(gano&&!OL.fanfarria){OL.fanfarria=OL.id;buzz([40,60,40,60,80])}
   $("#call").innerHTML=t;$("#hand").innerHTML="";$("#hand-label").textContent="";$("#opp").innerHTML="";
-  $("#next").textContent="Volver";$("#next").onclick=()=>{olSalir();olLobby()};$("#next-row").hidden=false}
+  $("#next").textContent="Volver";$("#next").onclick=()=>{olSalir();olLobby()};$("#next-row").hidden=false;
+  const op=(p.botin_opciones||[]).map(olCarta),bo=(p.botin||[]).map(olCarta);
+  if(p.estado==="botin"){
+    if(gano){$("#next-row").hidden=true;$("#stakebox").hidden=false;
+      $("#stakebox").innerHTML=`<p class="label">Elige la carta de ${R} que te quedas</p><div class="minis" id="ol-botin">${op.map((c,i)=>miniHTML(c,"",`data-i="${i}"`)).join("")}</div><div class="row" style="margin-top:10px"><button class="btn" id="ol-botin-ok" disabled>Quedarme con esta</button></div>`;
+      addLens($("#ol-botin"),op);let sel=-1;
+      $("#ol-botin").onclick=e=>{const b=e.target.closest(".mini");if(!b)return;sel=+b.dataset.i;$("#ol-botin").querySelectorAll(".mini").forEach((x,i)=>x.classList.toggle("sel",i===sel));$("#ol-botin-ok").disabled=false};
+      $("#ol-botin-ok").onclick=async()=>{const b=$("#ol-botin-ok");b.disabled=true;
+        try{const {error}=await sb.rpc("kurcar_partida_botin",{partida_id:OL.id,carta_id:op[sel].id});if(error)throw error;OL.firma="";await olLeer();olPintar()}
+        catch(e){b.textContent=olError(e)}}}
+    else{$("#stakebox").hidden=false;$("#stakebox").innerHTML=`<p class="label"><span class="ol-wait">${R} está eligiendo qué carta tuya se queda…</span></p><div class="minis">${op.map(c=>miniHTML(c)).join("")}</div>`;addLens($("#stakebox"),op);olSeguir()}
+    return}
+  $("#stakebox").hidden=true;$("#stakebox").innerHTML="";
+  if(p.apuesta!=="normal"&&p.ganador){
+    if(bo.length)stakePanel(gano?`Te llevas ${bo.length===1?"esta carta":bo.length+" cartas"} de ${R}`:`${R} se lleva ${bo.length===1?"esta carta tuya":bo.length+" cartas tuyas"}`,bo,gano?"Ya está en tu garaje.":"Han salido de tu garaje.");
+    else if(p.fin==="abandono")stakePanel(gano?"No había cartas en juego":"No pierdes cartas",[],"Nadie había elegido aún sus cartas.");
+    if(OL.recargado!==OL.id){OL.recargado=OL.id;Almacen.cargar().then(r=>{mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));render()}).catch(()=>{})}}}
 $("#quit").onclick=async()=>{
   if(M&&M.online){const vivo=OL.p&&OL.p.estado!=="terminada";
-    if(vivo&&!confirm("¿Seguro que quieres abandonar? Si sales, la partida la gana tu rival."))return;
+    if(vivo&&OL.p.estado==="botin"&&OL.p.ganador===uid&&!confirm("Si sales ahora te quedas sin elegir carta. ¿Salir?"))return;
+    if(vivo&&OL.p.estado!=="botin"&&!confirm(OL.p.apuesta==="normal"||!OL.p.j2?"¿Seguro que quieres abandonar? Si sales, la partida la gana tu rival.":"¿Seguro que quieres abandonar? Si sales, pierdes la partida y tu rival se lleva tus cartas."))return;
     const id=OL.id;olSalir();olLobby();if(vivo)try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id})}catch(_){}
     return}
   $("#game").hidden=true;$("#lobby").hidden=false;$("#pass").hidden=true;document.body.style.overflow="";M=null};
