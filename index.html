@@ -498,6 +498,7 @@ header .wrap{padding-block:0}
   padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
 .zoom-bar{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;gap:10px;justify-content:center;padding:18px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,rgba(6,8,10,.96) 35%)}
 .zoom-bar .btn{min-width:140px}
+.zoom-bar{flex-wrap:wrap}.zm-cred{flex-basis:100%;margin:0 0 2px;text-align:center;font-size:.75rem;line-height:1.35;color:#b4bac2}.zm-cred a{color:#e8ebee}
 .zoom-stage{width:100%;display:flex;justify-content:center;align-self:start}
 .zoom-card{width:300px;transform-origin:top center}
 .zoom-card .card{max-width:none}
@@ -1512,7 +1513,7 @@ body.mom-open{overflow:hidden}
     <div class="flagbar" id="flagbar" role="group" aria-label="Filtrar por país"></div>
     <div id="glist"></div>
     <details class="credits" id="credits">
-      <summary>Créditos de fotos y circuitos</summary>
+      <summary>Créditos de las fotos</summary>
       <p class="tag" style="text-align:left;margin:0 0 8px">Las fotos de las cartas de regalo y de sobre, y los trazados de los circuitos, se usan con su licencia libre. Las de tus cazas son tuyas.</p>
       <ul id="credit-list"></ul>
     </details>
@@ -1640,7 +1641,7 @@ body.mom-open{overflow:hidden}
 </div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carta ampliada">
   <div class="zoom-stage" id="zm-stage"></div>
-  <div class="zoom-bar"><button class="btn ghost light" id="zm-flip">Dar la vuelta</button><button class="btn light" id="zm-close">Cerrar</button></div>
+  <div class="zoom-bar"><p class="zm-cred" id="zm-cred" hidden></p><button class="btn ghost light" id="zm-flip">Dar la vuelta</button><button class="btn light" id="zm-close">Cerrar</button></div>
 </div>
 <div class="pass" id="pass" hidden role="dialog" aria-modal="true" aria-labelledby="pass-who">
   <div class="pass-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>
@@ -2145,7 +2146,7 @@ async function saveMeta(){
 
 /* ---------- garaje ---------- */
 function render(){
-  renderMinis();
+  renderMinis();try{renderCredits()}catch(_){}
   $("#count").innerHTML=`${MODO_CARRERAS?`<button class="hp hh" id="hh" title="Horas de taller" aria-label="${meta.horas||0} horas de taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a4 4 0 0 0-5 5L4 14l2 2 5-5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>${meta.horas||0} h</button>`:""}<span class="hp">${caught().length} ${caught().length===1?"cazada":"cazadas"}</span>`;
   {const hh=$("#hh");if(hh)hh.onclick=()=>{const t=$("#t-carreras");if(t)t.click();setTimeout(()=>{if(typeof RC!=="undefined"&&RC.view!=="race"){RC.view="hub";drawHub();const h=[...document.querySelectorAll("#carreras h2")].find(x=>x.textContent.includes("Tus coches"));if(h)h.scrollIntoView({behavior:"smooth"})}},60)}}
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
@@ -2901,7 +2902,13 @@ function renderMinis(){
     const body=vmode==="lista"?`<div class="list">${g.cards.map(c=>rowHTML(c,i++)).join("")}</div>`:`<div class="minis">${g.cards.map(c=>tileHTML(c,i++)).join("")}</div>`;
     return `<section class="grp">${head}${body}</section>`}).join("");
 }
-$("#credit-list").innerHTML=Object.entries(PHOTOS).sort((x,y)=>x[0].localeCompare(y[0])).map(([k,v])=>`<li><b>${esc(k)}</b> · Foto: ${esc(v.a)} · ${esc(v.l)} · <a href="${esc(v.u)}" target="_blank" rel="noopener">ver en Wikimedia</a></li>`).join("");
+/* créditos: solo los coches que ya tienes, para no desvelar qué puede salir en los sobres */
+function renderCredits(){const el=$("#credit-list");if(!el)return;
+  const tengo=new Set(allCards().filter(c=>!fotoSegura(c.foto)).map(pkey)),todas=Object.entries(PHOTOS);
+  const mias=todas.filter(([k])=>tengo.has(k)).sort((x,y)=>x[0].localeCompare(y[0])),resto=todas.length-mias.length;
+  el.innerHTML=mias.map(([k,v])=>`<li><b>${esc(k)}</b> · Foto: ${esc(v.a)} · ${esc(v.l)} · <a href="${esc(v.u)}" target="_blank" rel="noopener">ver en Wikimedia</a></li>`).join("")
+    +(resto?`<li>Y ${resto} fotos más de coches que aún no tienes: sus autores salen al ampliar cada carta cuando la consigas.</li>`:"")
+    +(typeof TRACKS!=="undefined"&&MODO_CARRERAS?TRACKS.map(t=>`<li><b>Trazado: ${esc(t.n)}</b> · ${esc(t.cr.a||"Wikimedia Commons")} · ${esc(t.cr.l)} · <a href="${esc(t.cr.u)}" target="_blank" rel="noopener">ver fuente</a></li>`).join(""):"")}
 $("#glist").onclick=e=>{const b=e.target.closest("[data-i]");if(b)openSheet(+b.dataset.i,b)};
 
 let cur=-1,lastFocus=null;
@@ -2956,7 +2963,10 @@ function showCard(i){
 let zoomCard=null,zoomBack=false;
 function fitZoom(){const st=$("#zm-stage"),el=st.firstElementChild;if(!el)return;el.style.transform="none";
   const w=el.offsetWidth,h=el.offsetHeight,bar=$("#zoom .zoom-bar").offsetHeight||90,sc=Math.min((innerWidth-24)/w,(innerHeight-bar-30)/h);el.style.transform=`scale(${Math.max(.6,sc)})`;st.style.height=h*Math.max(.6,sc)+"px"}
+/* autor de la foto (lo pide su licencia): se ve al ampliar la carta, en vez de en una lista con todos los coches */
+function creditoFoto(c){const ph=PHOTOS[pkey(c)];return ph&&!fotoSegura(c.foto)?`Foto: ${esc(ph.a)} · ${esc(ph.l)} · <a href="${esc(ph.u)}" target="_blank" rel="noopener">Wikimedia Commons</a>`:""}
 function drawZoom(){const c=zoomCard;$("#zm-stage").innerHTML=`<div class="zoom-card">${zoomBack?backHTML(c):cardHTML(c)}</div>`;
+  {const cr=creditoFoto(c),el=$("#zm-cred");el.innerHTML=cr;el.hidden=!cr}
   const gb=$("#zm-stage [data-genback]");if(gb)gb.remove();requestAnimationFrame(fitZoom)}
 function openZoom(c){zoomCard=c;zoomBack=false;$("#zoom").hidden=false;document.body.style.overflow="hidden";drawZoom();$("#zm-close").focus()}
 function closeZoom(){if($("#zoom").hidden)return;$("#zoom").hidden=true;if($("#sheet").hidden&&$("#pass").hidden)document.body.style.overflow="";zoomCard=null}
@@ -4015,7 +4025,7 @@ async function dragResult(){RC.view="dragres";const D=RC.drag,[a,b]=D.runs;const
   $("#dg-again").onclick=()=>{if(D.bet==="papeles"&&!mine.find(x=>x.id===D.car.id)&&D.car._src!=="regalo"){drawDragPick();return}D.runs=[];if(D.mode==="cpu")D.rival=D.rival;runDrag(0)};
   $("#dg-hub").onclick=()=>{RC.view="hub";drawHub()};buzz(aw?[40,60,40,60,120]:80)}
 /* créditos de los trazados */
-try{const cl2=$("#credit-list");if(cl2)cl2.insertAdjacentHTML("beforeend",TRACKS.map(t=>`<li><b>Trazado: ${esc(t.n)}</b> · ${esc(t.cr.a||"Wikimedia Commons")} · ${esc(t.cr.l)} · <a href="${esc(t.cr.u)}" target="_blank" rel="noopener">ver fuente</a></li>`).join(""))}catch(_){}
+
 
 /* ===================== TALLER: ficha mecánica de cada coche ===================== */
 const own=k=>meta.taller[k]||0;
