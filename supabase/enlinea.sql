@@ -9,6 +9,47 @@
 -- que ha jugado el perdedor y se la queda; 'extremo' = el ganador se queda TODAS las que jugó el perdedor.
 -- Quien abandona (o deja de jugar más de 3 minutos y el otro reclama) pierde, y también sus cartas.
 
+-- ========== LO QUE SE USA DEL MERCADILLO ==========
+-- (Copia de catalogo.sql e intercambios.sql, por si en Supabase hay una versión antigua sin ellas.)
+create table if not exists public.kurcar_catalogo (
+  clave text primary key,   -- "Marca Modelo"
+  datos jsonb not null
+);
+alter table public.kurcar_catalogo enable row level security;
+revoke all on public.kurcar_catalogo from anon, authenticated;   -- solo lo leen las operaciones del mercadillo
+
+-- Interna: deja en una carta SOLO los datos normales (marca, modelo, CV...). Los textos pierden los
+-- caracteres < > " ` (con ellos se podría colar código) y se recortan; los números tienen que ser números.
+-- Así nadie puede pasar a otro jugador una carta con código escondido o con datos enormes.
+create or replace function public.kurcar_limpia(carta jsonb)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare r jsonb := '{}'::jsonb; k text; v jsonb;
+begin
+  if carta is null or jsonb_typeof(carta) <> 'object' then return '{}'::jsonb; end if;
+  foreach k in array array['marca','modelo','pais','tipo','rareza','frase','color'] loop
+    v := carta -> k;
+    if v is not null and jsonb_typeof(v) = 'string' then
+      r := r || jsonb_build_object(k, left(regexp_replace(v #>> '{}', '[<>"`]', '', 'g'), case when k = 'frase' then 160 else 40 end));
+    end if;
+  end loop;
+  foreach k in array array['anio','cv','cc','cilindros','velocidad','aceleracion','peso','consumo','mito','precio'] loop
+    v := carta -> k;
+    if v is not null and jsonb_typeof(v) = 'number' then r := r || jsonb_build_object(k, v); end if;
+  end loop;
+  return r;
+end $$;
+
+-- Interna: busca la carta en el catálogo oficial (supabase/catalogo.sql) y devuelve sus datos de verdad,
+-- o null si no es una carta real del juego. Así nadie puede cambiar cartas inventadas o con datos trucados.
+create or replace function public.kurcar_oficial(carta jsonb)
+returns jsonb language sql stable set search_path = '' as $$
+  select datos from public.kurcar_catalogo
+  where clave = trim(coalesce(carta->>'marca', '') || ' ' || coalesce(carta->>'modelo', ''))
+$$;
+
+revoke execute on function public.kurcar_limpia(jsonb) from public, anon, authenticated;
+revoke execute on function public.kurcar_oficial(jsonb) from public, anon, authenticated;
+
 -- ========== TABLAS ==========
 create table if not exists public.partidas (
   id uuid primary key default gen_random_uuid(),

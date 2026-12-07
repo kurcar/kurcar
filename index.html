@@ -3326,8 +3326,9 @@ function olError(e){const t=(e&&(e.message||e.code))||String(e||"");
   if(/tienes_partida/.test(t))return "Tienes una partida a medias: vuelve a ella (o abandónala) antes de empezar otra.";
   if(/aun_no/.test(t))return "Aún no: hay que esperar 3 minutos sin que tu rival juegue.";
   if(/no_toca|ya_elegida|ya_jugada/.test(t))return "Eso ya no se puede hacer ahora (quizá ya se había jugado).";
-  if(/function .* does not exist|PGRST202|404/i.test(t))return "El juego en línea aún no está activado en el servidor.";
-  return "No se ha podido conectar. Mira que tengas internet y prueba otra vez."}
+  const det=" · Motivo: "+String((e&&[e.code,e.message,e.details,e.hint].filter(Boolean).join(" "))||t).slice(0,220);
+  if(/function .* does not exist|PGRST202|404/i.test(t+" "+(e&&e.code||"")))return "El juego en línea aún no está activado en el servidor."+det;
+  return "No se ha podido conectar. Mira que tengas internet y prueba otra vez."+det}
 const olYo=()=>OL.p&&OL.p.j1===uid?"j1":"j2";
 const olEl=x=>x==="j1"?"j2":"j1";
 function olAtacante(p){return (p.bat%2===1)===(p.duelo%2===0)?"j1":"j2"}
