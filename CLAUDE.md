@@ -99,10 +99,20 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 ## Jugar en línea (06-12-2026)
 - SQL: `supabase/enlinea.sql` (re-ejecutable; antes `intercambios.sql` por los apodos). Tablas `partidas` (pública para los 2 jugadores: estado, marcador, reto, `historial` de duelos destapados) y `partida_secretos` (mano y carta de ataque; cada uno ve solo la suya).
 - Todo lo decide Supabase: `kurcar_partida_crear` (código de 4 letras, hace falta apodo), `_unirse`, `_mano` (5 cartas de `cartas` del jugador; catálogo = datos oficiales, cazadas = limpias y con números topados por `kurcar_partida_carta`), `_atacar`, `_defender` (destapa y apunta), `_abandonar` (gana el otro). Partidas de más de 2 días se borran al crear otra.
-- Cliente: objeto `OL` en `index.html` (recuadro `#online`/`#ol-box` en Batalla; reutiliza la pantalla `#game` con `M.online`). Pregunta cada 2 s (6 s con la app en segundo plano). Sin categoría y sin sobres de premio.
+- Cliente: objeto `OL` en `index.html` (recuadro `#online`/`#ol-box` en Batalla; reutiliza la pantalla `#game` con `M.online`). Pregunta cada 2 s (6 s con la app en segundo plano). Sin categoría. Desde el 07-12-2026 sí da sobres de premio y XP (ver Sobres y Niveles).
 - Apuestas (petición de Pedro, 06-12-2026, aceptando el riesgo de que alguien se haga dos cuentas): quien crea elige Amistoso / A muerte / Extremo (`partidas.apuesta`); el que se une tiene que aceptarlo (`kurcar_partida_unirse(cod, acepto)`, si no da el error `apuesta:<modo>`). Al terminar, `kurcar_partida_cerrar` reparte: extremo = todas las cartas que eligió el perdedor (`partida_secretos.usadas`) pasan al ganador; a muerte = estado `botin` y el ganador elige una (`kurcar_partida_botin`). Las mueve `kurcar_partida_mover` (id nuevo `w...`, datos oficiales o limpios, la foto solo si es `data:image`). Abandonar = perder (también las cartas). Si al rival le toca y lleva 3 min sin jugar, sale "reclamar la victoria" (`kurcar_partida_reclamar`). No se puede empezar otra partida con una a medias (`tienes_partida`).
 - Límite conocido: el perdedor podría borrar sus cartas a mitad de partida para no darlas (solo se pasan las que siguen en su garaje).
 - Prueba de punta a punta: Postgres local + dos navegadores (`enlinea.js` en el scratchpad de la sesión).
+
+## Niveles y clasificación (07-12-2026)
+- SQL: `supabase/clasificacion.sql` (re-ejecutable; después de `enlinea.sql`).
+  - `kurcar_resultados`: lo rellena un trigger (`kurcar_resultado`) cuando una partida en línea recibe `fin`. Solo con rival y 2+ duelos. Puntos: ganar amistosa 3, a muerte 4, extremo 5, empate 1; contra el mismo rival solo cuentan 3 partidas/día.
+  - `kurcar_niveles` + `kurcar_guardar_xp(xp)`: la XP solo sube, máx. 3000/día. `kurcar_nivel_de(xp)` = misma fórmula que el cliente.
+  - `kurcar_amigos` + `kurcar_amigo_anadir/quitar(apodo)` (no hace falta que el otro acepte).
+  - `kurcar_clasificacion(vista)`: 'general' | 'semana' | 'amigos'; top 50 + tu puesto; orden puntos → nivel → XP.
+- Cliente (`index.html`): `XP` (cuánto da cada cosa), `nivelDe()`, `ganarXP()`, `premioNivel()` (subir: bronce; cada 5 oro; cada 10 diamante; cada 25 campeón), `meta.xp`, `meta.nivelPremio`. La primera vez la XP se calcula con cazas y retos ya hechos, sin premios atrasados. Barra de nivel en Retos (`#nivel`), número en el botón de cuenta (`#nv-b`), aviso `#nv-aviso`. Clasificación en Batalla (`#clasif`, objeto `CL`).
+- Límite conocido: la XP la cuenta el móvil (se puede trucar hasta 3000/día); los PUNTOS de la clasificación los cuenta Supabase y no se pueden trucar salvo jugando contra una cuenta propia (frenado a 3 partidas/día por rival).
+- OJO carreras: cuando haya km/€ de carreras, decidir si dan XP y repasar los premios por nivel (son sobres gratis).
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).

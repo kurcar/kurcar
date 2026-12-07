@@ -447,6 +447,29 @@ header .wrap{padding-block:0}
 .ol-row input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.25em;text-transform:uppercase;text-align:center;width:7.5em;color:var(--fg);background:var(--table);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
 .ol-row input:focus{outline:2px solid var(--code);outline-offset:1px}
 .ol-txt{margin:0;font-size:.95rem;line-height:1.45}
+.nivel{display:flex;gap:14px;align-items:center;background:var(--table-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.nv-n{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:64px;height:64px;border-radius:50%;background:var(--code);color:#fff;font-family:var(--f-num);font-size:1.8rem;line-height:1}
+.nv-n small{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:2px}
+.nv-d{flex:1;display:grid;gap:5px;font-size:.9rem;min-width:0}
+.nv-d .p{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.nv-d .p i{display:block;height:100%;background:var(--code)}
+.nv-d small{color:var(--muted);font-size:.74rem;line-height:1.3}
+.cta-btn{position:relative}
+.nv-b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ffc21a;color:#111;font-size:.68rem;line-height:17px;text-align:center;border:1px solid #111;font-family:var(--f-num)}
+#nv-aviso{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);z-index:999;background:#111;color:#ffc21a;border:2px solid #ffc21a;border-radius:12px;padding:10px 18px;display:grid;gap:2px;text-align:center;transition:transform .35s;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0008;pointer-events:none}
+#nv-aviso.ver{transform:translate(-50%,0)}
+#nv-aviso b{font-size:1.25rem;font-family:var(--f-display);letter-spacing:.05em}
+#nv-aviso span{color:#fff;font-size:.85rem}
+.cl-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cl-list li{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:6px;background:var(--tile)}
+.cl-list li.yo{outline:2px solid var(--code);outline-offset:-2px}
+.cl-list li.cl-gap{background:none;justify-content:center;padding:0;color:var(--muted)}
+.cl-p{font-family:var(--f-num);font-weight:700;text-align:center;width:2em;flex:none}
+.cl-a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cl-a small{font-weight:400;color:var(--muted)}
+.cl-nv{font-size:.75rem;color:var(--muted);font-family:var(--f-num);flex:none}
+.cl-pt{font-family:var(--f-num);flex:none;min-width:4.2em;text-align:right}
+.cl-x{border:0;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;flex:none}
+.cl-nota{text-align:left;margin:6px 0 0;font-size:.75rem}
 .ol-cod{display:block;font-size:2.4rem;font-weight:800;letter-spacing:.3em;text-align:center;margin:6px 0;color:var(--code)}
 .ol-msg{margin:0;font-size:.9rem;color:var(--muted)}.ol-msg.bad{color:#e0664f}
 .ol-wait{display:inline-block;animation:olp 1.4s ease-in-out infinite}@keyframes olp{50%{opacity:.35}}
@@ -1470,7 +1493,7 @@ body.mom-open{overflow:hidden}
   </div>
 </div>
 <header><div class="wrap" style="padding-bottom:0">
-  <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span></button></div></div>
+  <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
 </div></header>
 <dialog id="cuenta-dlg" aria-labelledby="cuenta-tit">
   <form id="cuenta-form" method="dialog" novalidate>
@@ -1555,6 +1578,7 @@ body.mom-open{overflow:hidden}
   </section>
 
   <section id="retos" hidden>
+    <div class="nivel" id="nivel"></div>
     <div id="packs"></div>
     <div class="streak"><b id="streak">0</b><p id="streak-txt"></p></div>
     <h2>Retos de hoy <small id="today"></small></h2>
@@ -1603,6 +1627,10 @@ body.mom-open{overflow:hidden}
       <div class="pvp" id="online">
         <p class="label" style="margin:0">Jugar en línea con un amigo</p>
         <div id="ol-box"></div>
+      </div>
+      <div class="pvp" id="clasif">
+        <p class="label" style="margin:0">Clasificación</p>
+        <div id="cl-box"></div>
       </div>
       <div class="pvp">
         <p class="label" style="margin:0">Dos jugadores en este móvil</p>
@@ -2088,7 +2116,7 @@ const MODO_CARRERAS=false;
 /* ---------- estado de la partida en memoria ---------- */
 let mine=[], meta={claimed:{},packs:[]}, db=null, uid=null;const openedPacks=new Set();
 /* uid: id del jugador en Supabase cuando ha entrado (lo usa el mercadillo). db: era la base de datos de claude.ai (matrículas); sigue en null */
-function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0}}}
+function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0},olp:m.olp||{d:"",n:0},xp:typeof m.xp==="number"?m.xp:undefined,nivelPremio:m.nivelPremio||0}}
 let avisadoFallo=false;
 function falloGuardar(e){console.error("Kurcar: no se pudo guardar",e);if(!avisadoFallo){avisadoFallo=true;try{setStatus(Almacen===AlmacenSupabase?"Ojo: no he podido guardar en la nube. Revisa tu conexión.":"Ojo: no he podido guardar tu colección en este navegador.","bad")}catch(_){}}}
 async function guardarCarta(c){try{await Almacen.guardarCarta(c)}catch(e){falloGuardar(e)}}
@@ -2216,13 +2244,13 @@ async function saveMeta(){
 
 /* ---------- garaje ---------- */
 function render(){
-  renderMinis();try{renderCredits()}catch(_){}
+  renderMinis();try{pintarNivel()}catch(_){}try{renderCredits()}catch(_){}
   $("#count").innerHTML=`${MODO_CARRERAS?`<button class="hp hh" id="hh" title="Horas de taller" aria-label="${meta.horas||0} horas de taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a4 4 0 0 0-5 5L4 14l2 2 5-5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>${meta.horas||0} h</button>`:""}<span class="hp">${caught().length} ${caught().length===1?"cazada":"cazadas"}</span>`;
   {const hh=$("#hh");if(hh)hh.onclick=()=>{const t=$("#t-carreras");if(t)t.click();setTimeout(()=>{if(typeof RC!=="undefined"&&RC.view!=="race"){RC.view="hub";drawHub();const h=[...document.querySelectorAll("#carreras h2")].find(x=>x.textContent.includes("Tus coches"));if(h)h.scrollIntoView({behavior:"smooth"})}},60)}}
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
-  try{olLobby()}catch(_){}
+  try{olLobby()}catch(_){}try{clLobby()}catch(_){}
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
@@ -2415,7 +2443,7 @@ Reglas:
     if(regDoc){try{const por=Array.isArray(regData?.por)?regData.por:[];await regDoc.set({por:[...por,uid],n:por.length+1})}catch(_){}}
     await saveCard(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
-    setStatus(`¡Cazada! Carta ${c.code} al garaje.`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:""),"ok");
+    ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:""),"ok");
     $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
   }catch(err){
     const code=err?.code;
@@ -2703,6 +2731,27 @@ function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])r
   const kind=PREMIO_ENLINEA[apuesta]||"plata";
   if(o.n<SOBRES_ENLINEA_DIA){o.n++;meta.packs=[...(meta.packs||[]),{id:"o"+Date.now().toString(36),kind}];r={kind,quedan:SOBRES_ENLINEA_DIA-o.n}}
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
+/* ===== NIVELES: experiencia (XP) por jugar =====
+   Del nivel n al n+1 hacen falta 100 + 50·(n-1) XP (la misma cuenta que kurcar_nivel_de en supabase/clasificacion.sql).
+   Premio al subir: bronce; cada 5 niveles oro; cada 10 diamante; cada 25 campeón. */
+const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150}};
+function nivelDe(xp){let n=1,falta=100,r=Math.max(0,Math.floor(+xp||0));while(r>=falta&&n<999){r-=falta;n++;falta+=50}return {n,dentro:r,falta}}
+const premioNivel=n=>n%25===0?"campeon":n%10===0?"diamante":n%5===0?"oro":"bronce";
+/* la primera vez se calcula con lo ya hecho (cazas y retos), sin premios atrasados */
+function iniXP(){if(!meta||typeof meta.xp==="number")return;const retos=Object.keys(meta.claimed||{}).filter(k=>/^(\d{4}-\d\d-\d\d:|[wmdh]:)/.test(k)).length;
+  meta.xp=caught().length*XP.caza+retos*15;meta.nivelPremio=nivelDe(meta.xp).n}
+let xpTimer=null;
+function ganarXP(n){if(!meta||!n)return;iniXP();meta.xp+=n;const ahora=nivelDe(meta.xp).n,antes=meta.nivelPremio||1;
+  if(ahora>antes){for(let l=antes+1;l<=ahora;l++)meta.packs=[...(meta.packs||[]),{id:"n"+l+"-"+Date.now().toString(36),kind:premioNivel(l)}];meta.nivelPremio=ahora;avisoNivel(ahora)}
+  try{pintarNivel()}catch(_){}clearTimeout(xpTimer);xpTimer=setTimeout(()=>{saveMeta().catch(()=>{});subirXP()},1200)}
+async function subirXP(){if(!cuenta||typeof sb==="undefined"||!sb||typeof meta?.xp!=="number")return;try{await sb.rpc("kurcar_guardar_xp",{xp:meta.xp})}catch(_){}}
+function avisoNivel(n){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
+  el.innerHTML=`<b>¡Nivel ${n}!</b><span>Premio: ${esc(sobreDe(premioNivel(n)).n.toLowerCase())}. Lo tienes en Retos.</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
+  clearTimeout(avisoNivel.t);avisoNivel.t=setTimeout(()=>el.classList.remove("ver"),4500)}
+let xpSubido=false;
+function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
+  const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(sobreDe(premioNivel(v.n+1)).n.toLowerCase())}. Ganas XP cazando, abriendo sobres, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
+  if(!xpSubido&&cuenta){xpSubido=true;setTimeout(subirXP,3000)}}
 /* retos difíciles de la semana (sobre diamante) y la hazaña (sobre campeón) */
 function hardTasks(){const s=semana(),k=s.k,dias=new Set(caught().filter(c=>c.t&&weekKey(new Date(c.t))===k).map(c=>dayKey(c.t))).size;
   return [{id:"d1",txt:"Gana 3 batallas a muerte o en extremo",goal:3,v:s.arr||0},{id:"d2",txt:"Gana 2 partidas en línea a otras personas",goal:2,v:s.ol||0},{id:"d3",txt:"Caza coches 5 días distintos",goal:5,v:dias}]
@@ -2758,7 +2807,7 @@ async function claim(key){
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)};
-  meta.packs=[...(meta.packs||[]),pack];render();
+  meta.packs=[...(meta.packs||[]),pack];ganarXP(XP.reto[pack.kind]||15);render();
   try{await saveMeta()}catch(_){}
   claiming=false;openPack(pack);
 }
@@ -2806,7 +2855,7 @@ let PK=null,fxStop=null;
 async function openPack(pack){
   if(pack&&pack.kind==="eleccion"&&typeof openPick==="function")return openPick(pack);
   if(!pack||openedPacks.has(pack.id))return;
-  openedPacks.add(pack.id);meta.packs=(meta.packs||[]).filter(p=>p.id!==pack.id);semana().sob++;
+  openedPacks.add(pack.id);meta.packs=(meta.packs||[]).filter(p=>p.id!==pack.id);semana().sob++;ganarXP(XP.sobre);
   const r=rollPack(pack.kind,pack.tier);
   let n=mine.filter(c=>c.premio).length;const t=Date.now();
   const cards=r.cards.map((b,i)=>({...b,id:"p"+(t+i).toString(36)+i,t:t+i,premio:true,code:"P"+(++n)}));
@@ -3298,6 +3347,7 @@ function endBattle(){
     t+=" "+(!wn?"<b>Partida empatada.</b>":M.pvp?`<b>¡${esc(NM(wn))} gana la partida ${M[wn]}-${M[other(wn)]}!</b>`:wn==="me"?`<b>¡Has ganado la partida ${M.me}-${M.cpu}!</b>`:`<b>La máquina gana la partida ${M.cpu}-${M.me}.</b> A por la revancha.`);
     $("#next").textContent="Otra partida";$("#next").onclick=()=>startMatch(M.pvp);
     if(wn==="me"&&!M.pvp&&MODO_CARRERAS&&typeof addHoras==="function"){addHoras(2);saveMeta().catch(()=>{});t+=` <span class="hrs-i">+2 h de taller</span>`}
+    if(!M.pvp){const xp=wn==="me"?(XP.maquina[M.stake]||10):XP.maquinaPierde;ganarXP(xp);t+=` <span class="hrs-i">+${xp} XP</span>`}
     if(wn==="me"&&!M.pvp){const g=premioBatalla(M.stake);if(g)t+=` <span class="hrs-i">+ ${esc(sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy)`:" (el último de hoy)"}</span>`}
     if(wn&&M.stake!=="normal"){$("#call").innerHTML=t;settleStakes(wn);return}
   }else{$("#next").textContent=`Ir a la batalla ${M.bat+1}`;$("#next").onclick=newBattle}
@@ -3530,6 +3580,38 @@ function olDestapar(i){const e=OL.p.historial[i],yo=olYo();OL.mostrando=true;
   $("#call").innerHTML=t;
   $("#next").textContent=i+1<OL.p.historial.length||!/terminada|botin/.test(OL.p.estado)?"Seguir":"Ver resultado";
   $("#next").onclick=()=>{OL.mostrando=false;OL.visto=i+1;olPintar()};$("#next-row").hidden=false}
+/* ===== CLASIFICACIÓN (supabase/clasificacion.sql): general, esta semana y amigos ===== */
+const CL={vista:"general",filas:null,err:"",msg:"",carga:false,hecho:0,de:null,html:""};
+const CL_V={general:"General",semana:"Esta semana",amigos:"Amigos"};
+function clError(e){const t=String((e&&(e.message||e.code))||e||"")+" "+String(e&&e.code||"");
+  if(/no_existe/.test(t))return "No hay ningún jugador con ese apodo.";
+  if(/eres_tu/.test(t))return "Ese apodo es el tuyo.";
+  if(/muchos_amigos/.test(t))return "Ya tienes 100 amigos apuntados.";
+  if(/does not exist|PGRST202|404|schema cache/.test(t))return "La clasificación aún no está activada en el servidor.";
+  return "No se ha podido cargar la clasificación. Prueba otra vez."}
+async function clCargar(){if(CL.carga)return;CL.carga=true;const v=CL.vista;
+  try{const {data,error}=await sb.rpc("kurcar_clasificacion",{vista:v});if(error)throw error;CL.filas=Array.isArray(data)?data:(data?[data]:[]);CL.err=""}catch(e){CL.filas=null;CL.err=clError(e)}
+  CL.carga=false;CL.hecho=Date.now();CL.de=v;clPintar();if(CL.vista!==v)clCargar()}
+function clPintar(){const box=$("#cl-box");if(!box)return;let h;
+  if(!mkActivo())h=`<p class="ol-txt">Entra con tu cuenta para ver la clasificación.</p>`;
+  else if(MK.cargado&&!MK.apodo)h=`<p class="ol-txt">Elige un <b>apodo</b> (aquí arriba, en «Jugar en línea») para salir en la clasificación.</p>`;
+  else{
+    const tabs=`<div class="seg" role="group" aria-label="Qué clasificación ver" id="cl-tabs">${Object.entries(CL_V).map(([k,n])=>`<button data-v="${k}" aria-pressed="${CL.vista===k}">${n}</button>`).join("")}</div>`;
+    let cuerpo;
+    if(CL.err)cuerpo=`<p class="ol-msg">${esc(CL.err)}</p>`;
+    else if(!CL.filas||CL.de!==CL.vista)cuerpo=`<p class="ol-msg">Cargando…</p>`;
+    else{const f=CL.filas;cuerpo=`<ol class="cl-list">${f.map((r,i)=>{const pu=+r.puesto,salto=i>0&&pu>+f[i-1].puesto+1;
+        return `${salto?'<li class="cl-gap" aria-hidden="true">…</li>':""}<li class="${r.soy_yo?"yo":""}"><span class="cl-p">${pu<=3?["🥇","🥈","🥉"][pu-1]:pu}</span><span class="cl-a">${esc(r.apodo)}${r.soy_yo?" <small>(tú)</small>":""}</span><span class="cl-nv">Nv ${+r.nivel||1}</span><span class="cl-pt"><b>${+r.puntos||0}</b> pts</span>${CL.vista==="amigos"&&!r.soy_yo?`<button class="cl-x" data-q="${esc(r.apodo)}" aria-label="Quitar a ${esc(r.apodo)} de tus amigos">✕</button>`:""}</li>`}).join("")}</ol>`
+      +(CL.vista==="amigos"&&f.length<=1?`<p class="ol-msg">Aún no tienes amigos apuntados. Escribe su apodo aquí abajo.</p>`:"")}
+    const am=CL.vista==="amigos"?`<div class="ol-row"><input id="cl-apodo" maxlength="20" autocomplete="off" placeholder="Apodo de tu amigo" style="letter-spacing:0;text-transform:none;width:auto;flex:1;font-size:1rem"><button class="btn" id="cl-add">Añadir</button></div><p class="ol-msg" aria-live="polite">${esc(CL.msg||"")}</p>`:"";
+    h=tabs+cuerpo+am+`<p class="tag cl-nota">Puntos de las partidas en línea: ganar amistosa 3, a muerte 4, extremo 5; empate 1. Contra el mismo rival solo cuentan 3 partidas al día. A igualdad de puntos, va delante quien tiene más nivel.</p>`}
+  if(h===CL.html)return;CL.html=h;box.innerHTML=h;
+  box.querySelectorAll("#cl-tabs button").forEach(b=>b.onclick=()=>{CL.vista=b.dataset.v;CL.msg="";clPintar();clCargar()});
+  box.querySelectorAll(".cl-x").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {error}=await sb.rpc("kurcar_amigo_quitar",{apodo:b.dataset.q});if(error)throw error;CL.msg=""}catch(e){CL.msg=clError(e)}clCargar()});
+  const add=$("#cl-add");if(add){const ir=async()=>{const v=$("#cl-apodo").value.trim();if(!v)return;add.disabled=true;
+      try{const {data,error}=await sb.rpc("kurcar_amigo_anadir",{apodo:v});if(error)throw error;CL.msg=`${data||v} ya está en tus amigos.`}catch(e){CL.msg=clError(e)}clCargar()};
+    add.onclick=ir;$("#cl-apodo").onkeydown=e=>{if(e.key==="Enter")ir()}}}
+function clLobby(){clPintar();if(mkActivo()&&(MK.apodo||!MK.cargado)&&!CL.carga&&(CL.de!==CL.vista||Date.now()-CL.hecho>60000))clCargar()}
 function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar();
   const gano=p.ganador?p.ganador===uid:null,R=esc(OL.rival);
   let t=p.fin==="abandono"?(gano?`<b>${R} ha abandonado la partida. ¡Ganas tú!</b>`:gano===false?"<b>Has abandonado la partida.</b>":"<b>Partida cancelada.</b>")
@@ -3549,6 +3631,10 @@ function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar(
     else{$("#stakebox").hidden=false;$("#stakebox").innerHTML=`<p class="label"><span class="ol-wait">${R} está eligiendo qué carta tuya se queda…</span></p><div class="minis">${op.map(c=>miniHTML(c)).join("")}</div>`;addLens($("#stakebox"),op);olSeguir()}
     return}
   $("#stakebox").hidden=true;$("#stakebox").innerHTML="";
+  /* experiencia por jugar en línea (una vez por partida, si se jugaron 2 duelos o más) */
+  if(OL.xpId!==OL.id){OL.xpId=OL.id;OL.xp=0}
+  if(p.j2&&(p.historial||[]).length>=2&&p.estado==="terminada"){const k="olxp:"+OL.id;if(!meta.claimed[k]){meta.claimed[k]=true;OL.xp=gano?(XP.enlinea[p.apuesta]||30):XP.enlineaPierde;ganarXP(OL.xp)}
+    if(OL.xp)$("#call").innerHTML+=` <span class="hrs-i">+${OL.xp} XP</span>`}
   /* sobre de premio por ganar a una persona (solo partidas de verdad: al menos 2 duelos jugados) */
   if(gano&&(p.historial||[]).length>=2){if(!OL.premio||OL.premio.id!==OL.id)OL.premio={id:OL.id,g:premioEnLinea(OL.id,p.apuesta)};const g=OL.premio.g;
     if(g&&g.kind)$("#call").innerHTML+=` <span class="hrs-i">+ ${esc(sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy en línea)`:" (el último de hoy en línea)"}</span>`;
@@ -4628,7 +4714,7 @@ function fitPickBig(){const el=$("#pp-big .pp-fit"),cd=el&&el.firstElementChild;
 addEventListener("resize",()=>{if(!$("#pp").hidden)fitPickBig()});
 function closePick(){$("#pp").hidden=true;if($("#sheet").hidden)document.body.style.overflow="";render()}
 async function confirmPick(){const c=PICK.cards[PICK.sel],pack=PICK.pack;if(!c||!pack)return;$("#pp-ok").disabled=true;
-  openedPacks.add(pack.id);meta.packs=(meta.packs||[]).filter(p=>p.id!==pack.id);saveMeta().catch(()=>{});
+  openedPacks.add(pack.id);meta.packs=(meta.packs||[]).filter(p=>p.id!==pack.id);ganarXP(XP.sobre);saveMeta().catch(()=>{});
   let n=mine.filter(x=>x.premio).length;const card={...c,id:"p"+Date.now().toString(36)+"e",t:Date.now(),premio:true,code:"P"+(n+1)};
   $("#pp").hidden=true;document.body.style.overflow="";try{showReveal(card,"¡Elegida!")}catch(_){}saveCard(card).then(()=>render(),()=>render())}
 
