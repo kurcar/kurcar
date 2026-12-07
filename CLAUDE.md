@@ -53,6 +53,10 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 
 ## Sobres y recompensas — 05-12-2026 (diseño de Pedro)
 - `SOBRES` en `index.html`: básico (`normal`, 2 gratis/día), bronce (cada reto diario), plata (ganar a la máquina, máx. 3/día: `premioBatalla`), oro (retos semanales y medallas; `mejorado` = alias antiguo), leyenda (medallas m3, m9, m12) y bienvenida (10: 1 legendaria, 1 épica, 1 rara, 7 comunes).
+- Sobres por riesgo (07-12-2026, opción 2 de Pedro): 7 niveles, de peor a mejor: básico, bronce, plata, oro, leyenda, **diamante** (mín. épica) y **campeón** (0 % comunes, mín. legendaria).
+  - Ganar a la máquina (`PREMIO_MAQUINA`, máx. 3/día): amistoso → bronce, a muerte → plata, extremo → oro.
+  - Ganar en línea a una persona (`PREMIO_ENLINEA`, `premioEnLinea()`, máx. 3/día en `meta.olp`, una vez por partida y solo si se jugaron 2 duelos o más): amistoso → plata, a muerte → oro, extremo → diamante.
+  - Retos difíciles semanales (`hardTasks()`, sobre diamante): 3 victorias a muerte/extremo (`meta.sem.arr`), 2 victorias en línea (`meta.sem.ol`), cazar 5 días distintos. Hazaña (`hazana()`, sobre campeón): los 6 retos de la semana.
 - Cada carta sortea su rareza con las `odds` del tipo; `min` garantiza una rara/épica. Lo gordo es difícil en los corrientes (básico: ~1 % de sobres con legendaria).
 - Retos semanales (`weeklyTasks`, semana desde el lunes, `meta.sem`): cazar 10, ganar 5 batallas, abrir 8 sobres. Contador diario de batallas en `meta.bat`. En Retos hay una tabla "¿Qué puede salir en cada sobre?".
 - En batallas "a muerte"/"extremo" se ganan además las cartas del rival (como antes).
@@ -106,6 +110,7 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Créditos: la lista del Garaje solo enseña los coches que tienes; el autor de cada foto sale al ampliar la carta (`creditoFoto`).
 
 ## Ideas y deseos de Pedro (hoja de ruta)
+- **Futuro modo carreras → dinero (07-12-2026):** los km hechos en carreras se cambiarán por dinero del juego (1 km = 1 €) y con ese dinero se comprarán sobres. AVISAR a Pedro si algún cambio puede afectar a esto (economía de sobres, precios, km de `MODO_CARRERAS`). Idea: añadir `precio` a cada tipo de `SOBRES` y una tienda; el dinero tendría que guardarlo/validarlo Supabase para que no se pueda trampear.
 - Fotos reales de Wikimedia Commons añadidas a diario, priorizando los coches más vistos en calles españolas.
 - Diseño estilo garaje/taller; cada carta con estilo según la época del coche.
 - Circuitos con trazados reales.

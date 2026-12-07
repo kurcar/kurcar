@@ -719,6 +719,7 @@ select{border:2px solid var(--fg)!important;font-weight:700!important}
 .task .p{height:8px;border-radius:0;background:var(--soft)}
 .task .p i{background:repeating-linear-gradient(-45deg,var(--hz) 0 6px,color-mix(in srgb,var(--hz) 70%,var(--tape-k)) 6px 12px)}
 .task.done .p i{background:var(--go)}
+.task.hz{border-color:#e0245e;border-width:2px}
 .medal .ico{background:conic-gradient(var(--hz) calc(var(--p,0)*1%),var(--line) 0)}
 .chip{border:1px solid var(--fg);border-radius:2px;font-family:var(--f-ui);font-weight:600}
 .chip b{color:var(--fg)}
@@ -1560,6 +1561,8 @@ body.mom-open{overflow:hidden}
     <div class="tasks" id="tasks"></div>
     <h2>Retos de la semana <small>se renuevan el lunes · sobre de oro</small></h2>
     <div class="tasks" id="wtasks"></div>
+    <h2>Retos difíciles <small>se renuevan el lunes · sobre diamante</small></h2>
+    <div class="tasks" id="dtasks"></div>
     <details class="probs-box"><summary>¿Qué puede salir en cada sobre?</summary><div id="probs"></div></details>
     <h2>Medallas <small id="n-medals"></small></h2>
     <div class="medals" id="medals"></div>
@@ -2685,10 +2688,27 @@ const HISTORIAS_DIA=15;
 function cazasHoy(){const d=todayKey();if(!meta.caz||meta.caz.d!==d)meta.caz={d,n:0,h:0};meta.caz.h=meta.caz.h||0;return meta.caz}
 const historiasQuedan=()=>Math.max(0,HISTORIAS_DIA-(meta?.caz?.d===todayKey()?(meta.caz.h||0):0));
 const cazasQuedan=()=>Math.max(0,CAZAS_DIA-(meta?.caz?.d===todayKey()?meta.caz.n:0));
-/* al ganar a la máquina: cuenta la victoria y da un sobre de plata (máximo 3 al día) */
-function premioBatalla(){const b=batHoy();b.gan++;semana().gan++;let r=null;
-  if(b.sob<SOBRES_BATALLA_DIA){b.sob++;meta.packs=[...(meta.packs||[]),{id:"b"+Date.now().toString(36),kind:"plata"}];r={quedan:SOBRES_BATALLA_DIA-b.sob}}
+/* al ganar a la máquina: cuenta la victoria y da un sobre según lo que te has jugado (máximo 3 al día)
+   amistoso → bronce, a muerte → plata, extremo → oro */
+const PREMIO_MAQUINA={normal:"bronce",muerte:"plata",extremo:"oro"};
+/* al ganar en línea a una persona (máximo 3 al día): amistoso → plata, a muerte → oro, extremo → diamante */
+const PREMIO_ENLINEA={normal:"plata",muerte:"oro",extremo:"diamante"};const SOBRES_ENLINEA_DIA=3;
+function premioBatalla(stake){const b=batHoy(),s=semana();b.gan++;s.gan++;if(stake&&stake!=="normal")s.arr=(s.arr||0)+1;let r=null;
+  const kind=PREMIO_MAQUINA[stake]||"bronce";
+  if(b.sob<SOBRES_BATALLA_DIA){b.sob++;meta.packs=[...(meta.packs||[]),{id:"b"+Date.now().toString(36),kind}];r={kind,quedan:SOBRES_BATALLA_DIA-b.sob}}
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
+function olHoy(){const d=todayKey();if(!meta.olp||meta.olp.d!==d)meta.olp={d,n:0};return meta.olp}
+function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])return null;meta.claimed[k]=true;
+  const s=semana(),o=olHoy();s.ol=(s.ol||0)+1;if(apuesta&&apuesta!=="normal")s.arr=(s.arr||0)+1;let r={kind:null,quedan:0};
+  const kind=PREMIO_ENLINEA[apuesta]||"plata";
+  if(o.n<SOBRES_ENLINEA_DIA){o.n++;meta.packs=[...(meta.packs||[]),{id:"o"+Date.now().toString(36),kind}];r={kind,quedan:SOBRES_ENLINEA_DIA-o.n}}
+  saveMeta().catch(()=>{});try{render()}catch(_){}return r}
+/* retos difíciles de la semana (sobre diamante) y la hazaña (sobre campeón) */
+function hardTasks(){const s=semana(),k=s.k,dias=new Set(caught().filter(c=>c.t&&weekKey(new Date(c.t))===k).map(c=>dayKey(c.t))).size;
+  return [{id:"d1",txt:"Gana 3 batallas a muerte o en extremo",goal:3,v:s.arr||0},{id:"d2",txt:"Gana 2 partidas en línea a otras personas",goal:2,v:s.ol||0},{id:"d3",txt:"Caza coches 5 días distintos",goal:5,v:dias}]
+    .map(r=>({...r,v:Math.min(r.v,r.goal),done:r.v>=r.goal,key:"d:"+k+":"+r.id,claimed:!!meta.claimed["d:"+k+":"+r.id]}))}
+function hazana(){const k=semana().k,todos=[...weeklyTasks(),...hardTasks()],v=todos.filter(r=>r.done).length;
+  return {txt:"🏆 Hazaña: cumple los 6 retos de esta semana",goal:todos.length,v,done:v>=todos.length,key:"h:"+k,claimed:!!meta.claimed["h:"+k]}}
 function weeklyTasks(){const s=semana(),k=s.k,cz=caught().filter(c=>c.t&&weekKey(new Date(c.t))===k).length;
   return [{id:"w1",txt:"Caza 10 coches esta semana",goal:10,v:cz},{id:"w2",txt:"Gana 5 batallas a la máquina",goal:5,v:s.gan},{id:"w3",txt:"Abre 8 sobres",goal:8,v:s.sob}]
     .map(r=>({...r,v:Math.min(r.v,r.goal),done:r.v>=r.goal,key:"w:"+k+":"+r.id,claimed:!!meta.claimed["w:"+k+":"+r.id]}))}
@@ -2731,7 +2751,7 @@ function drawPrize(kind){
 }
 /* qué sobre da cada reto: diarios → bronce; semanales y medallas → oro; medallas difíciles → leyenda */
 const MEDALLAS_LEYENDA=new Set(["m:m3","m:m9","m:m12"]);
-function sobrePorReto(key){return MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")||key.startsWith("w:")?"oro":"bronce"}
+function sobrePorReto(key){return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")||key.startsWith("w:")?"oro":"bronce"}
 let claiming=false;
 async function claim(key){
   if(meta.claimed[key]||claiming)return;
@@ -2751,10 +2771,12 @@ const PACKPOOL=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter
    Cuanto mejor la recompensa, mejor el sobre. Lo gordo (épicas y legendarias) es difícil en los sobres corrientes. */
 const SOBRES={
   normal:   {n:"Sobre básico",       c:"#9aa3ad",cartas:5,odds:{comun:84,rara:14,epica:1.8,legendaria:.2},de:"2 gratis cada día"},
-  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:5,odds:{comun:76,rara:20,epica:3.4,legendaria:.6},de:"Cada reto de hoy cumplido"},
-  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:5,odds:{comun:64,rara:27,epica:7.5,legendaria:1.5},min:"rara",de:"Ganar una batalla a la máquina (3 al día)"},
-  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:5,odds:{comun:50,rara:33,epica:14,legendaria:3},min:"rara",de:"Cada reto semanal y cada medalla"},
+  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:5,odds:{comun:76,rara:20,epica:3.4,legendaria:.6},de:"Retos de hoy · ganar a la máquina en amistoso"},
+  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:5,odds:{comun:64,rara:27,epica:7.5,legendaria:1.5},min:"rara",de:"Ganar a la máquina a muerte · ganar en línea en amistoso"},
+  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:5,odds:{comun:50,rara:33,epica:14,legendaria:3},min:"rara",de:"Retos semanales y medallas · ganar a la máquina en extremo · ganar en línea a muerte"},
   leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:5,odds:{comun:35,rara:37,epica:21,legendaria:7},min:"epica",de:"Las medallas más difíciles"},
+  diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:20,rara:35,epica:33,legendaria:12},min:"epica",de:"Retos difíciles de la semana · ganar en línea en extremo"},
+  campeon:  {n:"Sobre campeón",      c:"#e0245e",cartas:5,odds:{comun:0,rara:30,epica:45,legendaria:25},min:"legendaria",de:"La hazaña: cumplir todos los retos de una semana"},
   promo:    {n:"Sobre de promoción", c:"#e8402e",cartas:2,coches:["Peugeot 405 GL","Seat Ronda 1.6"],de:"Regalo para los jugadores con cuenta"},
   categorias:{n:"Sobre de categorías",c:"#22a06b",cartas:4,fijo:["legendaria","epica","rara","comun"],de:"Regalo para todos: una legendaria, una épica, una rara y una común"},
   bienvenida:{n:"Sobre de bienvenida",c:"#ffc21a",cartas:10,fijo:["legendaria","epica","rara","comun","comun","comun","comun","comun","comun","comun"],de:"Al empezar: uno de cada categoría y el resto comunes"}
@@ -2870,15 +2892,17 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":"")+"Abrir "+sobreDe(p.kind).n.toLowerCase()}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+"Abrir "+sobreDe(p.kind).n.toLowerCase()}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   const s=streak();$("#streak").textContent=s;
   $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
   $("#today").textContent="se renuevan a medianoche";
   $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir sobre de bronce</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("");
   {const w=weeklyTasks();$("#wtasks").innerHTML=w.map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir sobre de oro</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")}
-  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda"];
-   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))}<small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${pc(S.odds[r])}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Plata y oro traen al menos una rara; leyenda, al menos una épica. El de bienvenida trae una de cada y el resto comunes.</p>`}
+  {const t=r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir ${esc(sobreDe(sobrePorReto(r.key)).n.toLowerCase())}</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`;
+   $("#dtasks").innerHTML=hardTasks().map(t).join("")+t(hazana()).replace('class="task','class="task hz')}
+  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda","diamante","campeon"];
+   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))}<small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${pc(S.odds[r])}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Plata y oro traen al menos una rara; leyenda y diamante, al menos una épica; campeón, al menos una legendaria. El de bienvenida trae una de cada y el resto comunes.</p>`}
   const ms=medalList();$("#n-medals").textContent=`${ms.filter(m=>m.done).length} de ${ms.length}`;
   $("#medals").innerHTML=ms.map(m=>`<div class="medal${m.done?" got":""}"><span class="ico" style="--p:${Math.round(m.v/m.goal*100)}"><span>${FLAGS[m.ico]?flagSVG(m.ico):m.ico}</span></span><span class="t">${m.t}</span><span class="d">${m.d} · ${m.v}/${m.goal}</span>${m.done&&!m.claimed?`<button class="btn" data-claim="${m.key}">Abrir ${esc(sobreDe(sobrePorReto(m.key)).n.toLowerCase())}</button>`:""}</div>`).join("");
   document.querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{b.disabled=true;claim(b.dataset.claim)});
@@ -3274,7 +3298,7 @@ function endBattle(){
     t+=" "+(!wn?"<b>Partida empatada.</b>":M.pvp?`<b>¡${esc(NM(wn))} gana la partida ${M[wn]}-${M[other(wn)]}!</b>`:wn==="me"?`<b>¡Has ganado la partida ${M.me}-${M.cpu}!</b>`:`<b>La máquina gana la partida ${M.cpu}-${M.me}.</b> A por la revancha.`);
     $("#next").textContent="Otra partida";$("#next").onclick=()=>startMatch(M.pvp);
     if(wn==="me"&&!M.pvp&&MODO_CARRERAS&&typeof addHoras==="function"){addHoras(2);saveMeta().catch(()=>{});t+=` <span class="hrs-i">+2 h de taller</span>`}
-    if(wn==="me"&&!M.pvp){const g=premioBatalla();if(g)t+=` <span class="hrs-i">+ ${esc(sobreDe("plata").n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy)`:" (el último de hoy)"}</span>`}
+    if(wn==="me"&&!M.pvp){const g=premioBatalla(M.stake);if(g)t+=` <span class="hrs-i">+ ${esc(sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy)`:" (el último de hoy)"}</span>`}
     if(wn&&M.stake!=="normal"){$("#call").innerHTML=t;settleStakes(wn);return}
   }else{$("#next").textContent=`Ir a la batalla ${M.bat+1}`;$("#next").onclick=newBattle}
   $("#call").innerHTML=t;$("#next-row").hidden=false;
@@ -3288,9 +3312,9 @@ function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battl
   $("#bcat-txt").textContent=k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${k.d}. Tú y ${"la máquina"} solo podéis usar cromos de esta categoría.`;
   el.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{if(b.classList.contains("off")){const v=mineP.filter(catOf(b.dataset.cat).f).length;$("#bcat-txt").innerHTML=`<b>${esc(catOf(b.dataset.cat).n)}:</b> tienes ${v} cromos y hacen falta 5. Caza o abre sobres para desbloquearla.`;return}
     battleCat=b.dataset.cat;try{localStorage.setItem("cdc-bcat",battleCat)}catch(_){}renderBattleCats()})}
-const STAKE_TXT={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador.",
- muerte:"A muerte: juegas con tus propias cartas (cazadas y de sobre). Quien gane la partida elige una carta de las que ha jugado el perdedor y se la queda.",
- extremo:"Extremo: juegas con tus propias cartas. Quien gane se queda TODAS las cartas con las que ha jugado el perdedor. Piénsatelo."};
+const STAKE_TXT={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador. Si ganas a la máquina: sobre de bronce.",
+ muerte:"A muerte: juegas con tus propias cartas (cazadas y de sobre). Quien gane la partida elige una carta de las que ha jugado el perdedor y se la queda. Si ganas a la máquina: sobre de plata.",
+ extremo:"Extremo: juegas con tus propias cartas. Quien gane se queda TODAS las cartas con las que ha jugado el perdedor. Piénsatelo. Si ganas a la máquina: sobre de oro."};
 function ownedCards(){return allCards().filter(c=>c._src!=="regalo")}
 document.querySelectorAll("#stake button").forEach(b=>b.onclick=()=>{stakeMode=b.dataset.s;document.querySelectorAll("#stake button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("#stake-txt").textContent=STAKE_TXT[stakeMode];$("#lobby").dataset.stake=stakeMode;renderBattleCats()});
@@ -3384,7 +3408,7 @@ function olLobby(){const box=$("#ol-box");if(!box)return;
   else{key="menu"+OL.apuesta+(OL.pendiente?OL.pendiente.id:"");h=`<p class="ol-txt">Cada uno juega en su móvil, con las cartas de su garaje.</p>
     ${OL.pendiente?`<div class="row"><button class="btn" id="ol-volver">Volver a tu partida contra ${esc(OL.pendiente.rival)}</button></div>`:""}
     <div class="seg stk" role="group" aria-label="Apuesta de la partida en línea" id="ol-ap">${Object.entries(OL_AP).map(([k,n])=>`<button data-ap="${k}" aria-pressed="${OL.apuesta===k}">${n}</button>`).join("")}</div>
-    <p class="ol-msg">${esc(OL_AP_TXT[OL.apuesta])}</p>
+    <p class="ol-msg">${esc(OL_AP_TXT[OL.apuesta])} Si ganas: ${esc(sobreDe(PREMIO_ENLINEA[OL.apuesta]||"plata").n.toLowerCase())}.</p>
     <div class="row"><button class="btn" id="ol-crear">Crear partida${OL.apuesta==="normal"?"":" "+OL_AP[OL.apuesta].toLowerCase()}</button></div>
     <p class="ol-txt">¿Tu amigo ya tiene un código? Escríbelo:</p>
     <div class="ol-row"><input id="ol-cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Código de la partida"><button class="btn" id="ol-unir">Unirme</button></div>`}
@@ -3525,6 +3549,10 @@ function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar(
     else{$("#stakebox").hidden=false;$("#stakebox").innerHTML=`<p class="label"><span class="ol-wait">${R} está eligiendo qué carta tuya se queda…</span></p><div class="minis">${op.map(c=>miniHTML(c)).join("")}</div>`;addLens($("#stakebox"),op);olSeguir()}
     return}
   $("#stakebox").hidden=true;$("#stakebox").innerHTML="";
+  /* sobre de premio por ganar a una persona (solo partidas de verdad: al menos 2 duelos jugados) */
+  if(gano&&(p.historial||[]).length>=2){if(!OL.premio||OL.premio.id!==OL.id)OL.premio={id:OL.id,g:premioEnLinea(OL.id,p.apuesta)};const g=OL.premio.g;
+    if(g&&g.kind)$("#call").innerHTML+=` <span class="hrs-i">+ ${esc(sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy en línea)`:" (el último de hoy en línea)"}</span>`;
+    else if(g)$("#call").innerHTML+=` <span class="hrs-i">Hoy ya has ganado los ${SOBRES_ENLINEA_DIA} sobres de las partidas en línea.</span>`}
   if(p.apuesta!=="normal"&&p.ganador){
     if(bo.length)stakePanel(gano?`Te llevas ${bo.length===1?"esta carta":bo.length+" cartas"} de ${R}`:`${R} se lleva ${bo.length===1?"esta carta tuya":bo.length+" cartas tuyas"}`,bo,gano?"Ya está en tu garaje.":"Han salido de tu garaje.");
     else if(p.fin==="abandono")stakePanel(gano?"No había cartas en juego":"No pierdes cartas",[],"Nadie había elegido aún sus cartas.");
