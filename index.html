@@ -3088,6 +3088,8 @@ function edge(c,k,dir){const v=sv(c,k),vals=BASE.map(x=>sv(x,k));const w=vals.fi
 const CPU={
   OPS:PLAY.flatMap(s=>["mas","menos"].map(d=>({s,d}))),
   _v:new WeakMap(),
+  FALLO:.3, /* de vez en cuando se equivoca (como una persona): así ganarle es posible sin ser un experto */
+  fallo(){return Math.random()<this.FALLO},
   /* lo buena que es una carta en general (media de sus 4 mejores retos) */
   vers(c){if(!this._v.has(c)){const e=this.OPS.map(o=>edge(c,o.s.k,o.d)).sort((a,b)=>b-a);this._v.set(c,(e[0]+e[1]+e[2]+e[3])/4)}return this._v.get(c)},
   /* cartas que el jugador puede tener aún en la mano */
@@ -3105,14 +3107,16 @@ const CPU={
     while(set.length<5){let best=null,bs=-1;for(const c of pool){if(set.includes(c))continue;let s=0;
       E.get(c).forEach((e,i)=>{s+=Math.max(e,...set.map(x=>E.get(x)[i]))});s+=Math.random()*.4;if(s>bs){bs=s;best=c}}set.push(best)}
     return shuffle(set)},
-  atacar(){const mias=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id)),cands=this.posibles(),lam=this.apurado(mias.length)?0:.3;
-    let best=null,bs=-9;
+  atacar(){const mias0=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id)),cands=this.posibles(),lam=this.apurado(mias0.length)?0:.3;
+    let best=null,bs=-9;const tonto=this.fallo(),mias=tonto?[mias0[Math.random()*mias0.length|0]]:mias0;
     for(const c of mias)for(const o of this.OPS){const p=this.gana(c,o.s.k,o.d,cands),sc=p-lam*this.vers(c)+Math.random()*.04;if(sc>bs){bs=sc;best={c,s:o.s,d:o.d,p}}}
+    if(tonto){M.B.nota=null;return best}
     const guarda=mias.filter(c=>c!==best.c).sort((a,b)=>this.vers(b)-this.vers(a))[0];
     M.B.nota=guarda&&lam&&this.vers(guarda)>this.vers(best.c)+.08&&Math.random()<.6?`La máquina se guarda su ${guarda.marca} ${guarda.modelo.split(" ")[0]} para más adelante.`:null;
     return best},
   defender(k,d){const mias=M.B.hand.cpu.filter(c=>!M.B.played.cpu.has(c.id)),cands=this.posibles();
     if(mias.length===1){M.B.nota=null;return mias[0]}
+    if(this.fallo()){M.B.nota=null;return mias[Math.random()*mias.length|0]}
     const pesos=cands.map(x=>Math.pow(edge(x,k,d),3)+.02); /* si retas a eso, será porque tu carta es buena en eso */
     const ps=mias.map(c=>this.gana(c,k,d,cands,pesos)),max=Math.max(...ps),apu=this.apurado(mias.length);
     const lam=apu?0:max<.35?.7:.35;let bi=0,bs=-9;
@@ -3141,17 +3145,17 @@ function newBattle(){
   M.B={duel:0,res:[],hand:{me:[],cpu:[]},played:{me:new Set(),cpu:new Set()},prevMe:new Set(M.used.me),nota:null};
   board();
   if(M.pvp){handoff("me",()=>showPick("me"),`Batalla ${M.bat}: ${NM("me")} elige sus 5 cartas`);return}
-  /* la máquina juega con coches que tienen foto (y por tanto historia) y a un nivel parecido al tuyo:
-     la media de sus cartas se acerca a la media de tus 5 mejores de esta categoría */
+  showPick("me");
+}
+/* la máquina elige sus 5 cuando tú ya has elegido las tuyas: coches con foto (y por tanto historia) y del mismo
+   nivel que tu mano de esta batalla (no ve cuáles son, solo su media). Así, si juegas con cartas flojas, ella también. */
+function manoMaquina(){
   const todas=basePool().filter(c=>inCat(c,M.cat)),conFoto=todas.filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
   const cpuAll=conFoto.length>=10?conFoto:todas;let pool=cpuAll.filter(c=>!M.used.cpu.has(c.id));if(pool.length<5)pool=cpuAll;
-  const mias=battlePoolMine().filter(c=>inCat(c,M.cat)).map(media).sort((a,b)=>b-a).slice(0,5);
-  const nivel=mias.length?mias.reduce((a,b)=>a+b,0)/mias.length:70;
+  const h=M.B.hand.me.map(media),nivel=h.length?h.reduce((a,b)=>a+b,0)/h.length:70;
   pool=shuffle(pool).sort((a,b)=>Math.abs(media(a)-nivel)-Math.abs(media(b)-nivel)).slice(0,16);
-  /* juega con cabeza siempre; si vas ganando la partida, además se pica y monta una mano más pensada */
-  M.B.hand.cpu=M.me>M.cpu?CPU.mano(pool):shuffle(pool).slice(0,5);
+  M.B.hand.cpu=shuffle(pool).slice(0,5);
   M.B.hand.cpu.forEach(c=>{M.used.cpu.add(c.id);M.played.cpu.set(c.id,c)});
-  showPick("me");
 }
 function board(){
   $("#m-me").textContent=M.me;$("#m-cpu").textContent=M.cpu;$("#b-name").textContent=`Batalla ${M.bat}`;
@@ -3186,6 +3190,7 @@ function showPick(side){
     if(sel.has(c.id))sel.delete(c.id);else if(sel.size<5)sel.add(c.id);draw()};
   $("#pick-ok").onclick=()=>{M.B.hand[side]=pool.filter(c=>sel.has(c.id));M.B.hand[side].forEach(c=>{used.add(c.id);M.played[side].set(c.id,c)});$("#pickwrap").hidden=true;
     if(M.pvp&&side==="me"){handoff("cpu",()=>showPick("cpu"),`Batalla ${M.bat}: ${NM("cpu")} elige sus 5 cartas`);return}
+    if(!M.pvp)manoMaquina();
     $("#duel").hidden=false;window.scrollTo(0,0);nextDuel()};
   draw();
 }
