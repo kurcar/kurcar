@@ -2200,7 +2200,7 @@ async function grantDaily(){
   render();try{await saveMeta()}catch(_){}dailyBusy=false;
 }
 /* sobres de promoción: uno por jugador con cuenta, una sola vez (meta.claimed) */
-const PROMOS=[{id:"promo-405-ronda",kind:"promo"}];let promoBusy=false;
+const PROMOS=[{id:"promo-405-ronda",kind:"promo"},{id:"promo-categorias",kind:"categorias"}];let promoBusy=false;
 async function grantPromos(){
   if(promoBusy||!cuenta)return;promoBusy=true;let nuevo=false;
   for(const pr of PROMOS){const k="promo:"+pr.id;if(meta.claimed[k])continue;meta.claimed[k]=true;
@@ -2756,6 +2756,7 @@ const SOBRES={
   oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:5,odds:{comun:50,rara:33,epica:14,legendaria:3},min:"rara",de:"Cada reto semanal y cada medalla"},
   leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:5,odds:{comun:35,rara:37,epica:21,legendaria:7},min:"epica",de:"Las medallas más difíciles"},
   promo:    {n:"Sobre de promoción", c:"#e8402e",cartas:2,coches:["Peugeot 405 GL","Seat Ronda 1.6"],de:"Regalo para los jugadores con cuenta"},
+  categorias:{n:"Sobre de categorías",c:"#22a06b",cartas:4,fijo:["legendaria","epica","rara","comun"],de:"Regalo para todos: una legendaria, una épica, una rara y una común"},
   bienvenida:{n:"Sobre de bienvenida",c:"#ffc21a",cartas:10,fijo:["legendaria","epica","rara","comun","comun","comun","comun","comun","comun","comun"],de:"Al empezar: uno de cada categoría y el resto comunes"}
 };
 SOBRES.mejorado=SOBRES.oro; /* nombre antiguo */
@@ -2869,7 +2870,7 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"?"🎁 ":"")+"Abrir "+sobreDe(p.kind).n.toLowerCase()}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":"")+"Abrir "+sobreDe(p.kind).n.toLowerCase()}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   const s=streak();$("#streak").textContent=s;
   $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
