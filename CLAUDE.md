@@ -111,6 +111,7 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 
 ## Ideas y deseos de Pedro (hoja de ruta)
 - **Futuro modo carreras → dinero (07-12-2026):** los km hechos en carreras se cambiarán por dinero del juego (1 km = 1 €) y con ese dinero se comprarán sobres. AVISAR a Pedro si algún cambio puede afectar a esto (economía de sobres, precios, km de `MODO_CARRERAS`). Idea: añadir `precio` a cada tipo de `SOBRES` y una tienda; el dinero tendría que guardarlo/validarlo Supabase para que no se pueda trampear.
+- **Para más adelante (07-12-2026, le gustan a Pedro):** clasificación general y clasificación de amigos, y niveles de jugador (subir de nivel con experiencia). Otras ideas de juego propuestas, sin decidir: duelo a ciegas, batalla con presupuesto, draft, mundial de marcas, torre/escalera, ¿más o menos?, reto del día, liga entre amigos. Clasificación, niveles y dinero deberían contarse en Supabase (no en el móvil) para que no se puedan trucar.
 - Fotos reales de Wikimedia Commons añadidas a diario, priorizando los coches más vistos en calles españolas.
 - Diseño estilo garaje/taller; cada carta con estilo según la época del coche.
 - Circuitos con trazados reales.
