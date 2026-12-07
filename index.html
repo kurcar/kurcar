@@ -181,8 +181,9 @@ button.spec:hover{outline:2px solid var(--code)}
 .cback .rev::first-letter{font-family:var(--f-display);font-weight:900;font-size:2.2em;float:left;line-height:.9;margin:2px 6px 0 0;color:#1f86d6}
 .cback .curt{margin:0 0 4px;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#1a6fb4}
 .cback .curi{margin:0 0 12px;padding-left:18px;display:grid;gap:5px;font-size:.8rem;line-height:1.4;color:#34424f}
-.cback .backband{margin-top:auto;height:44px;border-radius:6px;background:repeating-linear-gradient(45deg,#1f86d6 0 10px,#1a74bb 10px 20px);display:grid;place-items:center}
-.cback .backband span{font-family:var(--f-display);font-weight:900;font-style:italic;font-stretch:118%;color:#fff;font-size:1rem;letter-spacing:.02em}
+/* pie del reverso: solo una firma discreta, que no parezca un botón */
+.cback .backband{margin-top:auto;padding-top:10px;border-top:1px solid currentColor;opacity:.45;text-align:center;pointer-events:none}
+.cback .backband span{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase}
 .btn.small{padding:9px 14px;font-size:.75rem}
 .cback .credit{margin:0 0 8px;font-size:.66rem;color:#56636f;line-height:1.35}.cback .credit a{color:#1a6fb4}
 .genst{font-size:.78rem;color:#56636f;text-align:center;min-height:1.2em;margin:6px 0}
@@ -222,7 +223,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .duelsc{font-weight:800;font-size:.85rem}
 .mini.sel{outline:3px solid var(--go);outline-offset:2px;transform:translateY(-3px)}
 .mini.used{opacity:.35;filter:grayscale(1);cursor:not-allowed}
-.mini .chk{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.8rem}
+.mini .chk{position:absolute;top:4px;left:4px;z-index:3;width:22px;height:22px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.8rem}
 .hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .hand .mini{padding:3px}.hand .m-ovr{font-size:1.05rem}.hand .m-code{font-size:.7rem}.hand .m-name{font-size:.58rem}.hand .m-foot{display:none}
 .hand .mini.gone{opacity:.25;filter:grayscale(1);pointer-events:none}
@@ -555,8 +556,9 @@ header .wrap{padding-block:0}
 .pk-n{font-family:var(--f-num);font-size:1.1rem;color:#9aa3ad}
 .pk .rv-bar{z-index:6}
 .pk-hint{margin:0;color:#c9ced4;font-size:.85rem;min-height:1.3em;text-align:center}
-.pk-card{display:flex;justify-content:center;width:100%;cursor:pointer}
-.pk-fit{width:330px;transform-origin:top center;transform:scale(var(--sc,1))}
+.pk-pack[hidden],.pk-sum[hidden],.pk-card:empty{display:none}
+.pk-card{display:flex;justify-content:center;align-items:center;width:100%;cursor:pointer}
+.pk-fit{width:330px;flex:none;transform-origin:center center;transform:scale(var(--sc,1))}
 .pk-fit .card{max-width:none}
 .pk-sum{width:100%;max-width:560px;display:grid;gap:10px;align-self:start;margin-top:10vh}
 .pk-sum .label{color:#c9ced4;text-align:center;margin:0}
@@ -748,7 +750,7 @@ select{border:2px solid var(--fg)!important;font-weight:700!important}
 .card.ek.cback .rev::first-letter{color:var(--cc);font-family:var(--fd);font-weight:400}
 .card.ek.cback .curt{color:var(--nm)}
 .card.ek.cback .credit{color:var(--ink);opacity:.7}
-.card.ek .backband{background:repeating-linear-gradient(45deg,var(--cc) 0 10px,var(--nm) 10px 20px)}
+.card.ek .backband{border-top-color:var(--cc)}
 .card.ek .backband span{font-family:var(--fd);font-style:normal;font-weight:400}
 
 /* Clásico (antes de 1970): cartulina, tinta y foto de época */
@@ -810,7 +812,7 @@ select{border:2px solid var(--fg)!important;font-weight:700!important}
 
 /* ===== repaso ===== */
 /* barra de "Listo" al elegir cartas: placa sólida, que no se mezcle con las cartas */
-.pickbar{background:var(--bar);padding:10px;border-radius:3px;box-shadow:0 -4px 0 var(--hz),0 6px 18px rgba(0,0,0,.3)}
+.pickbar{position:relative;z-index:8;background:var(--bar);padding:10px;border-radius:3px;box-shadow:0 -4px 0 var(--hz),0 6px 18px rgba(0,0,0,.3)}
 .pickbar .btn{flex:1;max-width:320px}
 .pickbar .btn:disabled{opacity:1;background:var(--bar-line);color:var(--bar-fg);box-shadow:none}
 #pickwrap .row.pickbar[style*="sticky"]{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)!important}
@@ -2818,14 +2820,18 @@ function nextPackCard(){
   const c=PK.cards[PK.i],last=PK.i===PK.cards.length-1;
   $("#pk-card").innerHTML=`<div class="pk-fit c-${c.rareza}${last?" best":""}">${cardHTML(c)}</div>`;
   requestAnimationFrame(()=>fitPk());
-  $("#pk-hint").textContent=last?"Toca para ver tu sobre":`Toca para ver la siguiente · ${PK.i+1}/5`;
+  $("#pk-hint").textContent=last?"Toca para ver tu sobre":`Toca para ver la siguiente · ${PK.i+1} de ${PK.cards.length}`;
   if(c.rareza==="legendaria"&&PK.i>0)fx("stars");else if(c.rareza==="epica")fx("burst");else if(c.rareza==="rara"&&last)fx("confetti");
   if(c.rareza!=="comun")buzz(c.rareza==="legendaria"?[60,80,160]:30);
   $("#pk-card").onclick=nextPackCard;
 }
-function fitPk(){const el=$("#pk-card .pk-fit"),cd=el&&el.firstElementChild;if(!cd)return;el.style.transform="none";
-  const top=el.getBoundingClientRect().top,bar=$("#pk .rv-bar").offsetHeight||90,hint=46;
-  const sc=Math.min(1,(innerHeight-top-bar-hint)/cd.offsetHeight,(innerWidth-32)/cd.offsetWidth);el.style.setProperty("--sc",Math.max(.45,sc));$("#pk-card").style.height=cd.offsetHeight*Math.max(.45,sc)+"px"}
+/* la carta del sobre ocupa el hueco libre entre arriba y el texto de abajo, centrada y a la escala que quepa */
+function fitPk(){const el=$("#pk-card .pk-fit"),cd=el&&el.firstElementChild;if(!cd)return;
+  const st=$("#pk .pk-stage"),arriba=parseFloat(getComputedStyle(st).paddingTop)||20,bar=$("#pk .rv-bar").getBoundingClientRect().top||innerHeight-90;
+  const hint=($("#pk-hint").offsetHeight||20)+24,alto=Math.max(200,bar-arriba-hint);
+  const sc=Math.max(.45,Math.min(1,(alto-8)/cd.offsetHeight,(innerWidth-32)/cd.offsetWidth));
+  el.style.setProperty("--sc",sc);$("#pk-card").style.height=alto+"px";
+  cd.querySelectorAll("img").forEach(i=>{if(!i.complete)i.addEventListener("load",fitPk,{once:true})})}
 addEventListener("resize",()=>{if(!$("#pk").hidden)fitPk()});
 function showSummary(){
   $("#pk-pack").hidden=true;$("#pk-card").innerHTML="";$("#pk-card").style.height="";$("#pk-hint").innerHTML="Ya están en tu garaje. Toca una para verla en grande."+(PK.pieces&&PK.pieces.length?`<span class="pk-pz">Y para el taller: ${PK.pieces.map(k=>TALLER[k].n).join(" y ")}</span>`:"");$("#pk-skip").hidden=true;
