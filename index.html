@@ -2078,8 +2078,13 @@ function cajasIA(v){
 let iaUltimoFallo=""; /* lo último que dijo la IA al fallar, para enseñarlo y poder averiguar qué pasa */
 const iaGemini={async json(prompt,opts={}){
   const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
-  const t0=Date.now();
-  const {data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes},timeout:120000});
+  const t0=Date.now();let data,error;
+  /* Si Google está saturado (le pasa al plan gratis a ciertas horas), espera un poco y lo intenta otra vez */
+  for(let vez=0;vez<3;vez++){
+    if(vez){try{if(!$("#cazar")?.hidden)setStatus("Google va saturado ahora mismo. Lo intento otra vez…","")}catch(_){}await new Promise(ok=>setTimeout(ok,vez*4000))}
+    ({data,error}=await sb.functions.invoke("kurcar-ia",{body:{prompt:String(prompt)+IA_NOTA,imagenes},timeout:120000}));
+    if(!error)break;let st=0,cd="";try{st=error.context?.status||0;cd=(await error.context?.clone?.().json?.())?.code||""}catch(_){}
+    if(!(st===503&&cd==="google"))break}
   if(error){let code="error",detalle="";try{const j=await error.context?.json?.();code=j?.code||code;detalle=String(j?.detalle||"");console.warn("Kurcar IA:",j)}catch(_){}
     /* si no llegó respuesta, error.context es el fallo original del navegador (sin red, cortado, tiempo agotado…) */
     const causa=error.context&&!error.context.status?String(error.context.name||"")+" "+String(error.context.message||""):"";
