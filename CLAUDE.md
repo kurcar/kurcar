@@ -76,6 +76,8 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Secretos en Supabase (Edge Functions → Secrets): `GEMINI_API_KEY` (clave gratis de Google AI Studio, de Pedro). NUNCA en el repo.
 - Cuentas de IA por jugador y día: `CAZAS_DIA=10` fotos de caza + `HISTORIAS_DIA=15` historias del reverso = 25, igual que el límite de Supabase (`meta.caz` = {d, n cazas, h historias}; contador "X de 10 fotos" en la barra de hoy). Si la IA no llega a contestar, no cuenta.
 - Los sobres NO gastan IA (sus cartas ya están en el código). Las historias del reverso de los coches del catálogo van escritas en `REV`: todo coche que salga en sobres debe tener su historia en `REV`, así darle la vuelta no gasta IA.
+- Si Google está saturado (503 "google"), `iaGemini` reintenta 2 veces (4 s y 8 s).
+- Cazas pendientes (08-12-2026, idea de Pedro: que nunca se pierda una caza): si la IA no contesta, la foto (1800 px, `fotoPendiente`) se guarda EN ESE MÓVIL (`Pendientes`: IndexedDB "kurcar-pendientes", si falla localStorage) y `reintentarPendientes()` la convierte en carta sola (al abrir, cada 5 min y al volver a la app; botón "Intentar ahora" en `#pend`). Gasta foto del día al reintentar; si no quedan, espera a mañana. La lógica de caza está en `cazarImagen(img,zona,t)` + `terminarCaza(res)`; la carta guarda la hora de la foto original.
 - Plan gratis de Google: límite de peticiones al día, y Google puede usar lo que se envía para mejorar sus productos.
 - Prueba sin internet de la función: con Deno, simulando `fetch` (ver historial de la sesión).
 

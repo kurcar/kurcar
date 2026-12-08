@@ -470,6 +470,9 @@ header .wrap{padding-block:0}
 .cl-pt{font-family:var(--f-num);flex:none;min-width:4.2em;text-align:right}
 .cl-x{border:0;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;flex:none}
 .cl-nota{text-align:left;margin:6px 0 0;font-size:.75rem}
+.pend{display:grid;gap:8px;margin:12px 0;padding:12px 14px;border:1px dashed var(--line);border-radius:8px;background:var(--table-2);text-align:left}
+.pend-txt{margin:0;font-size:.85rem;color:var(--muted)}
+.pend-fotos{display:flex;gap:6px;flex-wrap:wrap}.pend-fotos img{width:84px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
 .ol-cod{display:block;font-size:2.4rem;font-weight:800;letter-spacing:.3em;text-align:center;margin:6px 0;color:var(--code)}
 .ol-msg{margin:0;font-size:.9rem;color:var(--muted)}.ol-msg.bad{color:#e0664f}
 .ol-wait{display:inline-block;animation:olp 1.4s ease-in-out infinite}@keyframes olp{50%{opacity:.35}}
@@ -1565,6 +1568,7 @@ body.mom-open{overflow:hidden}
       <div class="zone"><label class="label" for="zona">Zona de caza</label><select id="zona"></select></div>
       <div class="status" id="status" aria-live="polite"></div>
       <div id="fresh"></div>
+      <div class="pend" id="pend" hidden></div>
       <details class="rulesbox">
         <summary>Reglas de caza</summary>
         <ul class="rules">
@@ -2215,7 +2219,7 @@ async function initStore(){
   cargaTerminada=true;
   if(cuenta)Portada.ocultar();
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
-  grantDaily();grantPromos();repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
+  grantDaily();grantPromos();setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
 
 /* Retasación de los coches cazados: Claude mira la foto de la carta y pone el precio de ese vehículo concreto */
@@ -2392,19 +2396,55 @@ async function registry(){return (db&&uid)?db.collection("matriculas"):null}
 function nextCode(){const n=mine.length;return (Math.floor(n/4)+1)+"ABCD"[n%4]}
 function setStatus(t,cls){const s=$("#status");s.textContent=t;s.className="status "+(cls||"")}
 
-$("#photo").onchange=async e=>{
-  const file=e.target.files[0]; e.target.value=""; if(!file)return;
-  $("#fresh").innerHTML="";
-  const sample=await obtenerIA();
-  if(sample&&!cazasQuedan()){setStatus(`Ya has hecho las ${CAZAS_DIA} fotos de caza de hoy. Mañana más.`,"bad");return}
-  if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
-  let contada=false;
+/* ===== CAZAS PENDIENTES: si la IA no contesta, la foto se guarda en este móvil y se convierte en carta más tarde ===== */
+const NO_PENDIENTE=["limite_diario","sin_cuenta","not_granted","no_sample"];
+const Pendientes={db:null,LS:"kurcar-pendientes",
+  abrir(){if(this.db)return Promise.resolve(this.db);return new Promise((ok,ko)=>{const r=indexedDB.open("kurcar-pendientes",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("cazas",{keyPath:"id"});r.onsuccess=()=>{this.db=r.result;ok(r.result)};r.onerror=()=>ko(r.error)})},
+  async op(modo,f){const db=await this.abrir();return new Promise((ok,ko)=>{const tx=db.transaction("cazas",modo),q=f(tx.objectStore("cazas"));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>ko(tx.error)})},
+  ls(){try{return JSON.parse(localStorage.getItem(this.LS)||"[]")}catch(_){return []}},
+  async lista(){let a=[];try{a=(await this.op("readonly",st=>st.getAll()))||[]}catch(_){}return [...a,...this.ls()].filter(p=>p&&p.foto&&(!p.uid||!uid||p.uid===uid)).sort((x,y)=>x.t-y.t)},
+  async guardar(p){try{await this.op("readwrite",st=>st.put(p))}catch(_){const l=this.ls().filter(x=>x.id!==p.id);l.push(p);localStorage.setItem(this.LS,JSON.stringify(l))}},
+  async borrar(id){try{await this.op("readwrite",st=>st.delete(id))}catch(_){}try{localStorage.setItem(this.LS,JSON.stringify(this.ls().filter(x=>x.id!==id)))}catch(_){}}};
+function fotoPendiente(img){const cv=shrink(img,1800);let q=.86,u;do{u=cv.toDataURL("image/jpeg",q);q-=.08}while(u.length>900000&&q>.4);return u}
+function blobDeDataURL(u){const [cab,b64]=u.split(",");const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(cab.match(/:(.*?);/)||[])[1]||"image/jpeg"})}
+let pendBusy=false,pendMsg="";
+async function pintarPend(lista){const box=$("#pend");if(!box)return;try{lista=lista||await Pendientes.lista()}catch(_){lista=[]}
+  if(!lista.length){box.hidden=true;box.innerHTML="";return}
+  box.hidden=false;box.innerHTML=`<p class="label" style="margin:0">Cazas pendientes <b>${lista.length}</b></p>
+    <p class="pend-txt">Fotos que Google no pudo mirar en su momento. Se convertirán en carta solas en cuanto se pueda; no hace falta que hagas nada.${pendMsg?` <b>${esc(pendMsg)}</b>`:""}</p>
+    <div class="pend-fotos">${lista.map(p=>`<img src="${esc(p.foto)}" alt="Caza pendiente del ${esc(new Date(p.t).toLocaleDateString("es-ES"))}">`).join("")}</div>
+    <div class="row"><button class="btn ghost small" id="pend-ya"${pendBusy?" disabled":""}>${pendBusy?"Intentándolo…":"Intentar ahora"}</button></div>`;
+  const b=$("#pend-ya");if(b)b.onclick=()=>reintentarPendientes(true)}
+async function reintentarPendientes(manual){
+  if(pendBusy||!cuenta||!meta)return;let lista=[];try{lista=await Pendientes.lista()}catch(_){}
+  if(!lista.length)return pintarPend(lista);
+  pendBusy=true;pendMsg="";pintarPend(lista);
   try{
-    startBusy();
-    const img=await loadImg(file);
-    const big=await blobOf(shrink(img,1024),.82);
-    const workCv=shrink(img,1800);
-    cazasHoy().n++;contada=true;saveMeta().catch(()=>{});renderToday();
+    for(const p of lista){
+      if(!cazasQuedan()){pendMsg="Hoy ya no quedan fotos de caza: lo intentaré mañana.";break}
+      let img;try{img=await loadImg(blobDeDataURL(p.foto))}catch(_){await Pendientes.borrar(p.id);continue}
+      cazasHoy().n++;saveMeta().catch(()=>{});try{renderToday()}catch(_){}
+      try{
+        const res=await cazarImagen(img,p.zona||"",p.t||Date.now());await Pendientes.borrar(p.id);
+        if(res.c){ganarXP(XP.caza);render();avisoFlotante("¡Caza pendiente lista!",`Tu ${res.c.marca} ${res.c.modelo} ya es una carta del garaje.`);try{if($("#rv").hidden&&$("#game").hidden&&!document.hidden)showReveal(res.c,"¡Caza pendiente lista!")}catch(_){}}
+        else if(res.own){render();avisoFlotante("Caza pendiente",res.msg)}
+        else avisoFlotante("Una caza pendiente no ha valido",res.mal);
+      }catch(err){const cz=cazasHoy();if(cz.n>0)cz.n--;saveMeta().catch(()=>{});
+        p.n=(p.n||0)+1;p.ult=String(err?.code||"error");await Pendientes.guardar(p);
+        if(manual)pendMsg=err?.code==="limite_diario"?"Hoy ya no quedan usos de la IA: lo intentaré mañana.":"Google sigue sin poder. Lo vuelvo a intentar yo solo dentro de un rato.";
+        break}
+    }
+  }finally{pendBusy=false;try{renderToday()}catch(_){}pintarPend()}}
+setInterval(()=>{if(!document.hidden)reintentarPendientes()},5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>reintentarPendientes(),3000)});
+/* El corazón de la caza: manda la foto a la IA y, si todo va bien, guarda la carta.
+   Devuelve {c,same} (carta nueva), {own,msg} (coche que ya era tuyo: foto cambiada) o {mal:"motivo"} (la foto no vale).
+   Si la IA no contesta, lanza el error (y la caza puede quedarse pendiente para más tarde). */
+async function cazarImagen(img,zona,t0){
+  const sample=await obtenerIA();if(!sample)throw {code:"sin_cuenta"};
+  const big=await blobOf(shrink(img,1024),.82);
+  const workCv=shrink(img,1800);
     const r=await sample.json(`Eres el motor de un juego de cartas de coches (tipo Top Trumps) en español.
 Mira la foto adjunta. Responde SOLO con JSON con esta forma:
 {"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"reverso":string,"curiosidades":[string,string],"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
@@ -2428,40 +2468,64 @@ Reglas:
 - reverso: el texto del reverso de la carta. 3-4 frases en español de España, entre 280 y 380 caracteres, con el tono de un programa de coches británico irreverente: si es un coche corriente o aburrido, irónico y gracioso; si es deportivo, especial o un clásico, pura poesía épica. Sin nombrar a presentadores ni programas. Solo si encaja con el carácter del coche (un deportivo bruto, un clásico con mala fama, una anécdota de carretera), y no en la mayoría de cartas, puedes soltar como mucho una expresión malsonante o de bar muy española, bien integrada en la frase, como haría un buen narrador: "ponía los huevos de corbata", "el padre cagándose en todo", "tener un par", "con cara de gilipollas". Nunca metida a la fuerza ni al final para rematar; nada sexual ni insultos a personas o colectivos.
 - mito: cuánta historia o leyenda tiene ESE modelo y generación, como los iconos del FIFA: 0 coche normal sin historia especial (la mayoría de coches actuales: un Audi Q3, un León normal, un BMW Serie 3 de diario); 1 clásico con algo de culto o versión deportiva recordada; 2 mito reconocido por los aficionados (un Golf GTI I, un Escort RS, un 205 GTI); 3 icono absoluto de la historia del automóvil (2CV, Seat 600, Mini clásico, Audi Quattro, 911, Countach, F40...). Sé exigente: los 2 y 3 son pocos.
 - curiosidades: lista de 2 datos curiosos reales y comprobables de ese modelo, una frase cada uno. Si no estás seguro de un dato, elige otro más conocido; nada inventado.`,{images:[big],modelTier:"default",cache:false});
-    if(!r||!r.valida){setStatus(r?.motivo||"No he visto un coche de verdad en la foto.","bad");return}
+    if(!r||!r.valida)return {mal:r?.motivo||"No he visto un coche de verdad en la foto."}
     const plate=normPlate(r.matricula);
-    if(plate.length<5){setStatus("No leo la matrícula. Haz la foto de frente o por detrás, que se vea la placa entera.","bad");return}
+    if(plate.length<5)return {mal:"No leo la matrícula. Haz la foto de frente o por detrás, que se vea la placa entera."}
     const h=await plateHash(plate);
     const own=mine.find(c=>c.h===h);
     if(own){
-      if(!(await hidePlate(workCv,r.placa))){setStatus("Este coche ya es tuyo, y en esta foto no localizo bien la matrícula para cambiarla.","bad");return}
+      if(!(await hidePlate(workCv,r.placa)))return {mal:"Este coche ya es tuyo, y en esta foto no localizo bien la matrícula para cambiarla."}
       own.foto=toJpeg(cropCar(workCv,r.coche));own.pf=2;render();
       await guardarCarta(own);
-      setStatus(`Este coche ya era tuyo: he cambiado la foto de la carta ${own.code}.`,"ok");$("#fresh").innerHTML=cardHTML(own,{deal:true});return;
+      return {own,msg:`Este coche ya era tuyo: he cambiado la foto de la carta ${own.code}.`};
     }
     const reg=await registry(); let regDoc=null, regData=null;
     if(reg){
       try{regDoc=reg.doc(h);const s=await regDoc.get();regData=s.exists?s.data():null}catch(_){}
       const por=Array.isArray(regData?.por)?regData.por:[];
-      if(por.length>=LIMITE_CAZAS){setStatus(LIMITE_CAZAS===1?"Este coche ya lo ha cazado otro jugador. Toca buscar otro.":`Este coche ya lo han cazado ${por.length} jugadores, el máximo. Busca otro.`,"bad");return}
+      if(por.length>=LIMITE_CAZAS)return {mal:LIMITE_CAZAS===1?"Este coche ya lo ha cazado otro jugador. Toca buscar otro.":`Este coche ya lo han cazado ${por.length} jugadores, el máximo. Busca otro.`}
     }
-    if(!(await hidePlate(workCv,r.placa))){setStatus("He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca.","bad");return}
+    if(!(await hidePlate(workCv,r.placa)))return {mal:"He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca."}
     const thumb=toJpeg(cropCar(workCv,r.coche));
     const same=mine.filter(c=>(c.marca+c.modelo).toLowerCase()===(r.marca+r.modelo).toLowerCase()).length;
-    const c={id:"c"+Date.now().toString(36),t:Date.now(),h,code:nextCode(),foto:thumb,zona:$("#zona").value,
+    const c={id:"c"+Date.now().toString(36),t:t0,h,code:nextCode(),foto:thumb,zona,
       marca:String(r.marca||"").slice(0,40),modelo:String(r.modelo||"").slice(0,40),anio:+r.anio||null,pais:String(r.pais||"?").slice(0,3),
       cv:+r.cv||0,cc:+r.cc||0,cilindros:+r.cilindros||0,velocidad:+r.velocidad||0,aceleracion:+r.aceleracion||0,peso:+r.peso||0,consumo:+r.consumo||0,
       rareza:RAR[r.rareza]?r.rareza:"comun",frase:String(r.frase||"").slice(0,120),reverso:String(r.reverso||"").slice(0,600),mito:Math.max(0,Math.min(3,(+r.mito)|0)),curiosidades:(Array.isArray(r.curiosidades)?r.curiosidades:[]).slice(0,3).map(x=>String(x).slice(0,220)),precio:+r.precio>0?roundPrice(r.precio):0,pv:+r.precio>0?2:0,pf:2,
       conf:["alta","media","baja"].includes(r.confianza)?r.confianza:"media",pistas:String(r.pistas||"").slice(0,160),alt:cleanAlt(r.alternativas)};
     if(regDoc){try{const por=Array.isArray(regData?.por)?regData.por:[];await regDoc.set({por:[...por,uid],n:por.length+1})}catch(_){}}
     await saveCard(c);
+    return {c,same};
+}
+function terminarCaza(res){
+  if(res.mal){setStatus(res.mal,"bad");return}
+  if(res.own){setStatus(res.msg,"ok");$("#fresh").innerHTML=cardHTML(res.own,{deal:true});return}
+  const c=res.c,same=res.same;
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
     ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:""),"ok");
-    $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
+  $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
+}
+$("#photo").onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=""; if(!file)return;
+  $("#fresh").innerHTML="";
+  const sample=await obtenerIA();
+  if(sample&&!cazasQuedan()){setStatus(`Ya has hecho las ${CAZAS_DIA} fotos de caza de hoy. Mañana más.`,"bad");return}
+  if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
+  let contada=false,img=null;
+  try{
+    startBusy();
+    img=await loadImg(file);
+    cazasHoy().n++;contada=true;saveMeta().catch(()=>{});renderToday();
+    terminarCaza(await cazarImagen(img,$("#zona").value,Date.now()));
   }catch(err){
     const code=err?.code;
     /* si la IA no ha llegado a contestar, la foto no cuenta */
     if(contada&&code!=="limite_diario"){const cz=cazasHoy();if(cz.n>0){cz.n--;saveMeta().catch(()=>{})}}
+    /* si la IA no ha podido contestar (Google saturado, sin internet…), la caza se guarda y se hará más tarde: no se pierde */
+    if(img&&contada&&!NO_PENDIENTE.includes(code)){
+      try{await Pendientes.guardar({id:"q"+Date.now().toString(36),uid,t:Date.now(),zona:$("#zona").value,foto:fotoPendiente(img),n:0});
+        stopBusy();setStatus("Google no puede mirar la foto ahora mismo, pero tu caza está a salvo: la convertiré en carta en cuanto se pueda. La tienes aquí abajo, en «Cazas pendientes».","ok");
+        iaUltimoFallo="";pintarPend();return}catch(e2){console.warn("Kurcar: no se pudo guardar la caza pendiente",e2)}}
     setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":code==="sin_respuesta"?"No he podido conectar con la IA. Mira que tengas internet y prueba otra vez en un momento.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
     if(iaUltimoFallo&&code!=="limite_diario"&&code!=="rate_limited"){const sm=document.createElement("small");sm.className="ia-fallo";sm.textContent="Motivo: "+iaUltimoFallo;$("#status").append(sm);iaUltimoFallo=""}
   }finally{stopBusy();renderToday()}
@@ -2761,9 +2825,10 @@ function ganarXP(n){if(!meta||!n)return;iniXP();meta.xp+=n;const ahora=nivelDe(m
   if(ahora>antes){for(let l=antes+1;l<=ahora;l++)meta.packs=[...(meta.packs||[]),{id:"n"+l+"-"+Date.now().toString(36),kind:premioNivel(l)}];meta.nivelPremio=ahora;avisoNivel(ahora)}
   try{pintarNivel()}catch(_){}clearTimeout(xpTimer);xpTimer=setTimeout(()=>{saveMeta().catch(()=>{});subirXP()},1200)}
 async function subirXP(){if(!cuenta||typeof sb==="undefined"||!sb||typeof meta?.xp!=="number")return;try{await sb.rpc("kurcar_guardar_xp",{xp:meta.xp})}catch(_){}}
-function avisoNivel(n){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
-  el.innerHTML=`<b>¡Nivel ${n}!</b><span>Premio: ${esc(sobreDe(premioNivel(n)).n.toLowerCase())}. Lo tienes en Retos.</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
-  clearTimeout(avisoNivel.t);avisoNivel.t=setTimeout(()=>el.classList.remove("ver"),4500)}
+function avisoFlotante(tit,txt){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
+  el.innerHTML=`<b>${esc(tit)}</b><span>${esc(txt)}</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
+  clearTimeout(avisoFlotante.t);avisoFlotante.t=setTimeout(()=>el.classList.remove("ver"),5000)}
+function avisoNivel(n){avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNivel(n)).n.toLowerCase()}. Lo tienes en Retos.`)}
 let xpSubido=false;
 function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
   const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(sobreDe(premioNivel(v.n+1)).n.toLowerCase())}. Ganas XP cazando, abriendo sobres, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
