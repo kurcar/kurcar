@@ -2085,8 +2085,20 @@ function cajasIA(v){
   if(!v||typeof v!=="object")return v;
   if(Array.isArray(v.box_2d)&&v.box_2d.length===4&&!("x" in v)){const [y0,x0,y1,x1]=v.box_2d.map(Number);return {x:x0/1000,y:y0/1000,w:(x1-x0)/1000,h:(y1-y0)/1000}}
   const k=["x","y","w","h"];
-  if(k.every(n=>typeof v[n]==="number")){const m=Math.max(...k.map(n=>v[n]));if(m>1.5&&m<=1000){const o={...v};k.forEach(n=>o[n]=v[n]/1000);return o}return v}
+  if(k.every(n=>typeof v[n]==="number")){const m=Math.max(...k.map(n=>v[n]));if(m>1.5&&m<=1000){const o={...v};k.forEach(n=>o[n]=v[n]/1000);Object.defineProperty(o,"_crudo",{value:{...v}});return o}return v}
   const o={};for(const [n,x] of Object.entries(v))o[n]=cajasIA(x);return o}
+/* Gemini no siempre da las cajas como se le pide (a veces en píxeles, en 0-100 o como esquinas x1,y1,x2,y2).
+   Se prueban esas lecturas y se queda la primera que tiene sentido. Si la caja de la matrícula es enorme,
+   antes se "borraba" casi toda la foto (salía una mancha lisa) y el móvil tardaba muchísimo en hacerlo. */
+function cajaSensata(b,placa){if(!b||![b.x,b.y,b.w,b.h].every(Number.isFinite))return false;
+  if(b.w<=0||b.h<=0||b.x<-.03||b.y<-.03||b.x+b.w>1.03||b.y+b.h>1.03)return false;
+  return placa?(b.w>=.012&&b.w<=.5&&b.h>=.006&&b.h<=.3&&b.w>=b.h*.7):(b.w>=.05&&b.h>=.05)}
+function cajaReal(b,W,H,placa){if(!b||typeof b!=="object")return null;const v=b._crudo||b,k=["x","y","w","h"];
+  if(!k.every(n=>Number.isFinite(+v[n])))return null;const [x,y,w,h]=k.map(n=>+v[n]),m=Math.max(x,y,w,h);
+  const escalas=m<=1.5?[[1,1]]:(m<=103?[[100,100],[1000,1000],[W,H]]:[[1000,1000],[W,H]]).filter(([a,c])=>m<=Math.max(a,c)*1.03);
+  for(const [sx,sy] of escalas){const X=x/sx,Y=y/sy,A=w/sx,B=h/sy;
+    for(const c of [{x:X,y:Y,w:A,h:B},A>X&&B>Y?{x:X,y:Y,w:A-X,h:B-Y}:null])if(c&&cajaSensata(c,placa))return c}
+  return null}
 let iaUltimoFallo=""; /* lo último que dijo la IA al fallar, para enseñarlo y poder averiguar qué pasa */
 const iaGemini={async json(prompt,opts={}){
   const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
@@ -2451,7 +2463,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout
    Si la IA no contesta, lanza el error (y la caza puede quedarse pendiente para más tarde). */
 async function cazarImagen(img,zona,t0){
   const sample=await obtenerIA();if(!sample)throw {code:"sin_cuenta"};
-  const big=await blobOf(shrink(img,1024),.82);
+  const bigCv=shrink(img,1024),big=await blobOf(bigCv,.82);big.W=bigCv.width;big.H=bigCv.height;
   const workCv=shrink(img,1800);
     const r=await sample.json(`Eres el motor de un juego de cartas de coches (tipo Top Trumps) en español.
 Mira la foto adjunta. Responde SOLO con JSON con esta forma:
@@ -2477,8 +2489,13 @@ Reglas:
 - mito: cuánta historia o leyenda tiene ESE modelo y generación, como los iconos del FIFA: 0 coche normal sin historia especial (la mayoría de coches actuales: un Audi Q3, un León normal, un BMW Serie 3 de diario); 1 clásico con algo de culto o versión deportiva recordada; 2 mito reconocido por los aficionados (un Golf GTI I, un Escort RS, un 205 GTI); 3 icono absoluto de la historia del automóvil (2CV, Seat 600, Mini clásico, Audi Quattro, 911, Countach, F40...). Sé exigente: los 2 y 3 son pocos.
 - curiosidades: lista de 2 datos curiosos reales y comprobables de ese modelo, una frase cada uno. Si no estás seguro de un dato, elige otro más conocido; nada inventado.`,{images:[big],modelTier:"default",cache:false});
     if(!r||!r.valida)return {mal:r?.motivo||"No he visto un coche de verdad en la foto."}
+    r.placa=cajaReal(r.placa,big.W,big.H,true);r.coche=cajaReal(r.coche,big.W,big.H,false);
     const plate=normPlate(r.matricula);
     if(plate.length<5)return {mal:"No leo la matrícula. Haz la foto de frente o por detrás, que se vea la placa entera."}
+    /* si la caja de la matrícula no tiene sentido, se le pregunta a Google solo por la matrícula (rápido) */
+    if(!r.placa){try{const r2=await sample.json(`En esta foto hay un coche. Localiza la placa de matrícula del coche principal.
+Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null} en fracciones de la imagen (0 a 1, origen arriba a la izquierda; x,y = esquina superior izquierda; w,h = ancho y alto de la placa). Ajusta la caja al borde de la placa. null si no se ve.`,{images:[big],modelTier:"default",cache:false});
+      r.placa=cajaReal(r2&&r2.placa,big.W,big.H,true)}catch(_){}}
     const h=await plateHash(plate);
     const own=mine.find(c=>c.h===h);
     if(own){
@@ -4747,7 +4764,7 @@ function inpaintPlate(cv,box){const ctx=cv.getContext("2d",{willReadFrequently:t
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let c=0;c<3;c++)od[i+c]=(cp[i+c]*6+cp[i-4+c]+cp[i+4+c]+cp[i-w*4+c]+cp[i+w*4+c])/10}
   ctx.putImageData(o,x0,y0);return true}
 /* Tapa la matrícula: afina la caja que da Claude buscando la placa clara y la borra */
-async function hidePlate(cv,box){if(!box||!(box.w>0&&box.h>0))return false;const W=cv.width,H=cv.height;
+async function hidePlate(cv,box){if(!cajaSensata(box,true))return false;const W=cv.width,H=cv.height;
   let b={x:box.x*W,y:box.y*H,w:box.w*W,h:box.h*H};
   try{const ctx=cv.getContext("2d",{willReadFrequently:true});const p=refinePlate(ctx,W,H,b);if(p&&p.bb){const r={x:p.rx+p.bb.x0,y:p.ry+p.bb.y0,w:p.bb.x1-p.bb.x0+1,h:p.bb.y1-p.bb.y0+1};
     /* usa la caja afinada solo si es razonable y contiene la de Claude en buena parte */
