@@ -56,10 +56,12 @@ Deno.serve(async (req) => {
   const quedan = await cuenta.json();
 
   // 2) Comprobar lo que manda el juego
-  let datos: { prompt?: unknown; imagenes?: unknown };
+  let datos: { prompt?: unknown; imagenes?: unknown; buscar?: unknown };
   try { datos = await req.json(); } catch (_) { return fallo("peticion", 400); }
   const prompt = typeof datos.prompt === "string" ? datos.prompt : "";
   const imagenes = Array.isArray(datos.imagenes) ? datos.imagenes : [];
+  // buscar = que Gemini pueda buscar en Google (para comprobar fichas técnicas). Gratis hasta un límite diario de Google.
+  const buscar = datos.buscar === true;
   if (!prompt || prompt.length > 30000 || imagenes.length > 2) return fallo("peticion", 400);
   const partes: unknown[] = [];
   for (const im of imagenes) {
@@ -73,7 +75,7 @@ Deno.serve(async (req) => {
   //    Supabase corta a los ~150 s, así que cada intento tiene un tope y hay un tope total.
   const inicio = Date.now(), TOTAL = 110_000;
   let ultimo = "";
-  const pedir = async (modelo: string, sinPensar: boolean) => {
+  const pedir = async (modelo: string, sinPensar: boolean, conBusqueda = false) => {
     const queda = TOTAL - (Date.now() - inicio);
     if (queda < 8000) throw new Error("tiempo_total");
     const corta = new AbortController(), t = setTimeout(() => corta.abort(), Math.min(55_000, queda));
@@ -84,8 +86,10 @@ Deno.serve(async (req) => {
         headers: { "x-goog-api-key": clave, "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: partes }],
+          // con la búsqueda de Google no se puede exigir formato JSON: el JSON se saca del texto (leerJSON)
+          ...(conBusqueda ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: {
-            responseMimeType: "application/json", temperature: 0.4,
+            ...(conBusqueda ? {} : { responseMimeType: "application/json" }), temperature: 0.4,
             ...(sinPensar ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
@@ -95,11 +99,17 @@ Deno.serve(async (req) => {
   for (const modelo of MODELOS) {
     let r: Response;
     try {
-      r = await pedir(modelo, /2\.5-flash/.test(modelo));
+      const sinPensar = /2\.5-flash/.test(modelo);
+      r = await pedir(modelo, sinPensar, buscar);
+      // si ese modelo no acepta la búsqueda o la cuota de búsquedas se ha gastado, se repite sin buscar
+      if (buscar && (r.status === 400 || r.status === 429)) {
+        const t = await r.clone().text();
+        if (/search|tool|grounding|quota|RESOURCE_EXHAUSTED/i.test(t)) r = await pedir(modelo, sinPensar, false);
+      }
       // si ese modelo no acepta lo de "no pensar", se repite sin ello
       if (r.status === 400) {
         const t = await r.clone().text();
-        if (/thinking/i.test(t)) r = await pedir(modelo, false);
+        if (/thinking/i.test(t)) r = await pedir(modelo, false, buscar);
       }
     } catch (e) {
       ultimo = `${modelo}: ${String((e as Error)?.name === "AbortError" ? "tardó demasiado" : (e as Error)?.message || e)}`;
