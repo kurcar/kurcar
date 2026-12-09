@@ -1961,7 +1961,14 @@ function backHTML(c){
     <div class="backband"><span>Kurcar</span></div>
   </article>`;
 }
-async function genBack(c){
+/* la historia del reverso de una carta cazada se pide aparte, en segundo plano, para que la carta salga antes */
+const HIST_EN_CURSO={};
+function genBack(c){if(!c||!c.id)return genBack0(c);return HIST_EN_CURSO[c.id]||(HIST_EN_CURSO[c.id]=genBack0(c).finally(()=>delete HIST_EN_CURSO[c.id]))}
+async function historiaDeFondo(c){if(!c||c.reverso||!historiasQuedan())return;
+  try{const r=await genBack(c);const own=mine.find(x=>x.id===c.id)||c;Object.assign(own,r);if(own!==c)Object.assign(c,r);await guardarCarta(own);
+    document.querySelectorAll(".face.reves [data-genback]").forEach(b=>{const f=b.closest(".face.reves");if(f&&!$("#sheet").hidden&&view[cur]&&view[cur].id===c.id)f.innerHTML=backHTML(own)})}
+  catch(err){if(!["historias_hoy","limite_diario","no_sample"].includes(err?.code)){const cz=cazasHoy();if(cz.h>0){cz.h--;saveMeta().catch(()=>{})}}}}
+async function genBack0(c){
   const sample=await obtenerIA();
   if(!sample)throw {code:"no_sample"};
   if(!historiasQuedan())throw {code:"historias_hoy"};
@@ -2099,7 +2106,7 @@ function cajaReal(b,W,H,placa){if(!b||typeof b!=="object")return null;const v=b.
   for(const [sx,sy] of escalas){const X=x/sx,Y=y/sy,A=w/sx,B=h/sy;
     for(const c of [{x:X,y:Y,w:A,h:B},A>X&&B>Y?{x:X,y:Y,w:A-X,h:B-Y}:null])if(c&&cajaSensata(c,placa))return c}
   return null}
-let iaUltimoFallo=""; /* lo último que dijo la IA al fallar, para enseñarlo y poder averiguar qué pasa */
+let iaUltimoFallo="",iaUltimoTiempo=0; /* lo último que dijo la IA al fallar, para enseñarlo y poder averiguar qué pasa */
 const iaGemini={async json(prompt,opts={}){
   const imagenes=[];for(const b of (opts.images||[]).slice(0,2))if(b)imagenes.push({mime:/^image\/(jpeg|png|webp)$/.test(b.type)?b.type:"image/jpeg",datos:await blobB64(b)});
   const t0=Date.now();let data,error;
@@ -2117,6 +2124,7 @@ const iaGemini={async json(prompt,opts={}){
     if(code==="error"&&/FunctionsFetchError|Failed to send|fetch/i.test(detalle))code="sin_respuesta";
     iaUltimoFallo=(code+" "+detalle).replace(/\s+/g," ").slice(0,200);
     throw {code:code==="cuota_google"?"rate_limited":code,message:String(error.message||""),detalle}}
+  iaUltimoTiempo=Math.round((Date.now()-t0)/1000);
   if(!data?.ok)throw {code:data?.code||"error"};
   return cajasIA(data.json)}};
 /* Devuelve la IA disponible: la de Claude (dentro de claude.ai) o Gemini (con cuenta). fondo=true: tareas automáticas,
@@ -2447,7 +2455,7 @@ async function reintentarPendientes(manual){
       cazasHoy().n++;saveMeta().catch(()=>{});try{renderToday()}catch(_){}
       try{
         const res=await cazarImagen(img,p.zona||"",p.t||Date.now());await Pendientes.borrar(p.id);
-        if(res.c){ganarXP(XP.caza);render();avisoFlotante("¡Caza pendiente lista!",`Tu ${res.c.marca} ${res.c.modelo} ya es una carta del garaje.`);try{if($("#rv").hidden&&$("#game").hidden&&!document.hidden)showReveal(res.c,"¡Caza pendiente lista!")}catch(_){}}
+        if(res.c){ganarXP(XP.caza);render();historiaDeFondo(res.c);avisoFlotante("¡Caza pendiente lista!",`Tu ${res.c.marca} ${res.c.modelo} ya es una carta del garaje.`);try{if($("#rv").hidden&&$("#game").hidden&&!document.hidden)showReveal(res.c,"¡Caza pendiente lista!")}catch(_){}}
         else if(res.own){render();avisoFlotante("Caza pendiente",res.msg)}
         else avisoFlotante("Una caza pendiente no ha valido",res.mal);
       }catch(err){const cz=cazasHoy();if(cz.n>0)cz.n--;saveMeta().catch(()=>{});
@@ -2467,7 +2475,7 @@ async function cazarImagen(img,zona,t0){
   const workCv=shrink(img,1800);
     const r=await sample.json(`Eres el motor de un juego de cartas de coches (tipo Top Trumps) en español.
 Mira la foto adjunta. Responde SOLO con JSON con esta forma:
-{"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"reverso":string,"curiosidades":[string,string],"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
+{"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
 Reglas:
 - "valida" es false si no hay un coche real fotografiado en la calle o en un lugar físico: rechaza fotos de pantallas, monitores, revistas, pósters, juguetes, maquetas o capturas. En ese caso explica el motivo en "motivo" (una frase corta en español) y rellena lo demás con valores vacíos o 0.
 - matricula: el texto de la matrícula del coche principal de la foto, solo letras y números (ej. "2447NCM", "M1234AB"). Si no se ve o no se puede leer entera con seguridad, pon "" (cadena vacía); no te la inventes.
@@ -2485,9 +2493,7 @@ Reglas:
 - precio: lo que vale HOY ese vehículo concreto en España en euros, tal como se ve en la foto (mercado de segunda mano real para esa versión y año; si es una ambulancia, taxi, policía, camper, grúa o lleva otra transformación o equipamiento especial, inclúyelo; para clásicos y mitos, su valor de colección en buen estado). Referencias de mercado para calibrar: VW Crafter 2.0 TDI furgón de 2019 ≈ 24.000 €; ambulancia sobre Crafter o Sprinter de 2019 ≈ 45.000 €; Ford Transit de 2020 ≈ 20.000 €; Seat León 1.5 TSI de 2021 ≈ 18.000 €; Toyota Corolla Hybrid de 2020 ≈ 18.000 €; BMW 320d de 2019 ≈ 24.000 €; Dacia Sandero de 2021 ≈ 10.000 €. Las furgonetas y comerciales grandes, los 4x4 y los vehículos transformados pierden poco valor. Un solo número redondo, nunca una horquilla: de 500 en 500 por debajo de 20.000 €, de 1.000 en 1.000 hasta 100.000 €, y más redondo por encima.
 - rareza según lo raro que es verlo por Madrid: comun (utilitarios y berlinas normales), rara (deportivos asequibles, premium poco vistos), epica (superdeportivos, clásicos bien conservados), legendaria (hiperdeportivos, piezas de museo).
 - frase: una línea con gracia sobre el coche, en español de España, máximo 90 caracteres.
-- reverso: el texto del reverso de la carta. 3-4 frases en español de España, entre 280 y 380 caracteres, con el tono de un programa de coches británico irreverente: si es un coche corriente o aburrido, irónico y gracioso; si es deportivo, especial o un clásico, pura poesía épica. Sin nombrar a presentadores ni programas. Solo si encaja con el carácter del coche (un deportivo bruto, un clásico con mala fama, una anécdota de carretera), y no en la mayoría de cartas, puedes soltar como mucho una expresión malsonante o de bar muy española, bien integrada en la frase, como haría un buen narrador: "ponía los huevos de corbata", "el padre cagándose en todo", "tener un par", "con cara de gilipollas". Nunca metida a la fuerza ni al final para rematar; nada sexual ni insultos a personas o colectivos.
-- mito: cuánta historia o leyenda tiene ESE modelo y generación, como los iconos del FIFA: 0 coche normal sin historia especial (la mayoría de coches actuales: un Audi Q3, un León normal, un BMW Serie 3 de diario); 1 clásico con algo de culto o versión deportiva recordada; 2 mito reconocido por los aficionados (un Golf GTI I, un Escort RS, un 205 GTI); 3 icono absoluto de la historia del automóvil (2CV, Seat 600, Mini clásico, Audi Quattro, 911, Countach, F40...). Sé exigente: los 2 y 3 son pocos.
-- curiosidades: lista de 2 datos curiosos reales y comprobables de ese modelo, una frase cada uno. Si no estás seguro de un dato, elige otro más conocido; nada inventado.`,{images:[big],modelTier:"default",cache:false});
+- mito: cuánta historia o leyenda tiene ESE modelo y generación, como los iconos del FIFA: 0 coche normal sin historia especial (la mayoría de coches actuales: un Audi Q3, un León normal, un BMW Serie 3 de diario); 1 clásico con algo de culto o versión deportiva recordada; 2 mito reconocido por los aficionados (un Golf GTI I, un Escort RS, un 205 GTI); 3 icono absoluto de la historia del automóvil (2CV, Seat 600, Mini clásico, Audi Quattro, 911, Countach, F40...). Sé exigente: los 2 y 3 son pocos.`,{images:[big],modelTier:"default",cache:false});
     if(!r||!r.valida)return {mal:r?.motivo||"No he visto un coche de verdad en la foto."}
     r.placa=cajaReal(r.placa,big.W,big.H,true);r.coche=cajaReal(r.coche,big.W,big.H,false);
     const plate=normPlate(r.matricula);
@@ -2516,7 +2522,7 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
     const c={id:"c"+Date.now().toString(36),t:t0,h,code:nextCode(),foto:thumb,zona,
       marca:String(r.marca||"").slice(0,40),modelo:String(r.modelo||"").slice(0,40),anio:+r.anio||null,pais:String(r.pais||"?").slice(0,3),
       cv:+r.cv||0,cc:+r.cc||0,cilindros:+r.cilindros||0,velocidad:+r.velocidad||0,aceleracion:+r.aceleracion||0,peso:+r.peso||0,consumo:+r.consumo||0,
-      rareza:RAR[r.rareza]?r.rareza:"comun",frase:String(r.frase||"").slice(0,120),reverso:String(r.reverso||"").slice(0,600),mito:Math.max(0,Math.min(3,(+r.mito)|0)),curiosidades:(Array.isArray(r.curiosidades)?r.curiosidades:[]).slice(0,3).map(x=>String(x).slice(0,220)),precio:+r.precio>0?roundPrice(r.precio):0,pv:+r.precio>0?2:0,pf:2,
+      rareza:RAR[r.rareza]?r.rareza:"comun",frase:String(r.frase||"").slice(0,120),reverso:"",mito:Math.max(0,Math.min(3,(+r.mito)|0)),curiosidades:[],precio:+r.precio>0?roundPrice(r.precio):0,pv:+r.precio>0?2:0,pf:2,
       conf:["alta","media","baja"].includes(r.confianza)?r.confianza:"media",pistas:String(r.pistas||"").slice(0,160),alt:cleanAlt(r.alternativas)};
     if(regDoc){try{const por=Array.isArray(regData?.por)?regData.por:[];await regDoc.set({por:[...por,uid],n:por.length+1})}catch(_){}}
     await saveCard(c);
@@ -2525,9 +2531,9 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
 function terminarCaza(res){
   if(res.mal){setStatus(res.mal,"bad");return}
   if(res.own){setStatus(res.msg,"ok");$("#fresh").innerHTML=cardHTML(res.own,{deal:true});return}
-  const c=res.c,same=res.same;
+  const c=res.c,same=res.same;historiaDeFondo(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
-    ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:""),"ok");
+    ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
   $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
 }
 $("#photo").onchange=async e=>{
@@ -2556,7 +2562,7 @@ $("#photo").onchange=async e=>{
   }finally{stopBusy();renderToday()}
 };
 let busyT=null;
-function startBusy(){const msgs=["Mirando el coche…","Identificando marca y modelo…","Leyendo la matrícula…","Buscando su ficha técnica…","Escribiendo el reverso…"];let i=0;
+function startBusy(){const msgs=["Mirando el coche…","Identificando marca y modelo…","Leyendo la matrícula…","Buscando su ficha técnica…","Calculando lo que vale…"];let i=0;
   $("#shoot").classList.add("busy");setStatus(msgs[0]);clearInterval(busyT);busyT=setInterval(()=>{i=Math.min(i+1,msgs.length-1);if($("#shoot").classList.contains("busy"))setStatus(msgs[i])},2200)}
 function stopBusy(){clearInterval(busyT);busyT=null;$("#shoot").classList.remove("busy")}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(_){}};
