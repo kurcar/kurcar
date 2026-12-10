@@ -2261,6 +2261,8 @@ async function initStore(){
     try{r=await borrarTemporadaVieja(AlmacenNavegador,await cargarDelNavegador())}catch(e){console.error("Kurcar: no se pudo cargar la colección",e);r={cartas:[],meta:null}}
     Almacen=AlmacenNavegador}
   mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));meta=metaCompleta(r.meta);
+  /* cartas cazadas con la marca repetida en el modelo ("Peugeot Peugeot 407"): se arreglan y se guardan */
+  mine.forEach(c=>{if(!c.h)return;const m=sinMarca(c.marca,c.modelo);if(m!==c.modelo){c.modelo=m;guardarCarta(c).catch(()=>{})}});
   pintarCuenta();render();
   cargaTerminada=true;
   if(cuenta)Portada.ocultar();
@@ -2456,6 +2458,9 @@ const Pendientes={db:null,LS:"kurcar-pendientes",
 function recorteDetalle(img,max){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,w=W*.7,h=H*.7,x=(W-w)/2,y=(H-h)/2;
   const r=Math.min(1,max/Math.max(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*r);cv.height=Math.round(h*r);
   const o=cv.getContext("2d");o.imageSmoothingQuality="high";o.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);return cv}
+/* la IA a veces repite la marca dentro del modelo: "Peugeot" + "Peugeot 407 1.8" → "407 1.8" */
+function sinMarca(marca,modelo){const ma=String(marca||"").trim(),mo=String(modelo||"").trim();
+  if(ma&&mo.toLowerCase().startsWith(ma.toLowerCase()+" "))return mo.slice(ma.length).trim();return mo}
 function fotoPendiente(img){const cv=shrink(img,1800);let q=.86,u;do{u=cv.toDataURL("image/jpeg",q);q-=.08}while(u.length>900000&&q>.4);return u}
 function blobDeDataURL(u){const [cab,b64]=u.split(",");const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(cab.match(/:(.*?);/)||[])[1]||"image/jpeg"})}
 let pendBusy=false,pendMsg="";
@@ -2543,7 +2548,7 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
     const thumb=toJpeg(cropCar(workCv,r.coche));
     const same=mine.filter(c=>(c.marca+c.modelo).toLowerCase()===(r.marca+r.modelo).toLowerCase()).length;
     const c={id:"c"+Date.now().toString(36),t:t0,h,code:nextCode(),foto:thumb,zona,
-      marca:String(r.marca||"").slice(0,40),modelo:String(r.modelo||"").slice(0,40),anio:+r.anio||null,pais:String(r.pais||"?").slice(0,3),
+      marca:String(r.marca||"").slice(0,40),modelo:sinMarca(r.marca,r.modelo).slice(0,40),anio:+r.anio||null,pais:String(r.pais||"?").slice(0,3),
       cv:+r.cv||0,cc:+r.cc||0,cilindros:+r.cilindros||0,velocidad:+r.velocidad||0,aceleracion:+r.aceleracion||0,peso:+r.peso||0,consumo:+r.consumo||0,
       rareza:RAR[r.rareza]?r.rareza:"comun",frase:String(r.frase||"").slice(0,120),reverso:"",mito:Math.max(0,Math.min(3,(+r.mito)|0)),curiosidades:[],precio:+r.precio>0?roundPrice(r.precio):0,pv:+r.precio>0?2:0,pf:2,
       conf:["alta","media","baja"].includes(r.confianza)?r.confianza:"media",pistas:String(r.pistas||"").slice(0,160),alt:cleanAlt(r.alternativas)};
