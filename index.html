@@ -19,6 +19,39 @@
 .instalar{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border-radius:10px;background:var(--tape-k,#111);color:#f2f2f2;border:1px solid var(--hz,#ffc21a)}
 .instalar[hidden]{display:none}.instalar p{margin:0;flex:1;font-size:.82rem;line-height:1.35}.instalar .in-ico img{width:34px;height:34px;border-radius:8px;display:block}
 .instalar .in-x{background:none;border:0;color:inherit;font-size:1.4rem;line-height:1;padding:2px 6px;cursor:pointer;opacity:.75}
+
+/* ===== ÁLBUM ===== */
+.tabbar{grid-template-columns:repeat(5,1fr)}
+.alb-b{position:absolute;top:0;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:.62rem;line-height:16px;letter-spacing:0;font-family:var(--f-num)}
+.alb-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:16px}
+.alb-tot{margin:2px 0 0;font-family:var(--f-num);font-size:1.1rem;color:var(--muted)}.alb-tot b{font-size:2rem;color:var(--fg)}
+.alb-barra{height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 14%,transparent);overflow:hidden;margin:8px 0}.alb-barra i{display:block;height:100%;background:#ffc21a}
+.alb-nota{font-size:.78rem;color:var(--muted);margin:6px 0 12px;line-height:1.4}
+.alb-secc{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.alb-secc::-webkit-scrollbar{display:none}
+.alb-secc button{flex:none;position:relative;border:2px solid var(--fg);border-radius:3px;background:var(--table-2);color:var(--fg);font:600 .8rem var(--f-ui);padding:7px 10px;cursor:pointer}
+.alb-secc button small{opacity:.65;margin-left:4px}.alb-secc button[aria-selected="true"]{background:#ffc21a;color:#111;border-color:#ffc21a}
+.alb-dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#e5484d;border:2px solid var(--table-2)}
+.alb-pag{margin-top:10px;padding:14px 12px 16px;border-radius:4px;background:#f1e8d4;color:#2a2418;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 0 40px rgba(120,90,40,.15),0 6px 18px rgba(0,0,0,.25);
+  background-image:radial-gradient(rgba(120,90,40,.07) 1px,transparent 1px);background-size:6px 6px}
+.alb-pag h3{margin:0 0 12px;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:1.05rem;color:#2a2418}
+.alb-pag h3 small{display:block;font:600 .72rem var(--f-ui);font-style:normal;text-transform:none;color:#7a6a4a;margin-top:2px}
+.alb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.alb-slot{position:relative;min-height:128px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:16px 4px 6px;font:inherit;color:inherit}
+.alb-slot.vacio,.alb-slot.libre{border:2px dashed rgba(60,45,20,.35);background:rgba(255,255,255,.35)}
+.alb-slot.r-legendaria.vacio,.alb-slot.r-legendaria.libre{border-color:#c99a1e;background:linear-gradient(160deg,rgba(255,215,90,.35),rgba(255,255,255,.3))}
+.alb-num{position:absolute;top:3px;left:6px;font-family:var(--f-num);font-weight:700;font-size:.95rem;color:#7a6a4a}
+.alb-slot.pegado .alb-num{z-index:2;background:#f1e8d4;border-radius:0 0 4px 0;padding:0 4px;top:0;left:0}
+.alb-sil{width:70%;opacity:.25;filter:grayscale(1)}.alb-sil svg{width:100%;height:auto;display:block}
+.alb-nom{font-size:.66rem;line-height:1.2;color:#5c5038;font-weight:600}
+.alb-slot.libre{cursor:pointer;animation:alb-late 1.6s ease-in-out infinite}
+.alb-go{font:800 .7rem var(--f-ui);text-transform:uppercase;letter-spacing:.06em;background:#ffc21a;color:#111;border-radius:3px;padding:3px 7px}
+@keyframes alb-late{50%{box-shadow:0 0 0 3px rgba(255,194,26,.7)}}
+.alb-slot.pegado{padding:0;min-height:0;transform:rotate(-.6deg);box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.alb-slot.pegado:nth-child(2n){transform:rotate(.7deg)}
+.alb-slot.pegado .mini{width:100%;margin:0}
+.alb-slot.cae{animation:alb-cae .55s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes alb-cae{0%{transform:translateY(-40px) scale(1.25) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.alb-slot.libre,.alb-slot.cae{animation:none}}
 </style></head><body>
 <style>
 /* Layout: una mesa de juego. Cabecera fija con pestañas, debajo una sola columna de cartas tipo cromo de los 90 (código azul gigante, filas con bandas). */
@@ -1529,6 +1562,7 @@ body.mom-open{overflow:hidden}
   <button role="tab" id="t-cazar" aria-selected="false" data-tab="cazar" class="hot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Cazar</span></button>
   <button role="tab" id="t-carreras" aria-selected="false" data-tab="carreras" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2 4 2 4H5"/><path d="M9 4v8M13 4v8M5 8h13"/></svg><span>Carreras</span></button>
   <button role="tab" id="t-batalla" aria-selected="false" data-tab="batalla"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="9" height="13" rx="1.5" transform="rotate(-8 7.5 11.5)"/><rect x="12" y="5" width="9" height="13" rx="1.5" transform="rotate(8 16.5 11.5)"/></svg><span>Batalla</span></button>
+  <button role="tab" id="t-album" aria-selected="false" data-tab="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4.8 6.4 4.5 3 5.2v13.3c3.4-.7 6.5-.4 9 1.3 2.5-1.7 5.6-2 9-1.3V5.2c-3.4-.7-6.5-.4-9 1.3z"/><path d="M12 6.5v13.3"/></svg>Álbum<span class="alb-b" id="alb-b" hidden></span></button>
 </nav>
 
 <main class="wrap">
@@ -1603,6 +1637,7 @@ body.mom-open{overflow:hidden}
 
   <section id="carreras" hidden></section>
 
+  <section id="album" hidden><div id="alb"></div></section>
   <section id="batalla" hidden>
     <div id="lobby" class="hunt">
       <div class="rulebox">
@@ -2179,7 +2214,7 @@ const MODO_CARRERAS=false;
 /* ---------- estado de la partida en memoria ---------- */
 let mine=[], meta={claimed:{},packs:[]}, db=null, uid=null;const openedPacks=new Set();
 /* uid: id del jugador en Supabase cuando ha entrado (lo usa el mercadillo). db: era la base de datos de claude.ai (matrículas); sigue en null */
-function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0},olp:m.olp||{d:"",n:0},xp:typeof m.xp==="number"?m.xp:undefined,nivelPremio:m.nivelPremio||0}}
+function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0},olp:m.olp||{d:"",n:0},xp:typeof m.xp==="number"?m.xp:undefined,nivelPremio:m.nivelPremio||0,album:m.album||{}}}
 let avisadoFallo=false;
 function falloGuardar(e){console.error("Kurcar: no se pudo guardar",e);if(!avisadoFallo){avisadoFallo=true;try{setStatus(Almacen===AlmacenSupabase?"Ojo: no he podido guardar en la nube. Revisa tu conexión.":"Ojo: no he podido guardar tu colección en este navegador.","bad")}catch(_){}}}
 async function guardarCarta(c){try{await Almacen.guardarCarta(c)}catch(e){falloGuardar(e)}}
@@ -2190,7 +2225,7 @@ function juntarMeta(nube,local){
   const diaDe=p=>p.id.slice(2,p.id.lastIndexOf("-")); /* los sobres diarios se llaman d-AAAA-MM-DD-n */
   const ids=new Set((nube.packs||[]).map(p=>p.id));
   const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(p.kind==="bienvenida"&&(nube.temporada||1)>=TEMPORADA)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
-  return {...nube,claimed:{...(local.claimed||{}),...(nube.claimed||{})},packs:[...(nube.packs||[]),...extra]}}
+  return {...nube,claimed:{...(local.claimed||{}),...(nube.claimed||{})},album:{...(local.album||{}),...(nube.album||{})},packs:[...(nube.packs||[]),...extra]}}
 
 async function cargarDelNavegador(){
   const r=await AlmacenNavegador.cargar();return {cartas:r.cartas||[],meta:r.meta||null}}
@@ -2308,7 +2343,7 @@ async function saveMeta(){
 }
 
 /* ---------- garaje ---------- */
-function render(){
+function render(){try{albAviso()}catch(_){}
   renderMinis();try{pintarNivel()}catch(_){}try{renderCredits()}catch(_){}
   $("#count").innerHTML=`${MODO_CARRERAS?`<button class="hp hh" id="hh" title="Horas de taller" aria-label="${meta.horas||0} horas de taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a4 4 0 0 0-5 5L4 14l2 2 5-5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>${meta.horas||0} h</button>`:""}<span class="hp">${caught().length} ${caught().length===1?"cazada":"cazadas"}</span>`;
   {const hh=$("#hh");if(hh)hh.onclick=()=>{const t=$("#t-carreras");if(t)t.click();setTimeout(()=>{if(typeof RC!=="undefined"&&RC.view!=="race"){RC.view="hub";drawHub();const h=[...document.querySelectorAll("#carreras h2")].find(x=>x.textContent.includes("Tus coches"));if(h)h.scrollIntoView({behavior:"smooth"})}},60)}}
@@ -2319,10 +2354,59 @@ function render(){
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
+/* ===================== ÁLBUM DE CROMOS (10-12-2026, idea de Pedro) =====================
+   Todos los coches que salen en sobres, ordenados en páginas por categorías y épocas. Solo se pegan cromos de sobre
+   (los cazados no). El cromo pegado queda bloqueado: no se cambia en el mercadillo ni se apuesta en batallas a muerte o extremo.
+   Se actualiza solo: cada coche nuevo que entra en los sobres aparece en su página. */
+const ALB_SECC=[["diario","Los de todos los días"],["suv","SUV y todoterrenos"],["verdes","Eléctricos e híbridos"],["deportivos","Deportivos de hoy"],["9000","Años 90 y 2000"],["7080","Años 70 y 80"],["clasicos","Clásicos"],["leyendas","Leyendas"]];
+const ALB_PREMIO={clasicos:"diamante",leyendas:"diamante"},ALB_TODO="campeon";
+function albSeccion(c){const y=+c.anio||2020,t=c.tipo||"",n=(c.modelo||"")+" "+(c.marca||"");
+  if(c.rareza==="legendaria")return "leyendas";if(y<1970)return "clasicos";if(y<1990)return "7080";if(y<2010)return "9000";
+  if(t==="electrico"||/hybrid|h[ií]brido|\bhev\b|phev|\bev\b|electric|e-tron|\d{2,3}h\b/i.test(n))return "verdes";
+  if(t==="deportivo"||t==="roadster"||c.rareza==="epica"||c.rareza==="rara")return "deportivos";if(t==="suv"||t==="4x4"||t==="pickup")return "suv";return "diario"}
+let ALBUM=null;
+function albumLista(){if(ALBUM)return ALBUM;const g={};ALB_SECC.forEach(([id])=>g[id]=[]);const vistos=new Set();
+  PACKPOOL.forEach(c=>{const k=kOf(c);if(vistos.has(k))return;vistos.add(k);g[albSeccion(c)].push({...c,k})});
+  let num=0;const secc=ALB_SECC.map(([id,nom])=>{const cars=g[id].sort((a,b)=>(a.anio||0)-(b.anio||0)||kOf(a).localeCompare(kOf(b),"es")).map(c=>({...c,num:++num}));return {id,nom,cars}}).filter(x=>x.cars.length);
+  return ALBUM={secc,total:num}}
+const AL={sec:null,anim:null};
+const albPegadas=()=>meta?(meta.album||(meta.album={})):{};
+/* cromos de sobre que tienes y aún no están pegados: uno por coche */
+function albPegables(){const pg=albPegadas(),out={};mine.forEach(c=>{const k=kOf(c);if(c.premio&&!c.h&&!c.pegada&&!pg[k]&&!out[k])out[k]=c});return out}
+function albCuenta(){const A=albumLista(),pg=albPegadas();let n=0;A.secc.forEach(s=>s.cars.forEach(c=>{if(pg[c.k])n++}));return n}
+function albAviso(){const b=$("#alb-b");if(!b||!meta)return;const n=Object.keys(albPegables()).filter(k=>albumLista().secc.some(s=>s.cars.some(c=>c.k===k))).length;b.hidden=!n;b.textContent=n>9?"9+":n}
+async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(),dis=albPegables(),hechas=[];
+  for(const k of keys){const c=dis[k];if(!c||pg[k])continue;c.pegada=true;pg[k]=Date.now();hechas.push(k);await guardarCarta(c)}
+  if(!hechas.length)return;
+  /* premios: página completa y álbum entero (una vez cada uno) */
+  const A=albumLista(),premios=[];meta.claimed=meta.claimed||{};
+  A.secc.forEach(s=>{if(!meta.claimed["alb:"+s.id]&&s.cars.every(c=>pg[c.k])){meta.claimed["alb:"+s.id]=Date.now();const kind=ALB_PREMIO[s.id]||"oro";meta.packs=[...(meta.packs||[]),{id:"alb-"+s.id+"-"+Date.now().toString(36),kind}];premios.push(`Página «${s.nom}» completa: ${sobreDe(kind).n.toLowerCase()}`)}});
+  if(!meta.claimed["alb:todo"]&&A.secc.every(s=>s.cars.every(c=>pg[c.k]))){meta.claimed["alb:todo"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"alb-todo-"+Date.now().toString(36),kind:ALB_TODO}];premios.push(`¡ÁLBUM COMPLETO! ${sobreDe(ALB_TODO).n}`)}
+  await saveMeta();AL.anim=new Set(hechas);try{render()}catch(_){}pintarAlbum();
+  if(premios.length)avisoFlotante("¡Premio del álbum!",premios.join(" · ")+". Lo tienes en Retos.");
+  else avisoFlotante(hechas.length>1?`${hechas.length} cromos pegados`:"Cromo pegado",hechas.length>1?"Ya están en su sitio del álbum.":"Ya está en su sitio del álbum.")}
+function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;const A=albumLista(),pg=albPegadas(),dis=albPegables(),hay=A.secc.flatMap(s=>s.cars).filter(c=>dis[c.k]);
+  if(!AL.sec||!A.secc.some(s=>s.id===AL.sec))AL.sec=(A.secc.find(s=>s.cars.some(c=>dis[c.k]))||A.secc[0]).id;
+  const s=A.secc.find(x=>x.id===AL.sec),n=albCuenta(),hechas=s.cars.filter(c=>pg[c.k]).length,cromos=[];
+  const slot=c=>{if(pg[c.k]){const own=mine.find(x=>x.pegada&&kOf(x)===c.k)||c;cromos.push(own);return `<div class="alb-slot pegado r-${esc(c.rareza)}${AL.anim&&AL.anim.has(c.k)?" cae":""}"><span class="alb-num">${c.num}</span>${miniHTML(own)}</div>`}
+    if(dis[c.k])return `<button class="alb-slot libre r-${esc(c.rareza)}" data-pegar="${esc(c.k)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span><b class="alb-go">¡Pégalo!</b></button>`;
+    return `<div class="alb-slot vacio r-${esc(c.rareza)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span></div>`};
+  box.innerHTML=`<div class="alb-cab"><div><p class="label" style="margin:0">Álbum de cromos</p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
+      ${hay.length?`<button class="btn small" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}</div>
+    <div class="alb-barra"><i style="width:${Math.round(n/A.total*100)}%"></i></div>
+    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Un cromo pegado ya no se puede cambiar en el mercadillo ni apostar a muerte o en extremo. Cada página completa da un sobre de oro (Clásicos y Leyendas, de diamante) y el álbum entero, el sobre campeón.</p>
+    <div class="alb-secc" role="tablist">${A.secc.map(x=>{const h=x.cars.filter(c=>pg[c.k]).length,d=x.cars.some(c=>dis[c.k]);return `<button role="tab" aria-selected="${x.id===AL.sec}" data-sec="${x.id}">${esc(x.nom)} <small>${h}/${x.cars.length}</small>${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>
+    <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed["alb:"+s.id]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||"oro").n.toLowerCase()}`}</small></h3>
+      <div class="alb-grid">${s.cars.map(slot).join("")}</div></div>`;
+  AL.anim=null;addLens(box.querySelector(".alb-grid"),cromos);
+  box.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{AL.sec=b.dataset.sec;pintarAlbum();b.scrollIntoView?.({inline:"center",block:"nearest"})});
+  box.querySelectorAll("[data-pegar]").forEach(b=>b.onclick=()=>{b.disabled=true;albPegar([b.dataset.pegar])});
+  const t=$("#alb-todos");if(t)t.onclick=()=>{t.disabled=true;albPegar(hay.map(c=>c.k))};albAviso()}
+
 /* ---------- pestañas ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  ["garaje","cazar","retos","carreras","batalla"].forEach(t=>$("#"+t).hidden=t!==b.dataset.tab);if(b.dataset.tab==="carreras"&&typeof renderCarreras==="function"){ensureKit();if(RC.view!=="race")renderCarreras(true)}
+  ["garaje","cazar","retos","carreras","batalla","album"].forEach(t=>$("#"+t).hidden=t!==b.dataset.tab);if(b.dataset.tab==="album")pintarAlbum();if(b.dataset.tab==="carreras"&&typeof renderCarreras==="function"){ensureKit();if(RC.view!=="race")renderCarreras(true)}
   window.scrollTo(0,0);
 });
 
@@ -3223,6 +3307,7 @@ function analysis(c){
   const facts=[];
   if(c.zona)facts.push(`Cazado en ${esc(c.zona)}`);if(c.t&&!c.premio)facts.push(dayLabel(c.t));if(c.premio)facts.push("Carta de premio");if(c._src==="regalo")facts.push("Baraja de regalo");
   if(c.anio)facts.push(`Año ${c.anio}`);if(c.pais)facts.push(PAISES[c.pais]||c.pais);
+  if(c.pegada)facts.push("Pegado en el álbum");
   if(c.cv&&c.peso)facts.push(`${(c.peso/c.cv).toFixed(1).replace(".",",")} kg por CV`);if(c.fv)facts.push(`Ficha comprobada en internet${c.fuente?` (${esc(c.fuente)})`:""}`);
   if(MODO_CARRERAS&&typeof csOf==="function"&&c.id){const st=csOf(c);facts.push(`Estado ${st.est} %`);facts.push(fiabTxt(fiabOf(c)));if(st.km)facts.push(`${fmtKm(st.km)} de carreras`)}
   return `<div class="anal-head"><div class="ovr-box ${esc(c.rareza)}"><span class="ovr">${m}</span><span>Media</span></div>
@@ -3502,7 +3587,7 @@ function endBattle(){
 /* ===== Apuestas: a muerte y extremo ===== */
 let stakeMode="normal",battleCat="libre";
 try{battleCat=localStorage.getItem("cdc-bcat")||"libre"}catch(_){}
-function battlePoolMine(){return (stakeMode!=="normal"?ownedCards():allCards()).filter(c=>typeof isBlocked!=="function"||!isBlocked(c))}
+function battlePoolMine(ap){const st=ap||stakeMode;return (st!=="normal"?ownedCards().filter(c=>!c.pegada):allCards()).filter(c=>typeof isBlocked!=="function"||!isBlocked(c))}
 function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battlePoolMine();if(catOf(battleCat).id!==battleCat)battleCat="libre";
   el.innerHTML=catChips(battleCat,k=>mineP.filter(k.f).length);const k=catOf(battleCat);
   $("#bcat-txt").textContent=k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${k.d}. Tú y ${"la máquina"} solo podéis usar cromos de esta categoría.`;
@@ -3692,7 +3777,7 @@ function olPintar(){const p=OL.p;if(!p)return;
       try{const {error}=await sb.rpc("kurcar_partida_defender",{partida_id:OL.id,carta_id:c.id});if(error)throw error;await olLeer();olPintar()}
       catch(e){$("#call").textContent=olError(e);setTimeout(()=>{OL.firma="";olLeer().then(olPintar).catch(()=>{})},2500)}finally{OL.busy=false}},null,st)}
 }
-function olElegir(){const p=OL.p,pool=battlePoolMine(),usadas=new Set(OL.sec?.usadas||[]);
+function olElegir(){const p=OL.p,pool=battlePoolMine(p.apuesta||"normal"),usadas=new Set(OL.sec?.usadas||[]);
   const libres=pool.filter(c=>!usadas.has(c.id)),reuse=libres.length<5,sel=new Set();
   $("#duel").hidden=true;$("#pickwrap").hidden=false;
   const prim=(p.bat%2===1)===(olYo()==="j1");
@@ -4655,7 +4740,7 @@ function copiesOf(){const m={};mine.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1}
 const OFICIALES=new Set([...STARTER,...PRIZES,...CATALOG].map(kOf));
 /* cromos que puedes cambiar: copias de sobre de un coche que tienes más de una vez (siempre te queda una) */
 function tradables(){const n=copiesOf(),left={...n};const out=[];
-  mine.filter(c=>c.premio&&!c.h&&OFICIALES.has(kOf(c))).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
+  mine.filter(c=>c.premio&&!c.h&&!c.pegada&&OFICIALES.has(kOf(c))).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
 function snapCard(c){const o={};["marca","modelo","anio","pais","tipo","cv","cc","cilindros","velocidad","aceleracion","peso","consumo","rareza","mito","frase","precio","color"].forEach(k=>{if(c[k]!=null)o[k]=c[k]});return o}
 /* ---- mercadillo con Supabase: las operaciones las hace la base de datos (supabase/intercambios.sql) ---- */
 MK.nombres={};MK.apodo=null;MK.cargado=false;MK.msg=null;

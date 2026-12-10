@@ -120,6 +120,14 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Límite conocido: la XP la cuenta el móvil (se puede trucar hasta 3000/día); los PUNTOS de la clasificación los cuenta Supabase y no se pueden trucar salvo jugando contra una cuenta propia (frenado a 3 partidas/día por rival).
 - OJO carreras: cuando haya km/€ de carreras, decidir si dan XP y repasar los premios por nivel (son sobres gratis).
 
+## Álbum de cromos (10-12-2026, idea de Pedro)
+- Pestaña "Álbum" (`#album`, `pintarAlbum()`), al lado de Batalla. Solo cromos de SOBRE (los cazados no entran).
+- El álbum se monta solo con `PACKPOOL` (`albumLista()`): cada coche nuevo con foto que entre en sobres aparece solo en su página. Numeración seguida por año.
+- Páginas (`ALB_SECC` + `albSeccion()`): Los de todos los días, SUV y todoterrenos, Eléctricos e híbridos, Deportivos, Años 90-2000, Años 70-80, Clásicos (<1970), Leyendas (legendarias).
+- Pegar: botón "¡Pégalo!" o "Pegar los N que tengo" (`albPegar`). La carta pegada lleva `pegada:true` y se apunta en `meta.album`. DECISIÓN de Pedro: los pegados se BLOQUEAN: no salen en el mercadillo (`tradables`) ni se pueden apostar a muerte/extremo (`battlePoolMine(apuesta)`); en amistosas sí se juegan.
+- Premios (`ALB_PREMIO`, marca `meta.claimed["alb:<pagina>"]`): página completa = sobre oro; Clásicos y Leyendas = diamante; álbum entero = campeón (`alb:todo`). OJO economía de carreras: son sobres gratis.
+- Aviso rojo en la pestaña (`#alb-b`) con los que se pueden pegar.
+
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
 - Herramienta: `herramientas/fotos-wikimedia.py` (busca candidatas, se miran a ojo, baja la elegida a 960x640 con autor y licencia). Wikimedia frena si se va rápido: `PAUSA=4`.
