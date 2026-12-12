@@ -125,8 +125,15 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - El álbum se monta solo con `PACKPOOL` (`albumLista()`): cada coche nuevo con foto que entre en sobres aparece solo en su página. Numeración seguida por año.
 - Páginas (`ALB_SECC` + `albSeccion()`): Los de todos los días, SUV y todoterrenos, Eléctricos e híbridos, Deportivos, Años 90-2000, Años 70-80, Clásicos (<1970), Leyendas (legendarias).
 - Pegar: botón "¡Pégalo!" o "Pegar los N que tengo" (`albPegar`). La carta pegada lleva `pegada:true` y se apunta en `meta.album`. DECISIÓN de Pedro: los pegados se BLOQUEAN: no salen en el mercadillo (`tradables`) ni se pueden apostar a muerte/extremo (`battlePoolMine(apuesta)`); en amistosas sí se juegan.
-- Premios (`ALB_PREMIO`, marca `meta.claimed["alb:<pagina>"]`): página completa = sobre oro; Clásicos y Leyendas = diamante; álbum entero = campeón (`alb:todo`). OJO economía de carreras: son sobres gratis.
+- Premios (`ALB_PREMIO`/`ALB_PAGINA`, marca `meta.claimed["alb:<pagina>"]`): página completa = sobre plata; Clásicos = oro; Leyendas = diamante; álbum entero = campeón (`alb:todo`). OJO economía de carreras: son sobres gratis.
 - Aviso rojo en la pestaña (`#alb-b`) con los que se pueden pegar.
+
+## Dificultad de sobres y álbum (12-12-2026, Pedro: "es muy fácil, tiene que costar más")
+- Cromos por sobre (`SOBRES[k].cartas`): básico, bronce y plata 3; oro y leyenda 4; diamante y campeón 5 (antes todos 5). Un sobre puede llevar su propio número (`pack.cartas`, lo usa `rollPack(kind,tier,pack)`).
+- Retos de hoy: los difíciles (`dif:1` en `POOL` y "Caza 3 coches") dan bronce de 3 cromos; los fáciles, de 2 (`cromosReto`). Etiqueta "DIFÍCIL" en Retos.
+- Ganar a la máquina: máx. 2 sobres/día (`SOBRES_BATALLA_DIA`, antes 3).
+- Coches que aún no tienes: `ALB_NUEVO=1` (antes salían 6 veces más que uno sin repetir); los repetidos siguen bajando.
+- Simulación (jugador muy activo, todos los retos): antes ~46 cromos/día, páginas en 4-10 días y álbum en ~35 días; ahora ~24 cromos/día, páginas en 2-3 semanas y álbum (Leyendas) en ~2,5 meses. Para ajustar: `cartas` de `SOBRES`, `ALB_NUEVO`, `SOBRES_BATALLA_DIA`, `ALB_PAGINA`.
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
