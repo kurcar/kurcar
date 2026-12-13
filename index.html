@@ -1672,7 +1672,7 @@ body.mom-open{overflow:hidden}
     <div class="streak"><b id="streak">0</b><p id="streak-txt"></p></div>
     <h2>Retos de hoy <small id="today"></small></h2>
     <div class="tasks" id="tasks"></div>
-    <h2>Retos de la semana <small>se renuevan el lunes · sobre de oro</small></h2>
+    <h2>Retos de la semana <small>se renuevan el lunes · 1 cromo y XP cada uno</small></h2>
     <div class="tasks" id="wtasks"></div>
     <h2>Retos difíciles <small>se renuevan el lunes · sobre diamante</small></h2>
     <div class="tasks" id="dtasks"></div>
@@ -2288,7 +2288,7 @@ function juntarMeta(nube,local){
   if(!nube)return local;if(!local)return nube;
   const diaDe=p=>p.id.slice(2,p.id.lastIndexOf("-")); /* los sobres diarios se llaman d-AAAA-MM-DD-n */
   const ids=new Set((nube.packs||[]).map(p=>p.id));
-  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(p.kind==="bienvenida"&&(nube.temporada||1)>=TEMPORADA)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
+  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(String(p.id||"").startsWith("bienvenida-")&&(nube.temporada||1)>=TEMPORADA)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
   return {...nube,claimed:{...(local.claimed||{}),...(nube.claimed||{})},album:{...(local.album||{}),...(nube.album||{})},packs:[...(nube.packs||[]),...extra]}}
 
 async function cargarDelNavegador(){
@@ -2315,11 +2315,13 @@ async function cargarDeLaNube(){
    y reciben un sobre de bienvenida. Temporada 2: puesta a cero del 05-12-2026 (petición de Pedro). */
 const TEMPORADA=2;
 const SOBRE_BIENVENIDA={id:"bienvenida-t"+TEMPORADA,kind:"bienvenida"};
+/* lote de bienvenida (14-12-2026): el sobre grande + 2 de plata, para poder jugar las primeras categorías desde el primer día */
+const SOBRES_INICIO=[SOBRE_BIENVENIDA,{id:"bienvenida-t"+TEMPORADA+"-2",kind:"plata"},{id:"bienvenida-t"+TEMPORADA+"-3",kind:"plata"}];
 async function borrarTemporadaVieja(almacen,r){
   if(r.meta&&(r.meta.temporada||1)>=TEMPORADA)return r;
   const ids=(r.cartas||[]).map(c=>c&&c.id).filter(Boolean);
   if(ids.length)await almacen.vaciar(ids);
-  const m={temporada:TEMPORADA,packs:[SOBRE_BIENVENIDA],claimed:{["bienvenida:"+TEMPORADA]:true}};
+  const m={temporada:TEMPORADA,packs:SOBRES_INICIO.map(p=>({...p})),claimed:{["bienvenida:"+TEMPORADA]:true}};
   await almacen.guardarMeta(metaCompleta(m));
   return {cartas:[],meta:m}}
 
@@ -2389,8 +2391,8 @@ async function saveCard(c){
   mine.push(c); render();
   await guardarCarta(c);
 }
-/* dos sobres de regalo cada día, para ir probando */
-const DAILY_PACKS=2;let dailyBusy=false;
+/* 14-12-2026 (Pedro): ya NO hay sobres gratis cada día; se ganan con retos, batallas y niveles */
+const DAILY_PACKS=0;let dailyBusy=false;
 async function grantDaily(){
   const k="daily:"+todayKey();if(dailyBusy||meta.claimed[k])return;dailyBusy=true;
   meta.claimed[k]=true;if(typeof HORAS_DIA!=="undefined")meta.horas=(meta.horas||0)+HORAS_DIA;const have=new Set((meta.packs||[]).map(p=>p.id));
@@ -3073,10 +3075,10 @@ function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])r
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
 /* ===== NIVELES: experiencia (XP) por jugar =====
    Del nivel n al n+1 hacen falta 100 + 50·(n-1) XP (la misma cuenta que kurcar_nivel_de en supabase/clasificacion.sql).
-   Premio al subir (14-12-2026): sobre básico; cada 5 niveles plata; cada 10 oro; cada 25 sobre legendario. */
-const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150},retoFacil:20,retoDificil:40,retoSemana:80};
+   Premio al subir (14-12-2026, 2.ª versión): bronce; cada 5 niveles oro; cada 10 diamante; cada 25 sobre legendario. */
+const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150},retoFacil:20,retoDificil:40,retoSemana:80,retoTodos:30};
 function nivelDe(xp){let n=1,falta=100,r=Math.max(0,Math.floor(+xp||0));while(r>=falta&&n<999){r-=falta;n++;falta+=50}return {n,dentro:r,falta}}
-const premioNivel=n=>n%25===0?"legendario":n%10===0?"oro":n%5===0?"plata":"normal";
+const premioNivel=n=>n%25===0?"legendario":n%10===0?"diamante":n%5===0?"oro":"bronce";
 /* la primera vez se calcula con lo ya hecho (cazas y retos), sin premios atrasados */
 function iniXP(){if(!meta||typeof meta.xp==="number")return;const retos=Object.keys(meta.claimed||{}).filter(k=>/^(\d{4}-\d\d-\d\d:|[wmdh]:)/.test(k)).length;
   meta.xp=caught().length*XP.caza+retos*15;meta.nivelPremio=nivelDe(meta.xp).n}
@@ -3103,7 +3105,9 @@ function weeklyTasks(){const s=semana(),k=s.k,cz=caught().filter(c=>c.t&&weekKey
   return [{id:"w1",txt:"Caza 10 coches esta semana",goal:10,v:cz},{id:"w2",txt:"Gana 5 batallas a la máquina",goal:5,v:s.gan},{id:"w3",txt:"Abre 8 sobres",goal:8,v:s.sob}]
     .map(r=>({...r,v:Math.min(r.v,r.goal),done:r.v>=r.goal,key:"w:"+k+":"+r.id,claimed:!!meta.claimed["w:"+k+":"+r.id]}))}
 function dailyTasks(){
-  const k=todayKey(),rnd=seeded(k),pool=POOL.slice(),pick=[{id:"r1",dif:1,txt:"Caza 3 coches",goal:3,n:a=>a.length}];
+  /* 14-12-2026: cada día un reto de cazar, uno de batalla (fácil o difícil) y otro al azar */
+  const k=todayKey(),rnd=seeded(k),bat=POOL.filter(r=>r.id==="r15"||r.id==="r16"),pool=POOL.filter(r=>!bat.includes(r));
+  const pick=[{id:"r1",txt:"Caza 2 coches",goal:2,n:a=>a.length},bat[Math.floor(rnd()*bat.length)]];
   while(pick.length<3)pick.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
   const today=caught().filter(c=>dayKey(c.t)===k);
   return pick.map(r=>{const v=Math.min(r.goal,r.n(today));return{...r,v,done:v>=r.goal,key:k+":"+r.id,claimed:!!meta.claimed[k+":"+r.id]}});
@@ -3145,15 +3149,16 @@ const MEDALLAS_LEYENDA=new Set(["m:m3","m:m9","m:m12"]);
    reto fácil de hoy → 1 cromo con suerte de sobre básico; difícil → con suerte de bronce; de la semana → con suerte de plata */
 const esRetoHoy=key=>/^\d{4}-\d\d-\d\d:/.test(key);
 function retoDif(key){const r=esRetoHoy(key)&&dailyTasks().find(t=>t.key===key);return !!(r&&r.dif)}
-function sobrePorReto(key){return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")?"oro":key.startsWith("w:")?"plata":retoDif(key)?"bronce":"normal"}
-function cromosReto(key){return esRetoHoy(key)||key.startsWith("w:")?1:0}
-function xpReto(key){return esRetoHoy(key)?(retoDif(key)?XP.retoDificil:XP.retoFacil):key.startsWith("w:")?XP.retoSemana:(XP.reto[sobrePorReto(key)]||15)}
+function sobrePorReto(key){if(key.startsWith("t:"))return "plata";return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")?"oro":key.startsWith("w:")?"plata":retoDif(key)?"bronce":"normal"}
+function cromosReto(key){return esRetoHoy(key)?2:key.startsWith("w:")?1:0}
+function xpReto(key){if(key.startsWith("t:"))return XP.retoTodos;return esRetoHoy(key)?(retoDif(key)?XP.retoDificil:XP.retoFacil):key.startsWith("w:")?XP.retoSemana:(XP.reto[sobrePorReto(key)]||15)}
 /* texto del botón: "1 cromo" o "sobre de oro" */
 function premioTxt(kind,cartas){return cartas===1?"1 cromo":sobreDe(kind).n.toLowerCase()}
 const cromosDe=p=>p.kind==="eleccion"?5:(p.cartas||(sobreDe(p.kind).coches||[]).length||(sobreDe(p.kind).fijo||[]).length||sobreDe(p.kind).cartas);
 let claiming=false;
 async function claim(key){
   if(meta.claimed[key]||claiming)return;
+  if(key.startsWith("t:")&&(key!=="t:"+todayKey()||!dailyTasks().every(x=>x.done)))return;
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)},cr=cromosReto(key);if(cr)pack.cartas=cr;
@@ -3172,17 +3177,17 @@ const ALB_NUEVO=1;
    "min": al menos una carta será de esa rareza o mejor. "fijo": rarezas exactas (sobre de bienvenida).
    Cuanto mejor la recompensa, mejor el sobre. Lo gordo (épicas y legendarias) es difícil en los sobres corrientes. */
 const SOBRES={
-  normal:   {n:"Sobre básico",       c:"#9aa3ad",cartas:3,odds:{comun:92,rara:7.5,epica:.5,legendaria:0},de:"2 gratis cada día · subir de nivel"},
-  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:3,odds:{comun:88,rara:11,epica:1,legendaria:0},de:"Ganar a la máquina en categoría ★★ (amistoso) o libre a muerte"},
-  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:3,odds:{comun:78,rara:19,epica:2.8,legendaria:.2},min:"rara",de:"Cada 5 niveles · ganar a la máquina a muerte (★) o extremo libre · ganar en línea amistoso"},
-  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:4,odds:{comun:65,rara:28,epica:6.5,legendaria:.5},min:"rara",de:"Cada 10 niveles · medallas · ganar a la máquina a muerte (★★) o extremo (★) · ganar en línea a muerte"},
+  normal:   {n:"Sobre básico",       c:"#9aa3ad",cartas:3,odds:{comun:92,rara:7.5,epica:.5,legendaria:0},de:"Ganar a la máquina en categoría ★ (amistoso)"},
+  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:3,odds:{comun:88,rara:11,epica:1,legendaria:0},de:"Subir de nivel · ganar a la máquina en categoría ★★ (amistoso) o libre a muerte"},
+  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:3,odds:{comun:72,rara:22,epica:5.8,legendaria:.2},min:"rara",de:"Completar los 3 retos de hoy · ganar a la máquina a muerte (★) o extremo libre · ganar en línea amistoso"},
+  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:4,odds:{comun:55,rara:32,epica:12.5,legendaria:.5},min:"rara",de:"Cada 5 niveles · medallas · ganar a la máquina a muerte (★★) o extremo (★) · ganar en línea a muerte"},
   leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:4,odds:{comun:50,rara:35,epica:14,legendaria:1},min:"rara",de:"Las medallas más difíciles"},
-  diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:35,rara:40,epica:23,legendaria:2},min:"epica",de:"Retos difíciles de la semana · ganar a la máquina en extremo (★★) · ganar en línea en extremo"},
+  diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:35,rara:40,epica:23,legendaria:2},min:"epica",de:"Cada 10 niveles · retos difíciles de la semana · ganar a la máquina en extremo (★★) · ganar en línea en extremo"},
   campeon:  {n:"Sobre campeón",      c:"#e0245e",cartas:5,odds:{comun:15,rara:40,epica:40,legendaria:5},min:"epica",de:"La hazaña: cumplir todos los retos de una semana"},
   legendario:{n:"Sobre legendario",  c:"#ffd23f",cartas:1,fijo:["legendaria"],de:"Un legendario seguro: completar el álbum (sin la página de Leyendas) y los niveles 25, 50, 75…"},
   promo:    {n:"Sobre de promoción", c:"#e8402e",cartas:2,coches:["Peugeot 405 GL","Seat Ronda 1.6"],de:"Regalo para los jugadores con cuenta"},
   categorias:{n:"Sobre de categorías",c:"#22a06b",cartas:4,fijo:["legendaria","epica","rara","comun"],de:"Regalo para todos: una legendaria, una épica, una rara y una común"},
-  bienvenida:{n:"Sobre de bienvenida",c:"#ffc21a",cartas:10,fijo:["legendaria","epica","rara","comun","comun","comun","comun","comun","comun","comun"],de:"Al empezar: uno de cada categoría y el resto comunes"}
+  bienvenida:{n:"Sobre de bienvenida",c:"#ffc21a",cartas:12,fijo:["epica","rara","rara","comun","comun","comun","comun","comun","comun","comun","comun","comun"],de:"Al abrir tu cuenta (con 2 sobres de plata): una épica, dos raras y nueve comunes"}
 };
 SOBRES.mejorado=SOBRES.oro; /* nombre antiguo */
 const sobreDe=kind=>SOBRES[kind]||SOBRES.normal;
@@ -3295,17 +3300,19 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Los sobres se ganan con los retos, las batallas, las medallas y al subir de nivel.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   const s=streak();$("#streak").textContent=s;
   $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
   $("#today").textContent="se renuevan a medianoche";
-  $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("");
+  $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 2 cromos · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")
+    +(()=>{const t=dailyTasks(),n=t.filter(x=>x.done).length,k="t:"+todayKey(),hecho=!!meta.claimed[k];
+      return `<div class="task bonus${n===t.length?" done":""}"><span class="t">Completa los ${t.length} retos de hoy <small class="dif">extra</small></span>${hecho?`<span class="n">Sobre abierto</span>`:n===t.length?`<button class="btn" data-claim="${k}">Abrir sobre de plata · +${XP.retoTodos} XP</button>`:`<span class="n">${n}/${t.length}</span>`}<div class="p"><i style="width:${n/t.length*100}%"></i></div></div>`})();
   {const w=weeklyTasks();$("#wtasks").innerHTML=w.map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${XP.retoSemana} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")}
   {const t=r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir ${esc(sobreDe(sobrePorReto(r.key)).n.toLowerCase())}</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`;
    $("#dtasks").innerHTML=hardTasks().map(t).join("")+t(hazana()).replace('class="task','class="task hz')}
   {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda","diamante","campeon","legendario"];
-   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))} <b class="ncr">${S.cartas} cromo${S.cartas>1?"s":""}</b><small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${S.odds?pc(S.odds[r]):r==="legendaria"?"100 %":"0 %"}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Los retos de hoy y de la semana dan 1 cromo y XP: los sobres llegan al subir de nivel y al ganar batallas. Plata, oro y leyenda traen al menos una rara; diamante y campeón, al menos una épica. Los legendarios son muy difíciles: solo el sobre legendario trae uno seguro.</p>`}
+   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))} <b class="ncr">${S.cartas} cromo${S.cartas>1?"s":""}</b><small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${S.odds?pc(S.odds[r]):r==="legendaria"?"100 %":"0 %"}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Cada reto de hoy da 2 cromos y XP, y completar los 3 da un sobre de plata. Los de la semana dan 1 cromo y XP. Los sobres llegan al subir de nivel y al ganar batallas. Plata, oro y leyenda traen al menos una rara; diamante y campeón, al menos una épica. Los legendarios son muy difíciles: solo el sobre legendario trae uno seguro.</p>`}
   const ms=medalList();$("#n-medals").textContent=`${ms.filter(m=>m.done).length} de ${ms.length}`;
   $("#medals").innerHTML=ms.map(m=>`<div class="medal${m.done?" got":""}"><span class="ico" style="--p:${Math.round(m.v/m.goal*100)}"><span>${FLAGS[m.ico]?flagSVG(m.ico):m.ico}</span></span><span class="t">${m.t}</span><span class="d">${m.d} · ${m.v}/${m.goal}</span>${m.done&&!m.claimed?`<button class="btn" data-claim="${m.key}">Abrir ${esc(sobreDe(sobrePorReto(m.key)).n.toLowerCase())}</button>`:""}</div>`).join("");
   document.querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{b.disabled=true;claim(b.dataset.claim)});
