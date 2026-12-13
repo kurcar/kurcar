@@ -1761,7 +1761,7 @@ body.mom-open{overflow:hidden}
 </div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carta ampliada">
   <div class="zoom-stage" id="zm-stage"></div>
-  <div class="zoom-bar"><p class="zm-cred" id="zm-cred" hidden></p><button class="btn ghost light" id="zm-flip">Dar la vuelta</button><button class="btn light" id="zm-close">Cerrar</button></div>
+  <div class="zoom-bar"><p class="zm-cred" id="zm-cred" hidden></p><button class="btn ghost light" id="zm-share">Compartir</button><button class="btn ghost light" id="zm-flip">Dar la vuelta</button><button class="btn light" id="zm-close">Cerrar</button></div>
 </div>
 <div class="pass" id="pass" hidden role="dialog" aria-modal="true" aria-labelledby="pass-who">
   <div class="pass-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>
@@ -3430,7 +3430,63 @@ function drawZoom(){const c=zoomCard;$("#zm-stage").innerHTML=`<div class="zoom-
 function openZoom(c){zoomCard=c;zoomBack=false;$("#zoom").hidden=false;document.body.style.overflow="hidden";drawZoom();$("#zm-close").focus()}
 function closeZoom(){if($("#zoom").hidden)return;$("#zoom").hidden=true;if($("#sheet").hidden&&$("#pass").hidden)document.body.style.overflow="";zoomCard=null}
 $("#zm-close").onclick=closeZoom;$("#zm-flip").onclick=()=>{zoomBack=!zoomBack;drawZoom()};
-$("#zoom").onclick=e=>{if(e.target.closest("#zm-flip,a"))return;closeZoom()};
+$("#zoom").onclick=e=>{if(e.target.closest("#zm-flip,#zm-share,a"))return;closeZoom()};
+$("#zm-share").onclick=()=>{if(zoomCard)compartirCarta(zoomCard)};
+/* Compartir un cromo (WhatsApp y demás): se dibuja la carta en una imagen y se abre el menú de compartir del móvil.
+   Si el navegador no deja compartir imágenes, se descarga la imagen y se abre WhatsApp con el texto. */
+const RAR_COLOR={comun:"#9aa3ad",rara:"#2f80ed",epica:"#8b5cf6",legendaria:"#d4a020"};
+const KURCAR_URL="https://kurcar.github.io/kurcar/";
+function cargarImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function imagenCarta(c){
+  try{await Promise.all(['900 60px "Big Shoulders Display"','600 30px "Barlow"','700 40px "Barlow Condensed"','40px "Saira Stencil One"'].map(f=>document.fonts.load(f)))}catch(_){}
+  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  const rc=RAR_COLOR[c.rareza]||RAR_COLOR.comun,FD='"Big Shoulders Display","Arial Narrow",Impact,sans-serif',FN='"Barlow Condensed","Arial Narrow",Arial,sans-serif',FU='"Barlow",Helvetica,Arial,sans-serif';
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1d2228");g.addColorStop(1,"#0d1013");x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle=rc;x.fillRect(0,0,W,14);x.fillRect(0,H-14,W,14);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  /* foto */
+  const ph=PHOTOS[pkey(c)],img=await cargarImg(fotoSegura(c.foto)||(ph?ph.f:""));
+  const PX=40,PY=60,PW=W-80,PH=600;
+  x.save();rr(PX,PY,PW,PH,28);x.clip();x.fillStyle="#2a3038";x.fillRect(PX,PY,PW,PH);
+  if(img){const sc=Math.max(PW/img.width,PH/img.height),w=img.width*sc,h=img.height*sc;x.drawImage(img,PX+(PW-w)/2,PY+(PH-h)/2,w,h)}
+  x.restore();x.lineWidth=6;x.strokeStyle=rc;rr(PX,PY,PW,PH,28);x.stroke();
+  /* media */
+  x.fillStyle=rc;rr(PX+24,PY+24,170,170,22);x.fill();
+  x.fillStyle="#fff";x.textAlign="center";x.textBaseline="alphabetic";x.font=`900 112px ${FD}`;x.fillText(String(media(c)),PX+109,PY+150);
+  x.font=`700 30px ${FN}`;x.fillText("MEDIA",PX+109,PY+182);
+  /* nombre */
+  x.textAlign="left";let y=PY+PH+92;x.fillStyle="#fff";
+  const nom=`${c.marca} ${c.modelo}`.toUpperCase();let fs=84;x.font=`900 ${fs}px ${FD}`;while(x.measureText(nom).width>W-80&&fs>44){fs-=4;x.font=`900 ${fs}px ${FD}`}
+  x.fillText(nom,40,y);
+  y+=56;x.font=`600 36px ${FU}`;x.fillStyle=rc;const m=mitoOf(c);
+  x.fillText([RAR[c.rareza]||"",c.anio||"",m?MITO_TXT[m]:"",c.h?"Cazado en la calle":""].filter(Boolean).join("  ·  "),40,y);
+  /* datos */
+  const datos=[["CV",c.cv],["Km/h",c.velocidad],["0-100",c.aceleracion?String(c.aceleracion).replace(".",",")+" s":""],["Peso",c.peso?c.peso.toLocaleString("es-ES")+" kg":""]].filter(d=>d[1]);
+  y+=40;const cw=(W-80-(datos.length-1)*20)/Math.max(1,datos.length);
+  datos.forEach((d,i)=>{const X=40+i*(cw+20);x.fillStyle="rgba(255,255,255,.08)";rr(X,y,cw,130,18);x.fill();
+    x.textAlign="center";x.fillStyle="#fff";x.font=`700 60px ${FN}`;x.fillText(String(d[1]),X+cw/2,y+70);
+    x.fillStyle="#9aa3ad";x.font=`600 28px ${FU}`;x.fillText(d[0],X+cw/2,y+110)});
+  /* frase */
+  y+=190;x.textAlign="left";x.fillStyle="#d8dde2";x.font=`italic 500 34px ${FU}`;
+  const pal=String(c.frase||"").split(/\s+/);let lin="",n=0;
+  for(const w of pal){const t=lin?lin+" "+w:w;if(x.measureText(t).width>W-80&&lin){if(n<1)x.fillText(lin,40,y+n*46);n++;lin=w}else lin=t}
+  if(lin&&n<2)x.fillText(lin,40,y+n*46);
+  /* pie */
+  x.fillStyle="#fff";x.font=`64px "Saira Stencil One",${FD}`;x.fillText("KURCAR",40,H-60);
+  x.textAlign="right";x.fillStyle="#9aa3ad";x.font=`600 30px ${FU}`;x.fillText("kurcar.github.io/kurcar",W-40,H-66);
+  if(ph&&!fotoSegura(c.foto)){x.font=`500 20px ${FU}`;x.fillStyle="#7d858e";x.fillText(`Foto: ${ph.a} · ${ph.l} · Wikimedia Commons`.slice(0,110),W-40,H-30)}
+  return new Promise(r=>cv.toBlob(r,"image/png"))}
+async function compartirCarta(c){const bt=$("#zm-share"),txt0=bt.textContent;bt.disabled=true;bt.textContent="Preparando…";
+  const texto=`¡Mira mi cromo de Kurcar! ${c.marca} ${c.modelo} (media ${media(c)}). Juega tú también: ${KURCAR_URL}`;
+  try{const blob=await imagenCarta(c);if(!blob)throw new Error("sin imagen");
+    const nombre=("kurcar-"+(c.marca+"-"+c.modelo).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")).slice(0,60)+".png";
+    const file=new File([blob],nombre,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto})}catch(e){if(e?.name!=="AbortError")throw e}return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    open("https://wa.me/?text="+encodeURIComponent(texto),"_blank","noopener")
+  }catch(e){console.warn("Kurcar: no pude compartir",e);
+    try{open("https://wa.me/?text="+encodeURIComponent(texto),"_blank","noopener")}catch(_){}}
+  finally{bt.disabled=false;bt.textContent=txt0}}
 /* que el iPhone no amplíe la página entera al pellizcar */
 ["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 addEventListener("resize",()=>{if(!$("#zoom").hidden)fitZoom()});
