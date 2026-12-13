@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Privacidad · Kurcar</title>
+<link rel="icon" href="iconos/icono-192.png">
+<style>
+:root{--bg:#f4f1ea;--ink:#1d1f22;--muted:#5b6066;--acc:#e3a300;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--ink:#eceae4;--muted:#a3a7ad;--card:#1e2125}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:1.7rem;margin:.2em 0 .1em;letter-spacing:.02em}
+h2{font-size:1.15rem;margin:1.8em 0 .4em;padding-top:.6em;border-top:3px solid var(--acc)}
+p,li{color:var(--ink)}
+small,.nota{color:var(--muted)}
+ul{padding-left:1.2em}
+li{margin:.25em 0}
+.caja{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+a{color:inherit}
+.volver{display:inline-block;margin:6px 0 14px;font-weight:700;text-decoration:none;border:2px solid currentColor;border-radius:8px;padding:6px 12px}
+</style>
+</head>
+<body>
+<main>
+<a class="volver" href="./">← Volver a Kurcar</a>
+<h1>Política de privacidad</h1>
+<p class="nota">Última actualización: 13 de diciembre de 2026</p>
+
+<div class="caja"><b>En pocas palabras:</b> Kurcar guarda lo justo para que puedas jugar: tu email, tu apodo y tus cartas. Las fotos que haces para cazar coches se envían a la inteligencia artificial de Google para reconocer el coche, y la matrícula se tapa antes de guardar la carta. No vendemos tus datos, no hay publicidad y puedes borrar tu cuenta cuando quieras.</div>
+
+<h2>1. Quién es el responsable</h2>
+<p>Kurcar es un juego gratuito hecho por un particular, sin empresa detrás. Para cualquier pregunta sobre tus datos, o para ejercer tus derechos, escribe a: <b>[PENDIENTE: email de contacto de Kurcar]</b>.</p>
+
+<h2>2. Qué datos guardamos y para qué</h2>
+<ul>
+<li><b>Email y contraseña:</b> para crear tu cuenta y que entres. La contraseña se guarda cifrada; nadie puede leerla, ni siquiera nosotros.</li>
+<li><b>Apodo:</b> el nombre que ven los demás jugadores en el mercadillo, las partidas en línea y la clasificación. Tu email no se enseña nunca.</li>
+<li><b>Tus cartas y tu progreso:</b> colección, álbum, sobres, retos, nivel, partidas en línea, cambios del mercadillo, amigos y puntos de la clasificación.</li>
+<li><b>Las fotos de tus cazas:</b> ver el apartado 3.</li>
+<li><b>La matrícula:</b> no la guardamos. Solo guardamos una «huella» (un código sacado de la matrícula del que no se puede volver a sacar la matrícula) para saber si ese coche ya se ha cazado y que no se cace dos veces.</li>
+<li><b>El lugar de la caza</b> (solo si das permiso): el pueblo o barrio donde cazaste el coche y una posición aproximada (redondeada a más o menos un kilómetro), para enseñarlo en tu carta. Si no das permiso, no se guarda nada. Ver el apartado 4.</li>
+<li><b>Código de recuperación:</b> si lo creas, guardamos solo su huella cifrada, para que puedas poner una contraseña nueva si olvidas la tuya.</li>
+<li><b>Avisos en el móvil</b> (solo si los activas): una dirección técnica que da tu navegador para poder mandarte avisos («te toca jugar», «han aceptado tu cambio»…). Puedes quitarlos cuando quieras.</li>
+</ul>
+<p>La base legal es el contrato de uso del juego (para que funcione tu cuenta) y tu consentimiento (para la ubicación y los avisos, que son opcionales).</p>
+
+<h2>3. Las fotos de los coches y la inteligencia artificial</h2>
+<ul>
+<li>Cuando cazas un coche, la foto se envía a <b>Google Gemini</b> (la inteligencia artificial de Google) para saber qué coche es, leer la matrícula y escribir la historia de la carta.</li>
+<li>Usamos el plan gratuito de Google. <b>En ese plan, Google puede usar lo que se le envía para mejorar sus productos</b>, y puede que lo revisen personas. Por eso: no hagas fotos en las que salgan personas reconocibles, niños ni otros datos privados; apunta solo al coche.</li>
+<li>Antes de guardar la carta, Kurcar <b>tapa la matrícula</b> con una placa «KURCAR». La foto guardada en tu carta ya no muestra la matrícula.</li>
+<li>Si la inteligencia artificial no contesta, la foto se queda guardada <b>solo en tu móvil</b> para reintentarlo más tarde, y se borra al convertirse en carta.</li>
+</ul>
+
+<h2>4. La ubicación</h2>
+<p>Al cazar, el móvil te puede preguntar si dejas que Kurcar sepa dónde estás. Si aceptas, guardamos el pueblo o barrio y una posición aproximada, redondeada. Para convertir la posición en el nombre del pueblo o barrio se consulta a <b>OpenStreetMap (Nominatim)</b>, que recibe esa posición aproximada. Las cartas cazadas no se cambian en el mercadillo, así que tu ubicación no la ven otros jugadores. Puedes quitar el permiso en los ajustes de tu móvil cuando quieras.</p>
+
+<h2>5. Con quién se comparten</h2>
+<ul>
+<li><b>Supabase</b>: el servicio donde se guardan las cuentas, las cartas y las partidas.</li>
+<li><b>Google</b>: recibe las fotos de caza (apartado 3).</li>
+<li><b>OpenStreetMap</b>: recibe la posición aproximada para saber el pueblo o barrio, solo si das permiso (apartado 4).</li>
+<li><b>Los servicios de avisos de tu navegador</b> (Apple, Google o Mozilla), solo si activas los avisos.</li>
+<li><b>GitHub Pages</b>: donde está alojada la web; como cualquier web, puede registrar tu dirección IP al visitarla.</li>
+<li><b>Google Fonts</b>: las letras de la web se cargan de Google, que puede ver tu dirección IP.</li>
+</ul>
+<p>Algunos de estos servicios pueden guardar datos fuera de la Unión Europea, con las garantías que exige la ley (cláusulas contractuales tipo). <b>No vendemos tus datos a nadie ni los usamos para publicidad.</b></p>
+
+<h2>6. Cuánto tiempo los guardamos</h2>
+<p>Mientras tengas cuenta. Si la borras (botón «Borrar mi cuenta» en el menú de tu cuenta), se borran al momento tu cuenta, tus cartas, tu progreso y todo lo tuyo. Las partidas en línea terminadas se borran solas a los pocos días.</p>
+
+<h2>7. Lo que se guarda en tu móvil</h2>
+<p>Kurcar guarda en tu navegador tus cartas (si juegas sin cuenta), tu sesión, tus preferencias (orden del garaje, avisos cerrados…) y las fotos de los coches para que la app vaya rápido y funcione sin cobertura. No usamos cookies de publicidad ni de seguimiento.</p>
+
+<h2>8. Menores</h2>
+<p>En España, para usar Kurcar sin permiso de tus padres o tutores tienes que tener <b>14 años o más</b>. Si tienes menos, pídeles que lean esta página y que te ayuden a crear la cuenta.</p>
+
+<h2>9. Tus derechos</h2>
+<p>Puedes pedir ver tus datos, corregirlos, borrarlos, llevártelos o que dejemos de usarlos, escribiendo al contacto del apartado 1. Borrar tu cuenta lo puedes hacer tú mismo desde el juego. Si crees que no tratamos bien tus datos, puedes reclamar ante la <b>Agencia Española de Protección de Datos</b> (aepd.es).</p>
+
+<h2>10. Fotos de los cromos</h2>
+<p>Las fotos de los coches de los sobres son de Wikimedia Commons, con licencias libres. El autor y la licencia de cada una salen al ampliar la carta.</p>
+
+<h2>11. Cambios</h2>
+<p>Si cambiamos algo importante de esta política, lo avisaremos dentro del juego.</p>
+
+<p><a class="volver" href="./">← Volver a Kurcar</a></p>
+</main>
+</body>
+</html>

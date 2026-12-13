@@ -99,6 +99,8 @@ h2 small{font-family:var(--f-body);font-weight:400;font-stretch:100%;color:var(-
 /* La carta */
 .card{width:100%;max-width:330px;background:var(--paper);color:var(--ink);border-radius:12px;padding:12px 12px 10px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 6px 18px rgba(10,20,30,.18);position:relative}
 .ctop{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.codew{display:inline-flex;flex-direction:column;align-items:center;line-height:1}
+.code-l{font-family:var(--f-ui);font-size:8px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-top:1px;color:inherit}
 .code{font-family:var(--f-display);font-weight:900;font-stretch:112%;font-size:2.3rem;line-height:1;color:var(--code);letter-spacing:-.02em}
 .flag{width:34px;height:24px;border:2.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.68rem}
 .cname{font-family:var(--f-display);font-weight:800;font-stretch:108%;text-transform:uppercase;color:#1a6fb4;font-size:.92rem;letter-spacing:.02em;margin:6px 0;line-height:1.2}
@@ -1428,6 +1430,9 @@ body.mom-open{overflow:hidden}
 @media (max-width:420px){#cuenta-txt{display:none}.cta-btn{padding:5px 7px}}
 #cuenta-dlg{border:1px solid var(--line);border-radius:12px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--table-2);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #cuenta-dlg::backdrop{background:rgba(10,12,15,.55)}
+#cod-dlg{border:1px solid var(--line);border-radius:12px;padding:18px;width:min(420px,calc(100vw - 32px));background:var(--table-2);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#cod-dlg::backdrop{background:rgba(10,12,15,.65)}
+#cod-dlg>div{display:grid;gap:12px}#cod-dlg>div[hidden]{display:none}#cod-dlg .cd-head{margin-bottom:10px}
 #cuenta-form{padding:18px 18px 16px;display:grid;gap:12px}
 #cuenta-fuera,#cuenta-dentro{display:grid;gap:12px}
 #cuenta-fuera[hidden],#cuenta-dentro[hidden]{display:none}
@@ -1498,9 +1503,11 @@ body.mom-open{overflow:hidden}
 @keyframes po-gira{to{transform:rotate(360deg)}}
 #portada [data-solo]{display:none!important}
 #portada[data-estado="cargando"] [data-solo~="cargando"],#portada[data-estado="inicio"] [data-solo~="inicio"],
-#portada[data-estado="form"] [data-solo~="form"],#portada[data-estado="sinred"] [data-solo~="sinred"]{display:revert!important}
+#portada[data-estado="form"] [data-solo~="form"],#portada[data-estado="sinred"] [data-solo~="sinred"],#portada[data-estado="recuperar"] [data-solo~="recuperar"]{display:revert!important}
 #portada .po-acc[data-solo],#portada .po-form[data-solo]{}
-#portada[data-estado="inicio"] .po-acc[data-solo~="inicio"],#portada[data-estado="sinred"] .po-acc[data-solo~="sinred"],#portada[data-estado="form"] .po-form{display:grid!important}
+#portada[data-estado="inicio"] .po-acc[data-solo~="inicio"],#portada[data-estado="sinred"] .po-acc[data-solo~="sinred"],#portada[data-estado="form"] .po-form[data-solo~="form"],#portada[data-estado="recuperar"] .po-form[data-solo~="recuperar"]{display:grid!important}
+.po-priv{font-size:.78rem;color:#a3a9b1;margin:10px 0 0;text-align:center}.po-priv a{color:inherit}
+.cod-big{font-family:var(--f-num,monospace);font-size:1.5rem;font-weight:800;letter-spacing:.08em;text-align:center;background:#fff7d6;color:#1d1f22;border:2px dashed #e3a300;border-radius:10px;padding:12px 8px;margin:8px 0;user-select:all;-webkit-user-select:all}
 #portada[data-estado="cargando"] .po-carga{display:flex!important}
 #portada[data-estado="form"] .po-fan,#portada[data-estado="form"] .po-tag{display:none}
 @media (max-height:640px){.po-fan{height:150px}.po-fan .po-c{width:100px;margin-left:-50px}.po-fan .po-c:nth-child(1){transform:translateX(-74px) rotate(-14deg)}.po-fan .po-c:nth-child(3){transform:translateX(74px) rotate(14deg)}}
@@ -1516,6 +1523,7 @@ body.mom-open{overflow:hidden}
   <div class="po-acc" data-solo="inicio">
     <button type="button" class="po-btn" id="po-crear">Crear cuenta</button>
     <button type="button" class="po-btn ghost" id="po-entrar">Ya tengo cuenta</button>
+    <p class="po-priv"><a href="privacidad.html">Política de privacidad</a></p>
   </div>
   <form class="po-form" id="po-form" data-solo="form" novalidate>
     <h2 id="po-tit">Crear cuenta</h2>
@@ -1523,8 +1531,21 @@ body.mom-open{overflow:hidden}
     <label>Contraseña<input class="po-in" type="password" id="po-pass" autocomplete="new-password" minlength="6" required></label>
     <p class="po-msg" id="po-msg" role="alert" hidden></p>
     <button type="submit" class="po-btn" id="po-ok">Crear cuenta</button>
-    <p class="po-nota" id="po-nota">Mínimo 8 caracteres, con letras y algún número. Apúntala bien: de momento no se puede recuperar por email.</p>
+    <p class="po-nota" id="po-nota">Mínimo 8 caracteres, con letras y algún número. Al entrar te daremos un código para recuperarla si algún día la olvidas.</p>
+    <button type="button" class="po-link" id="po-olvido" hidden>¿Has olvidado la contraseña?</button>
+    <p class="po-priv">Al crear una cuenta aceptas la <a href="privacidad.html">política de privacidad</a>.</p>
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button type="button" class="po-link" id="po-cambia">Ya tengo cuenta</button><button type="button" class="po-link" id="po-volver">‹ Volver</button></div>
+  </form>
+  <form class="po-form" id="po-rec" data-solo="recuperar" novalidate>
+    <h2>Nueva contraseña</h2>
+    <p class="po-nota" style="margin:0">Necesitas el <b>código de recuperación</b> que te dio Kurcar (XXXX-XXXX-XXXX). Si no lo creaste, no se puede recuperar la cuenta.</p>
+    <label>Email<input class="po-in" type="email" id="rec-email" autocomplete="email" inputmode="email" required></label>
+    <label>Código de recuperación<input class="po-in" type="text" id="rec-cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required></label>
+    <label>Contraseña nueva<input class="po-in" type="password" id="rec-pass" autocomplete="new-password" required></label>
+    <p class="po-msg" id="rec-msg" role="alert" hidden></p>
+    <button type="submit" class="po-btn" id="rec-ok">Cambiar contraseña</button>
+    <p class="po-nota" style="margin:0">Mínimo 8 caracteres, con letras y algún número. El código solo vale una vez: después podrás crear otro.</p>
+    <button type="button" class="po-link" id="rec-volver">‹ Volver</button>
   </form>
   <div class="po-acc" data-solo="sinred">
     <p class="po-msg">Ahora mismo no puedo conectar con las cuentas. Revisa tu internet.</p>
@@ -1535,6 +1556,19 @@ body.mom-open{overflow:hidden}
 <header><div class="wrap" style="padding-bottom:0">
   <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
 </div></header>
+<dialog id="cod-dlg" aria-labelledby="cod-tit">
+  <div class="cd-head"><h2 id="cod-tit">Tu código de recuperación</h2></div>
+  <div id="cod-pide">
+    <p class="cd-txt">Si algún día olvidas la contraseña, con este código podrás poner una nueva. <b>Sin él, la cuenta no se puede recuperar.</b></p>
+    <div class="cd-row"><button type="button" class="btn" id="cod-si">Crear mi código</button><button type="button" class="btn ghost" id="cod-luego">Ahora no</button></div>
+  </div>
+  <div id="cod-muestra" hidden>
+    <p class="cd-txt">Apúntalo o hazle una captura <b>ahora</b>: no se volverá a enseñar.</p>
+    <div class="cod-big" id="cod-txt"></div>
+    <p class="cd-msg" id="cod-msg" role="status" hidden></p>
+    <div class="cd-row"><button type="button" class="btn ghost" id="cod-copiar">Copiar</button><button type="button" class="btn" id="cod-ok">Ya lo he guardado</button></div>
+  </div>
+</dialog>
 <dialog id="cuenta-dlg" aria-labelledby="cuenta-tit">
   <form id="cuenta-form" method="dialog" novalidate>
     <div class="cd-head"><h2 id="cuenta-tit">Tu cuenta</h2><button type="button" class="cd-x" id="cuenta-cerrar" aria-label="Cerrar">×</button></div>
@@ -1551,12 +1585,17 @@ body.mom-open{overflow:hidden}
       <label class="cd-l">Tu apodo en el mercadillo<input type="text" id="cuenta-apodo" maxlength="20" autocomplete="nickname" placeholder="Por ejemplo: ElDelSeat"></label>
       <p class="cd-msg" id="cuenta-msg2" role="alert" hidden></p>
       <div class="cd-row"><button type="button" class="btn" id="cuenta-apodo-ok">Guardar apodo</button><button type="button" class="btn ghost" id="cuenta-salir">Salir</button></div>
+      <details class="cd-borrar" id="cd-codigo"><summary>Código de recuperación</summary>
+        <p class="cd-nota" id="cod-estado">Si olvidas la contraseña, con tu email y este código puedes poner una nueva. Guárdalo en un sitio seguro (una nota, una captura…). No se lo des a nadie.</p>
+        <button type="button" class="btn" id="cod-crear">Crear código</button>
+      </details>
       <details class="cd-borrar"><summary>Borrar mi cuenta</summary>
         <p class="cd-nota">Se borrarán <b>para siempre</b> tu cuenta, tu email, tus cartas, tu progreso, tu apodo y tus ofertas del mercadillo. No se puede deshacer.</p>
         <label class="cd-l">Escribe BORRAR para confirmar<input type="text" id="cuenta-borrar-txt" autocomplete="off" autocapitalize="characters"></label>
         <p class="cd-msg" id="cuenta-msg3" role="alert" hidden></p>
         <button type="button" class="btn peligro" id="cuenta-borrar">Borrar mi cuenta para siempre</button>
       </details>
+      <p class="cd-nota" style="margin-top:12px"><a href="privacidad.html">Política de privacidad</a></p>
     </div>
   </form>
 </dialog>
@@ -1632,7 +1671,7 @@ body.mom-open{overflow:hidden}
     <details class="probs-box"><summary>¿Qué puede salir en cada sobre?</summary><div id="probs"></div></details>
     <h2>Medallas <small id="n-medals"></small></h2>
     <div class="medals" id="medals"></div>
-    <h2>Álbum <small>cartas cazadas por país, época y zona</small></h2>
+    <h2>Tus cazados <small>por país, época, marca y zona</small></h2>
     <p class="label" style="margin:0 0 6px">Países</p><div class="album" id="al-pais"></div>
     <p class="label" style="margin:14px 0 6px">Épocas</p><div class="album" id="al-epoca"></div>
     <p class="label" style="margin:14px 0 6px">Marcas</p><div class="album" id="al-marca"></div>
@@ -1674,12 +1713,6 @@ body.mom-open{overflow:hidden}
       <div class="pvp" id="clasif">
         <p class="label" style="margin:0">Clasificación</p>
         <div id="cl-box"></div>
-      </div>
-      <div class="pvp">
-        <p class="label" style="margin:0">Dos jugadores en este móvil</p>
-        <div class="pvp-names"><label for="p1name">Jugador 1 <small>(sus cartas del garaje)</small><input id="p1name" value="Pedro" maxlength="16" autocomplete="off"></label>
-        <label for="p2name">Jugador 2 <small>(baraja del juego)</small><input id="p2name" value="Ali" maxlength="16" autocomplete="off"></label></div>
-        <button class="btn" id="start2">Jugar 2 jugadores</button>
       </div>
       <p class="tag" id="deckinfo"></p>
     </div>
@@ -2015,7 +2048,7 @@ function backHTML(c){
   const r=revOf(c);
   const rz=RAR[c.rareza]?c.rareza:"comun";
   return `<article class="card cback r-${rz} ek e-${eraOf(c)[0]}">
-    <div class="ctop"><span class="code">${media(c)}</span><span class="era">${eraOf(c)[1]}</span><span class="flag fx" title="${esc(PAISES[c.pais]||c.pais||"")}">${flagSVG(c.pais)}</span></div>
+    <div class="ctop"><span class="codew" title="Media: lo buena que es la carta, de 40 a 99"><span class="code">${media(c)}</span><small class="code-l">media</small></span><span class="era">${eraOf(c)[1]}</span><span class="flag fx" title="${esc(PAISES[c.pais]||c.pais||"")}">${flagSVG(c.pais)}</span></div>
     <div class="cname">${esc(c.marca)} ${esc(c.modelo)}</div>
     ${r?`<p class="rev">${esc(r[0])}</p>${r[1].length?`<p class="curt">Datos curiosos</p><ul class="curi">${r[1].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}`
       :`<p class="rev">${esc(c.frase||"")}</p><div class="row"><button class="btn small" data-genback="1">Escribir su historia</button></div><p class="genst" aria-live="polite"></p>`}
@@ -2064,7 +2097,7 @@ function cardHTML(c,o={}){
   return `<article class="card r-${rz} ek e-${eraOf(c)[0]}${mitoOf(c)===3?" icono":""}${o.deal?" deal":""}">
     <span class="rar ${rz}"><i>${"★".repeat((RANK[rz]||0)+1)}</i>${RAR[rz]}</span>
     ${mitoOf(c)?`<span class="mito m${mitoOf(c)}">${MITO_TXT[mitoOf(c)]}</span>`:""}
-    <div class="ctop"><span class="code">${media(c)}</span><span class="era">${eraOf(c)[1]}</span><span class="flag fx" title="${esc(PAISES[c.pais]||c.pais||"")}">${flagSVG(c.pais)}</span></div>
+    <div class="ctop"><span class="codew" title="Media: lo buena que es la carta, de 40 a 99"><span class="code">${media(c)}</span><small class="code-l">media</small></span><span class="era">${eraOf(c)[1]}</span><span class="flag fx" title="${esc(PAISES[c.pais]||c.pais||"")}">${flagSVG(c.pais)}</span></div>
     <div class="cname">${esc(c.marca)} ${esc(c.modelo)}</div>
     <div class="pic">${picOf(c)?`<img src="${picOf(c)}" alt="${esc(c.marca+" "+c.modelo)}">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}</div>
     <p class="blurb">${esc(c.frase)}</p>
@@ -2286,7 +2319,7 @@ const Portada={
   form(crear){Portada.crear=crear;Portada.estado("form");Portada.aviso("");
     $("#po-tit").textContent=crear?"Crear cuenta":"Entrar";$("#po-ok").textContent=crear?"Crear cuenta":"Entrar";
     $("#po-pass").autocomplete=crear?"new-password":"current-password";$("#po-cambia").textContent=crear?"Ya tengo cuenta":"No tengo cuenta: crear una";
-    $("#po-nota").hidden=!crear;setTimeout(()=>{try{$("#po-email").focus()}catch(_){}},50)},
+    $("#po-nota").hidden=!crear;$("#po-olvido").hidden=crear;setTimeout(()=>{try{$("#po-email").focus()}catch(_){}},50)},
   montar(){const p=$("#portada");if(!p)return;document.body.style.overflow="hidden";
     /* abanico con tres cartas de verdad del juego */
     try{const todas=[...STARTER,...PRIZES,...CATALOG],busca=k=>todas.find(c=>(c.marca+" "+c.modelo).trim()===k);
@@ -2295,7 +2328,10 @@ const Portada={
     $("#po-crear").onclick=()=>Portada.form(true);$("#po-entrar").onclick=()=>Portada.form(false);
     $("#po-cambia").onclick=()=>Portada.form(!Portada.crear);$("#po-volver").onclick=()=>Portada.estado("inicio");
     $("#po-form").onsubmit=e=>{e.preventDefault();hacerCuenta(Portada.crear,$("#po-email").value,$("#po-pass").value,Portada.aviso,[$("#po-ok")])};
-    $("#po-recargar").onclick=()=>location.reload();$("#po-offline").onclick=()=>Portada.ocultar()}
+    $("#po-recargar").onclick=()=>location.reload();$("#po-offline").onclick=()=>Portada.ocultar();
+    $("#po-olvido").onclick=()=>{Portada.estado("recuperar");$("#rec-email").value=$("#po-email").value;recAviso("");setTimeout(()=>{try{$("#rec-cod").focus()}catch(_){}},50)};
+    $("#rec-volver").onclick=()=>Portada.form(false);
+    $("#po-rec").onsubmit=e=>{e.preventDefault();recuperarCuenta()}}
 };
 
 async function initStore(){
@@ -2318,7 +2354,7 @@ async function initStore(){
   mine.forEach(c=>{if(!c.h)return;const m=sinMarca(c.marca,c.modelo);if(m!==c.modelo){c.modelo=m;guardarCarta(c).catch(()=>{})}});
   pintarCuenta();render();
   cargaTerminada=true;
-  if(cuenta)Portada.ocultar();
+  if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500)}
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
   grantDaily();grantPromos();setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
@@ -2374,7 +2410,7 @@ function render(){try{albAviso()}catch(_){}
 
 /* ===================== ÁLBUM DE CROMOS (10-12-2026, idea de Pedro) =====================
    Todos los coches que salen en sobres, ordenados en páginas por categorías y épocas. Solo se pegan cromos de sobre
-   (los cazados no). El cromo pegado queda bloqueado: no se cambia en el mercadillo ni se apuesta en batallas a muerte o extremo.
+   (los cazados no). Desde el 13-12-2026 el cromo NO se bloquea (Pedro): se sigue usando, cambiando y apostando, y el hueco del álbum queda pegado para siempre (meta.album).
    Se actualiza solo: cada coche nuevo que entra en los sobres aparece en su página. */
 const ALB_SECC=[["diario","Los de todos los días"],["suv","SUV y todoterrenos"],["verdes","Eléctricos e híbridos"],["deportivos","Deportivos de hoy"],["9000","Años 90 y 2000"],["7080","Años 70 y 80"],["clasicos","Clásicos"],["leyendas","Leyendas"]];
 /* premio por página completa: plata; Clásicos, oro; Leyendas, diamante; álbum entero, campeón (bajado el 12-12-2026) */
@@ -2391,11 +2427,11 @@ function albumLista(){if(ALBUM)return ALBUM;const g={};ALB_SECC.forEach(([id])=>
 const AL={sec:null,anim:null};
 const albPegadas=()=>meta?(meta.album||(meta.album={})):{};
 /* cromos de sobre que tienes y aún no están pegados: uno por coche */
-function albPegables(){const pg=albPegadas(),out={};mine.forEach(c=>{const k=kOf(c);if(c.premio&&!c.h&&!c.pegada&&!pg[k]&&!out[k])out[k]=c});return out}
+function albPegables(){const pg=albPegadas(),out={};mine.forEach(c=>{const k=kOf(c);if(c.premio&&!c.h&&!pg[k]&&!out[k])out[k]=c});return out}
 function albCuenta(){const A=albumLista(),pg=albPegadas();let n=0;A.secc.forEach(s=>s.cars.forEach(c=>{if(pg[c.k])n++}));return n}
 function albAviso(){const b=$("#alb-b");if(!b||!meta)return;const n=Object.keys(albPegables()).filter(k=>albumLista().secc.some(s=>s.cars.some(c=>c.k===k))).length;b.hidden=!n;b.textContent=n>9?"9+":n}
 async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(),dis=albPegables(),hechas=[];
-  for(const k of keys){const c=dis[k];if(!c||pg[k])continue;c.pegada=true;pg[k]=Date.now();hechas.push(k);await guardarCarta(c)}
+  for(const k of keys){const c=dis[k];if(!c||pg[k])continue;pg[k]=Date.now();hechas.push(k)}
   if(!hechas.length)return;
   /* premios: página completa y álbum entero (una vez cada uno) */
   const A=albumLista(),premios=[];meta.claimed=meta.claimed||{};
@@ -2407,13 +2443,13 @@ async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(
 function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;const A=albumLista(),pg=albPegadas(),dis=albPegables(),hay=A.secc.flatMap(s=>s.cars).filter(c=>dis[c.k]);
   if(!AL.sec||!A.secc.some(s=>s.id===AL.sec))AL.sec=(A.secc.find(s=>s.cars.some(c=>dis[c.k]))||A.secc[0]).id;
   const s=A.secc.find(x=>x.id===AL.sec),n=albCuenta(),hechas=s.cars.filter(c=>pg[c.k]).length,cromos=[];
-  const slot=c=>{if(pg[c.k]){const own=mine.find(x=>x.pegada&&kOf(x)===c.k)||c;cromos.push(own);return `<div class="alb-slot pegado r-${esc(c.rareza)}${AL.anim&&AL.anim.has(c.k)?" cae":""}"><span class="alb-num">${c.num}</span>${miniHTML(own)}</div>`}
+  const slot=c=>{if(pg[c.k]){const own=mine.find(x=>x.premio&&!x.h&&kOf(x)===c.k)||c;cromos.push(own);return `<div class="alb-slot pegado r-${esc(c.rareza)}${AL.anim&&AL.anim.has(c.k)?" cae":""}"><span class="alb-num">${c.num}</span>${miniHTML(own)}</div>`}
     if(dis[c.k])return `<button class="alb-slot libre r-${esc(c.rareza)}" data-pegar="${esc(c.k)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span><b class="alb-go">¡Pégalo!</b></button>`;
     return `<div class="alb-slot vacio r-${esc(c.rareza)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span></div>`};
   box.innerHTML=`<div class="alb-cab"><div><p class="label" style="margin:0">Álbum de cromos</p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
       ${hay.length?`<button class="btn small" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}</div>
     <div class="alb-barra"><i style="width:${Math.round(n/A.total*100)}%"></i></div>
-    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Un cromo pegado ya no se puede cambiar en el mercadillo ni apostar a muerte o en extremo. Cada página completa da un sobre de plata (Clásicos, de oro; Leyendas, de diamante) y el álbum entero, el sobre campeón.</p>
+    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Una vez pegado, se queda en tu álbum para siempre, y la carta la sigues pudiendo usar, cambiar y apostar. Cada página completa da un sobre de plata (Clásicos, de oro; Leyendas, de diamante) y el álbum entero, el sobre campeón.</p>
     <div class="alb-secc" role="tablist">${A.secc.map(x=>{const h=x.cars.filter(c=>pg[c.k]).length,d=x.cars.some(c=>dis[c.k]);return `<button role="tab" aria-selected="${x.id===AL.sec}" data-sec="${x.id}">${esc(x.nom)} <small>${h}/${x.cars.length}</small>${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>
     <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed["alb:"+s.id]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
       <div class="alb-grid">${s.cars.map(slot).join("")}</div></div>`;
@@ -3243,7 +3279,8 @@ function mediaParts(c){const cv=+c.cv||0,v=+c.velocidad||0,a=+c.aceleracion||0,k
 /* Leyenda: como los iconos del FIFA. 0 normal, 1 clásico, 2 mito, 3 icono. Suma a la media y pone un mínimo. */
 const MITO={"BMW 320i":1,"BMW 3.0 CSL":3,"Ford Escort RS 2000":2,"Ford Capri II 3000 Ghia":2,"Porsche 911 Targa":2,"Porsche Carrera Coupé":2,"Porsche Turbo":3,"Peugeot 205 GTI 1.9":2,"Renault 5 GT Turbo":2,"Lancia Delta HF Integrale":3,"Mercedes-Benz 190E 2.3-16":2,"Ferrari Testarossa":3,"Lamborghini Countach 5000 QV":3,
  "Seat 600 E":3,"Seat Ibiza SXI 1.5":1,"Renault 4 TL":2,"Citroën 2CV6":3,"Mini Cooper S":3,"Jaguar E-Type 3.8":3,"Toyota Supra 3.0 Turbo":3,"Nissan Skyline GT-R R34":3,"Mazda MX-5 1.6":2,"Ford Mustang GT 390":3,"Audi Quattro":3,"Volvo 240 GL":1,"Lancia Stratos HF":3,"Fiat Uno Turbo i.e.":1};
-const MITO_TXT=["","Clásico","Mito","Icono"],MITO_BONUS=[0,5,10,18],MITO_MIN=[0,0,70,80];
+/* 13-12-2026: "Clásico" pasa a "Histórico" para no liarse con la época Clásico (antes de 1970) */
+const MITO_TXT=["","Histórico","Mito","Icono"],MITO_BONUS=[0,5,10,18],MITO_MIN=[0,0,70,80];
 const mitoOf=c=>{const v=c.mito!=null?+c.mito:MITO[(c.marca+" "+c.modelo).trim()];return Math.max(0,Math.min(3,v|0))};
 function mediaBase(c){const p=mediaParts(c);return Math.round(40+59*(.30*p.POT+.25*p.VEL+.25*p.ACE+.20*p.PES))}
 function media(c){const m=mitoOf(c);return Math.min(99,Math.max(MITO_MIN[m],mediaBase(c)+MITO_BONUS[m]))}
@@ -3285,11 +3322,11 @@ function allCards(){
 }
 function rowHTML(c,i){
   const nCop=(()=>{const k=(c.marca+" "+c.modelo).trim();return mine.filter(x=>(x.marca+" "+x.modelo).trim()===k).length})();
-  const sub=[c.anio,RAR[c.rareza]||"Común",(MODO_CARRERAS&&typeof fmtKmS==="function"?fmtKmS(kmCard(c)):""),nCop>1?`Repetida ×${nCop}`:"",c.zona?("Cazado en "+c.zona):c.premio?"Premio":c._src==="regalo"?"Regalo":""].filter(Boolean).join(" · ");
+  const sub=[c.anio,RAR[c.rareza]||"Común",mitoOf(c)?MITO_TXT[mitoOf(c)]:"",(MODO_CARRERAS&&typeof fmtKmS==="function"?fmtKmS(kmCard(c)):""),nCop>1?`Repetida ×${nCop}`:"",c.zona?("Cazado en "+c.zona):c.premio?"Premio":c._src==="regalo"?"Regalo":""].filter(Boolean).join(" · ");
   return `<button class="rc r-${esc(c.rareza)}" data-i="${i}" aria-label="${esc(c.marca+" "+c.modelo)}, media ${media(c)}">
     <span class="rc-pic">${picOf(c)?`<img src="${picOf(c)}" alt="" loading="lazy">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}</span>
     <span class="rc-main"><span class="rc-brand">${plate(c.marca,c.pais)}</span><span class="rc-model">${esc(c.modelo)}</span><span class="rc-sub">${esc(sub)}</span></span>
-    <span class="rc-num"><span class="pp${mitoOf(c)===3?" ico":""}"><small>${mitoOf(c)?MITO_TXT[mitoOf(c)].toUpperCase():"MEDIA"}</small>${media(c)}</span><span class="rc-cv">${fmt("cv",c.cv)} CV</span></span></button>`;
+    <span class="rc-num"><span class="pp${mitoOf(c)===3?" ico":""}"><small>MEDIA</small>${media(c)}</span><span class="rc-cv">${fmt("cv",c.cv)} CV</span></span></button>`;
 }
 function tileHTML(c,i){return miniHTML(c,"",`data-i="${i}"`).replace(`<span class="m-foot"><span>${fmt("cv",c.cv)} CV</span><span>${esc(c.pais||"")}</span></span>`,`<span class="m-foot"><span>${fmt("cv",c.cv)} CV</span>${flagSVG(c.pais)}</span>`).replace(`<span class="m-name">${esc(c.marca)} `,`<span class="m-brand">${plate(c.marca,c.pais)}</span><span class="m-name">`)}
 function renderMinis(){
@@ -3338,7 +3375,7 @@ function analysis(c){
   const facts=[];
   if(c.zona)facts.push(`Cazado en ${esc(c.zona)}`);if(c.t&&!c.premio)facts.push(dayLabel(c.t));if(c.premio)facts.push("Carta de premio");if(c._src==="regalo")facts.push("Baraja de regalo");
   if(c.anio)facts.push(`Año ${c.anio}`);if(c.pais)facts.push(PAISES[c.pais]||c.pais);
-  if(c.pegada)facts.push("Pegado en el álbum");
+  if(c.premio&&!c.h&&meta&&meta.album&&meta.album[kOf(c)])facts.push("Ya está pegado en tu álbum");
   if(c.cv&&c.peso)facts.push(`${(c.peso/c.cv).toFixed(1).replace(".",",")} kg por CV`);if(c.fv)facts.push(`Ficha comprobada en internet${c.fuente?` (${esc(c.fuente)})`:""}`);
   if(MODO_CARRERAS&&typeof csOf==="function"&&c.id){const st=csOf(c);facts.push(`Estado ${st.est} %`);facts.push(fiabTxt(fiabOf(c)));if(st.km)facts.push(`${fmtKm(st.km)} de carreras`)}
   return `<div class="anal-head"><div class="ovr-box ${esc(c.rareza)}"><span class="ovr">${m}</span><span>Media</span></div>
@@ -3411,7 +3448,7 @@ const PLAY=STATS; /* las 8, año incluido */
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const sv=(c,k)=>+c[k]||0;
 function miniHTML(c,extra="",attrs=""){return `<button class="mini ${esc(c.rareza)} ${extra}" ${attrs} aria-label="${esc(c.marca+" "+c.modelo)}">
-  <span class="m-top"><span class="m-ovr${mitoOf(c)===3?" ico":""}">${media(c)}<small>${mitoOf(c)===3?"ICONO":"MEDIA"}</small></span><span class="m-code"></span></span>
+  <span class="m-top"><span class="m-ovr${mitoOf(c)===3?" ico":""}">${media(c)}<small>MEDIA</small></span><span class="m-code"></span></span>
   <span class="m-pic">${picOf(c)?`<img src="${picOf(c)}" alt="" loading="lazy">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}${MODO_CARRERAS&&typeof fmtKmS==="function"?`<span class="m-odo">${fmtKmS(kmCard(c))}</span>`:""}</span>
   <span class="m-name">${esc(c.marca)} ${esc(c.modelo)}</span>
   <span class="m-foot"><span>${fmt("cv",c.cv)} CV</span>${flagSVG(c.pais)}</span></button>`}
@@ -3618,7 +3655,7 @@ function endBattle(){
 /* ===== Apuestas: a muerte y extremo ===== */
 let stakeMode="normal",battleCat="libre";
 try{battleCat=localStorage.getItem("cdc-bcat")||"libre"}catch(_){}
-function battlePoolMine(ap){const st=ap||stakeMode;return (st!=="normal"?ownedCards().filter(c=>!c.pegada):allCards()).filter(c=>typeof isBlocked!=="function"||!isBlocked(c))}
+function battlePoolMine(ap){const st=ap||stakeMode;return (st!=="normal"?ownedCards():allCards()).filter(c=>typeof isBlocked!=="function"||!isBlocked(c))}
 function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battlePoolMine();if(catOf(battleCat).id!==battleCat)battleCat="libre";
   el.innerHTML=catChips(battleCat,k=>mineP.filter(k.f).length);const k=catOf(battleCat);
   $("#bcat-txt").textContent=k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${k.d}. Tú y ${"la máquina"} solo podéis usar cromos de esta categoría.`;
@@ -3657,8 +3694,8 @@ function settleStakes(wn){
   M.pvp?handoff(chooser,ask,`${NM(chooser)} ha ganado y elige una carta de ${NM(other(chooser))}`):ask();
 }
 $("#start").onclick=()=>startMatch(false);
-$("#start2").onclick=()=>startMatch(true);
-try{const a=localStorage.getItem("cdc-p1"),b=localStorage.getItem("cdc-p2");if(a)$("#p1name").value=a;if(b)$("#p2name").value=b}catch(_){}
+/* el modo de dos jugadores en un mismo móvil se quitó el 13-12-2026 (Pedro); su código sigue (M.pvp) pero no hay botón */
+
 /* ===== Jugar en línea (cada uno en su móvil). Las reglas y las cartas escondidas las guarda Supabase
    (supabase/enlinea.sql): el móvil solo enseña lo que toca y pregunta cada 2 s si el otro ya ha jugado. ===== */
 const OL_AP={normal:"Amistoso",muerte:"A muerte",extremo:"Extremo"};
@@ -4776,7 +4813,7 @@ function copiesOf(){const m={};mine.forEach(c=>{const k=kOf(c);m[k]=(m[k]||0)+1}
 const OFICIALES=new Set([...STARTER,...PRIZES,...CATALOG].map(kOf));
 /* cromos que puedes cambiar: copias de sobre de un coche que tienes más de una vez (siempre te queda una) */
 function tradables(){const n=copiesOf(),left={...n};const out=[];
-  mine.filter(c=>c.premio&&!c.h&&!c.pegada&&OFICIALES.has(kOf(c))).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
+  mine.filter(c=>c.premio&&!c.h&&OFICIALES.has(kOf(c))).forEach(c=>{const k=kOf(c);if(left[k]>1){left[k]--;out.push(c)}});return out}
 function snapCard(c){const o={};["marca","modelo","anio","pais","tipo","cv","cc","cilindros","velocidad","aceleracion","peso","consumo","rareza","mito","frase","precio","color"].forEach(k=>{if(c[k]!=null)o[k]=c[k]});return o}
 /* ---- mercadillo con Supabase: las operaciones las hace la base de datos (supabase/intercambios.sql) ---- */
 MK.nombres={};MK.apodo=null;MK.cargado=false;MK.msg=null;
@@ -5085,6 +5122,42 @@ function errorEnEspanol(e){const t=(e&&(e.message||e.msg||e.error_description))|
   if(/fetch|network|failed to/i.test(t))return "No hay conexión con la nube. Revisa tu internet.";
   return "No ha funcionado: "+t}
 function accionCuenta(crear){return hacerCuenta(crear,$("#cuenta-email").value,$("#cuenta-pass").value,avisoCuenta,[$("#cuenta-entrar"),$("#cuenta-crear")])}
+/* ===== Recuperar la contraseña con código (13-12-2026, supabase/recuperar.sql) ===== */
+function recAviso(t,ok){const m=$("#rec-msg");if(!m)return;m.hidden=!t;m.textContent=t||"";m.classList.toggle("ok",!!ok)}
+async function recuperarCuenta(){
+  const email=$("#rec-email").value.trim(),cod=$("#rec-cod").value.trim(),pass=$("#rec-pass").value,b=$("#rec-ok");
+  if(!/^\S+@\S+\.\S+$/.test(email))return recAviso("Escribe tu email.");
+  if(cod.replace(/[^a-z0-9]/gi,"").length!==12)return recAviso("El código tiene 12 letras y números (XXXX-XXXX-XXXX).");
+  if(pass.length<8||!/[a-zñ]/i.test(pass)||!/\d/.test(pass))return recAviso("La contraseña nueva necesita 8 caracteres como mínimo, con letras y algún número.");
+  b.disabled=true;recAviso("Comprobando…",true);
+  try{const {data,error}=await sb.rpc("kurcar_recuperar",{email,codigo:cod,nueva:pass});if(error)throw error;
+    if(!data){recAviso("El email o el código no son correctos. Revísalos (cuidado con la O y el 0: el código no usa ni O ni 0).");b.disabled=false;return}
+    recAviso("¡Contraseña cambiada! Entrando…",true);
+    const {error:e2}=await sb.auth.signInWithPassword({email,password:pass});
+    if(e2){Portada.form(false);$("#po-email").value=email;Portada.aviso("Contraseña cambiada. Ya puedes entrar con la nueva.",true);return}
+    try{localStorage.removeItem("kurcar-cod-luego")}catch(_){}
+    location.reload()}
+  catch(e){const t=(e&&(e.message||e.code))||"";console.warn("Kurcar: recuperar",e);b.disabled=false;
+    recAviso(/demasiados/.test(t)?"Demasiados intentos. Espera una hora y prueba otra vez.":/floja/.test(t)?"La contraseña nueva necesita 8 caracteres como mínimo, con letras y algún número.":/does not exist|PGRST202|404/i.test(t+" "+(e&&e.code||""))?"La recuperación aún no está activada en el servidor.":"No se ha podido cambiar. Mira que tengas internet y prueba otra vez.")}}
+/* código de recuperación: al entrar, si no tienes, se te ofrece (y en el menú de tu cuenta) */
+async function codigoCrear(){const dlg=$("#cod-dlg");
+  try{const {data,error}=await sb.rpc("kurcar_codigo_nuevo");if(error)throw error;
+    $("#cod-pide").hidden=true;$("#cod-muestra").hidden=false;$("#cod-txt").textContent=data;$("#cod-msg").hidden=true;
+    if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute("open","");
+    try{localStorage.removeItem("kurcar-cod-luego")}catch(_){}
+    const e=$("#cod-estado");if(e)e.textContent="Ya tienes código. Si lo pierdes, crea otro: el anterior dejará de valer."}
+  catch(e){console.warn("Kurcar: código",e);avisoFlotante("No se ha podido crear el código",/does not exist|PGRST202|404/i.test(String(e&&(e.message||e.code)))?"La recuperación aún no está activada en el servidor.":"Prueba otra vez en un momento.")}}
+async function codigoOfrecer(){if(!cuenta||!sb)return;
+  try{const t=+localStorage.getItem("kurcar-cod-luego")||0;if(Date.now()-t<3*864e5)return}catch(_){}
+  try{const {data,error}=await sb.rpc("kurcar_tengo_codigo");if(error||data)return}catch(_){return}
+  const dlg=$("#cod-dlg");$("#cod-pide").hidden=false;$("#cod-muestra").hidden=true;if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute("open","")}
+(function montarCodigo(){const dlg=$("#cod-dlg");if(!dlg)return;
+  $("#cod-si").onclick=codigoCrear;
+  $("#cod-luego").onclick=()=>{try{localStorage.setItem("kurcar-cod-luego",Date.now())}catch(_){}dlg.close()};
+  $("#cod-ok").onclick=()=>dlg.close();
+  $("#cod-copiar").onclick=async()=>{const m=$("#cod-msg");try{await navigator.clipboard.writeText($("#cod-txt").textContent);m.textContent="Copiado. Pégalo en una nota."}catch(_){m.textContent="No he podido copiarlo: haz una captura de pantalla."}m.hidden=false};
+  dlg.addEventListener("cancel",e=>{if(!$("#cod-muestra").hidden)return;try{localStorage.setItem("kurcar-cod-luego",Date.now())}catch(_){}});
+  const c=$("#cod-crear");if(c)c.onclick=()=>{if(confirm("¿Crear un código nuevo? Si ya tenías uno, dejará de valer."))codigoCrear()}})();
 async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
   email=String(email||"").trim();pass=String(pass||"");
   if(!email||!/^\S+@\S+\.\S+$/.test(email))return avisoCuenta("Escribe tu email.");
