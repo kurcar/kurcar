@@ -1257,6 +1257,7 @@ b.ok{color:var(--go)}b.mid{color:#d08a10}b.bad{color:var(--stop)}
 @media (prefers-reduced-motion:reduce){.pp-flip{transition:none}}
 /* ===== Categorías ===== */
 .catbar{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.catc .cst{font-style:normal;color:#e3b02a;letter-spacing:-1px}
 .catc{all:unset;box-sizing:border-box;cursor:pointer;flex:none;scroll-snap-align:start;display:grid;gap:1px;min-width:112px;max-width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--table-2)}
 .catc b{font-family:var(--f-ui);font-weight:700;font-size:.82rem;line-height:1.15}
 .catc small{font-family:var(--f-num);font-size:.78rem;color:var(--muted)}
@@ -2448,6 +2449,8 @@ async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(
   /* premios: página completa y álbum entero (una vez cada uno) */
   const A=albumLista(),premios=[];meta.claimed=meta.claimed||{};
   A.secc.forEach(s=>{if(!meta.claimed["alb:"+s.id]&&s.cars.every(c=>pg[c.k])){meta.claimed["alb:"+s.id]=Date.now();const kind=ALB_PREMIO[s.id]||ALB_PAGINA;meta.packs=[...(meta.packs||[]),{id:"alb-"+s.id+"-"+Date.now().toString(36),kind}];premios.push(`Página «${s.nom}» completa: ${sobreDe(kind).n.toLowerCase()}`)}});
+  /* sin contar Leyendas: un sobre legendario (un legendario seguro) */
+  if(!meta.claimed["alb:casi"]&&A.secc.filter(s=>s.id!=="leyendas").every(s=>s.cars.every(c=>pg[c.k]))){meta.claimed["alb:casi"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"alb-casi-"+Date.now().toString(36),kind:"legendario"}];premios.push(`¡Álbum completo salvo las Leyendas! ${sobreDe("legendario").n}: un legendario seguro`)}
   if(!meta.claimed["alb:todo"]&&A.secc.every(s=>s.cars.every(c=>pg[c.k]))){meta.claimed["alb:todo"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"alb-todo-"+Date.now().toString(36),kind:ALB_TODO}];premios.push(`¡ÁLBUM COMPLETO! ${sobreDe(ALB_TODO).n}`)}
   await saveMeta();AL.anim=new Set(hechas);try{render()}catch(_){}pintarAlbum();
   if(premios.length)avisoFlotante("¡Premio del álbum!",premios.join(" · ")+". Lo tienes en Retos.");
@@ -3055,14 +3058,12 @@ const HISTORIAS_DIA=15;
 function cazasHoy(){const d=todayKey();if(!meta.caz||meta.caz.d!==d)meta.caz={d,n:0,h:0};meta.caz.h=meta.caz.h||0;return meta.caz}
 const historiasQuedan=()=>Math.max(0,HISTORIAS_DIA-(meta?.caz?.d===todayKey()?(meta.caz.h||0):0));
 const cazasQuedan=()=>Math.max(0,CAZAS_DIA-(meta?.caz?.d===todayKey()?meta.caz.n:0));
-/* al ganar a la máquina: cuenta la victoria y da un sobre según lo que te has jugado (máximo 3 al día)
-   amistoso → bronce, a muerte → plata, extremo → oro */
-const PREMIO_MAQUINA={normal:"bronce",muerte:"plata",extremo:"oro"};
+/* al ganar a la máquina: cuenta la victoria y da premio según lo que te juegas y la categoría (máximo 2 al día; ver premioMaquina) */
 /* al ganar en línea a una persona (máximo 3 al día): amistoso → plata, a muerte → oro, extremo → diamante */
 const PREMIO_ENLINEA={normal:"plata",muerte:"oro",extremo:"diamante"};const SOBRES_ENLINEA_DIA=3;
-function premioBatalla(stake){const b=batHoy(),s=semana();b.gan++;s.gan++;if(stake&&stake!=="normal")s.arr=(s.arr||0)+1;let r=null;
-  const kind=PREMIO_MAQUINA[stake]||"bronce";
-  if(b.sob<SOBRES_BATALLA_DIA){b.sob++;meta.packs=[...(meta.packs||[]),{id:"b"+Date.now().toString(36),kind}];r={kind,quedan:SOBRES_BATALLA_DIA-b.sob}}
+function premioBatalla(stake,cat){const b=batHoy(),s=semana();b.gan++;s.gan++;if(stake&&stake!=="normal")s.arr=(s.arr||0)+1;let r=null;
+  const pr=premioMaquina(stake,cat),kind=pr.kind;
+  if(b.sob<SOBRES_BATALLA_DIA){b.sob++;const pk={id:"b"+Date.now().toString(36),kind};if(pr.cartas)pk.cartas=pr.cartas;meta.packs=[...(meta.packs||[]),pk];r={kind,cartas:pr.cartas,quedan:SOBRES_BATALLA_DIA-b.sob}}
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
 function olHoy(){const d=todayKey();if(!meta.olp||meta.olp.d!==d)meta.olp={d,n:0};return meta.olp}
 function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])return null;meta.claimed[k]=true;
@@ -3072,10 +3073,10 @@ function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])r
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
 /* ===== NIVELES: experiencia (XP) por jugar =====
    Del nivel n al n+1 hacen falta 100 + 50·(n-1) XP (la misma cuenta que kurcar_nivel_de en supabase/clasificacion.sql).
-   Premio al subir: bronce; cada 5 niveles oro; cada 10 diamante; cada 25 campeón. */
-const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150}};
+   Premio al subir (14-12-2026): sobre básico; cada 5 niveles plata; cada 10 oro; cada 25 sobre legendario. */
+const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150},retoFacil:20,retoDificil:40,retoSemana:80};
 function nivelDe(xp){let n=1,falta=100,r=Math.max(0,Math.floor(+xp||0));while(r>=falta&&n<999){r-=falta;n++;falta+=50}return {n,dentro:r,falta}}
-const premioNivel=n=>n%25===0?"campeon":n%10===0?"diamante":n%5===0?"oro":"bronce";
+const premioNivel=n=>n%25===0?"legendario":n%10===0?"oro":n%5===0?"plata":"normal";
 /* la primera vez se calcula con lo ya hecho (cazas y retos), sin premios atrasados */
 function iniXP(){if(!meta||typeof meta.xp==="number")return;const retos=Object.keys(meta.claimed||{}).filter(k=>/^(\d{4}-\d\d-\d\d:|[wmdh]:)/.test(k)).length;
   meta.xp=caught().length*XP.caza+retos*15;meta.nivelPremio=nivelDe(meta.xp).n}
@@ -3138,11 +3139,17 @@ function drawPrize(kind){
   for(const r of avail){if((x-=odds[r])<0){rz=r;break}}
   const opts=pool.filter(p=>p.rareza===rz);return opts[Math.floor(Math.random()*opts.length)];
 }
-/* qué sobre da cada reto: diarios → bronce; semanales y medallas → oro; medallas difíciles → leyenda */
+/* qué da cada reto: hoy y semana → 1 cromo; medallas → oro; medallas difíciles → leyenda; difíciles de la semana → diamante; hazaña → campeón */
 const MEDALLAS_LEYENDA=new Set(["m:m3","m:m9","m:m12"]);
-function sobrePorReto(key){return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")||key.startsWith("w:")?"oro":"bronce"}
-/* reto de hoy: fácil → sobre de bronce de 2 cromos; difícil → de 3 */
-function cromosReto(key){if(!/^\d{4}-\d\d-\d\d:/.test(key))return 0;const r=dailyTasks().find(t=>t.key===key);return r&&r.dif?3:2}
+/* 14-12-2026 (Pedro): los retos de hoy y de la semana dan UN cromo y XP; los sobres llegan al subir de nivel.
+   reto fácil de hoy → 1 cromo con suerte de sobre básico; difícil → con suerte de bronce; de la semana → con suerte de plata */
+const esRetoHoy=key=>/^\d{4}-\d\d-\d\d:/.test(key);
+function retoDif(key){const r=esRetoHoy(key)&&dailyTasks().find(t=>t.key===key);return !!(r&&r.dif)}
+function sobrePorReto(key){return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")?"oro":key.startsWith("w:")?"plata":retoDif(key)?"bronce":"normal"}
+function cromosReto(key){return esRetoHoy(key)||key.startsWith("w:")?1:0}
+function xpReto(key){return esRetoHoy(key)?(retoDif(key)?XP.retoDificil:XP.retoFacil):key.startsWith("w:")?XP.retoSemana:(XP.reto[sobrePorReto(key)]||15)}
+/* texto del botón: "1 cromo" o "sobre de oro" */
+function premioTxt(kind,cartas){return cartas===1?"1 cromo":sobreDe(kind).n.toLowerCase()}
 const cromosDe=p=>p.kind==="eleccion"?5:(p.cartas||(sobreDe(p.kind).coches||[]).length||(sobreDe(p.kind).fijo||[]).length||sobreDe(p.kind).cartas);
 let claiming=false;
 async function claim(key){
@@ -3150,12 +3157,12 @@ async function claim(key){
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)},cr=cromosReto(key);if(cr)pack.cartas=cr;
-  meta.packs=[...(meta.packs||[]),pack];ganarXP(XP.reto[pack.kind]||15);render();
+  meta.packs=[...(meta.packs||[]),pack];ganarXP(xpReto(key));render();
   try{await saveMeta()}catch(_){}
   claiming=false;openPack(pack);
 }
 /* ===== Sobres (12-12-2026, Pedro: que cueste más): básico, bronce y plata 3 cromos; oro y leyenda 4; diamante y campeón 5.
-   Los retos de hoy dan sobre de bronce de 2 cromos si son fáciles y de 3 si son difíciles (campo dif en POOL). ===== */
+   14-12-2026: los retos dan 1 cromo + XP (ver sobrePorReto); los legendarios casi solo en el sobre legendario. ===== */
 /* En los sobres solo entran coches que ya tienen foto real; los demás se irán sumando según lleguen sus fotos */
 const PACKPOOL=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
 /* cuánto más sale un coche que aún no tienes frente a uno repetido (antes 6; bajado el 12-12-2026 para que el álbum cueste más) */
@@ -3165,13 +3172,14 @@ const ALB_NUEVO=1;
    "min": al menos una carta será de esa rareza o mejor. "fijo": rarezas exactas (sobre de bienvenida).
    Cuanto mejor la recompensa, mejor el sobre. Lo gordo (épicas y legendarias) es difícil en los sobres corrientes. */
 const SOBRES={
-  normal:   {n:"Sobre básico",       c:"#9aa3ad",cartas:3,odds:{comun:84,rara:14,epica:1.8,legendaria:.2},de:"2 gratis cada día"},
-  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:3,odds:{comun:76,rara:20,epica:3.4,legendaria:.6},de:"Retos de hoy · ganar a la máquina en amistoso"},
-  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:3,odds:{comun:64,rara:27,epica:7.5,legendaria:1.5},min:"rara",de:"Ganar a la máquina a muerte · ganar en línea en amistoso"},
-  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:4,odds:{comun:50,rara:33,epica:14,legendaria:3},min:"rara",de:"Retos semanales y medallas · ganar a la máquina en extremo · ganar en línea a muerte"},
-  leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:4,odds:{comun:35,rara:37,epica:21,legendaria:7},min:"epica",de:"Las medallas más difíciles"},
-  diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:20,rara:35,epica:33,legendaria:12},min:"epica",de:"Retos difíciles de la semana · ganar en línea en extremo"},
-  campeon:  {n:"Sobre campeón",      c:"#e0245e",cartas:5,odds:{comun:0,rara:30,epica:45,legendaria:25},min:"legendaria",de:"La hazaña: cumplir todos los retos de una semana"},
+  normal:   {n:"Sobre básico",       c:"#9aa3ad",cartas:3,odds:{comun:92,rara:7.5,epica:.5,legendaria:0},de:"2 gratis cada día · subir de nivel"},
+  bronce:   {n:"Sobre de bronce",    c:"#c07a3f",cartas:3,odds:{comun:88,rara:11,epica:1,legendaria:0},de:"Ganar a la máquina en categoría ★★ (amistoso) o libre a muerte"},
+  plata:    {n:"Sobre de plata",     c:"#b9c3cc",cartas:3,odds:{comun:78,rara:19,epica:2.8,legendaria:.2},min:"rara",de:"Cada 5 niveles · ganar a la máquina a muerte (★) o extremo libre · ganar en línea amistoso"},
+  oro:      {n:"Sobre de oro",       c:"#e3b02a",cartas:4,odds:{comun:65,rara:28,epica:6.5,legendaria:.5},min:"rara",de:"Cada 10 niveles · medallas · ganar a la máquina a muerte (★★) o extremo (★) · ganar en línea a muerte"},
+  leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:4,odds:{comun:50,rara:35,epica:14,legendaria:1},min:"rara",de:"Las medallas más difíciles"},
+  diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:35,rara:40,epica:23,legendaria:2},min:"epica",de:"Retos difíciles de la semana · ganar a la máquina en extremo (★★) · ganar en línea en extremo"},
+  campeon:  {n:"Sobre campeón",      c:"#e0245e",cartas:5,odds:{comun:15,rara:40,epica:40,legendaria:5},min:"epica",de:"La hazaña: cumplir todos los retos de una semana"},
+  legendario:{n:"Sobre legendario",  c:"#ffd23f",cartas:1,fijo:["legendaria"],de:"Un legendario seguro: completar el álbum (sin la página de Leyendas) y los niveles 25, 50, 75…"},
   promo:    {n:"Sobre de promoción", c:"#e8402e",cartas:2,coches:["Peugeot 405 GL","Seat Ronda 1.6"],de:"Regalo para los jugadores con cuenta"},
   categorias:{n:"Sobre de categorías",c:"#22a06b",cartas:4,fijo:["legendaria","epica","rara","comun"],de:"Regalo para todos: una legendaria, una épica, una rara y una común"},
   bienvenida:{n:"Sobre de bienvenida",c:"#ffc21a",cartas:10,fijo:["legendaria","epica","rara","comun","comun","comun","comun","comun","comun","comun"],de:"Al empezar: uno de cada categoría y el resto comunes"}
@@ -3287,17 +3295,17 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+" cromos"}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Cada día te llegan ${DAILY_PACKS} sobres básicos gratis. Los mejores se ganan con retos, batallas y medallas.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   const s=streak();$("#streak").textContent=s;
   $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
   $("#today").textContent="se renuevan a medianoche";
-  $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir sobre de bronce · ${r.dif?3:2} cromos</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("");
-  {const w=weeklyTasks();$("#wtasks").innerHTML=w.map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir sobre de oro</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")}
+  $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("");
+  {const w=weeklyTasks();$("#wtasks").innerHTML=w.map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${XP.retoSemana} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")}
   {const t=r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir ${esc(sobreDe(sobrePorReto(r.key)).n.toLowerCase())}</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`;
    $("#dtasks").innerHTML=hardTasks().map(t).join("")+t(hazana()).replace('class="task','class="task hz')}
-  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda","diamante","campeon"];
-   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))} <b class="ncr">${S.cartas} cromos</b><small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${pc(S.odds[r])}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Los retos de hoy dan sobre de bronce de 2 cromos (fáciles) o 3 (difíciles). Plata y oro traen al menos una rara; leyenda y diamante, al menos una épica; campeón, al menos una legendaria. El de bienvenida trae una de cada y el resto comunes.</p>`}
+  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda","diamante","campeon","legendario"];
+   $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))} <b class="ncr">${S.cartas} cromo${S.cartas>1?"s":""}</b><small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${S.odds?pc(S.odds[r]):r==="legendaria"?"100 %":"0 %"}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Los retos de hoy y de la semana dan 1 cromo y XP: los sobres llegan al subir de nivel y al ganar batallas. Plata, oro y leyenda traen al menos una rara; diamante y campeón, al menos una épica. Los legendarios son muy difíciles: solo el sobre legendario trae uno seguro.</p>`}
   const ms=medalList();$("#n-medals").textContent=`${ms.filter(m=>m.done).length} de ${ms.length}`;
   $("#medals").innerHTML=ms.map(m=>`<div class="medal${m.done?" got":""}"><span class="ico" style="--p:${Math.round(m.v/m.goal*100)}"><span>${FLAGS[m.ico]?flagSVG(m.ico):m.ico}</span></span><span class="t">${m.t}</span><span class="d">${m.d} · ${m.v}/${m.goal}</span>${m.done&&!m.claimed?`<button class="btn" data-claim="${m.key}">Abrir ${esc(sobreDe(sobrePorReto(m.key)).n.toLowerCase())}</button>`:""}</div>`).join("");
   document.querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{b.disabled=true;claim(b.dataset.claim)});
@@ -3611,7 +3619,7 @@ function basePool(){return [...BASE,...CATALOG].map((c,i)=>({...c,id:"m"+i,code:
 function startMatch(pvp){
   const n1=($("#p1name")?.value||"").trim()||"Jugador 1",n2=($("#p2name")?.value||"").trim()||"Jugador 2";
   if(stakeMode!=="normal"&&ownedCards().length<5){$("#stake-txt").innerHTML=`<b>Necesitas al menos 5 cartas tuyas</b> (cazadas o de sobre) para jugar ${stakeMode==="muerte"?"a muerte":"en extremo"}. Las de regalo no se pueden apostar.`;return}
-  {const k=catOf(battleCat),nk=battlePoolMine().filter(k.f).length;if(nk<5){$("#bcat-txt").innerHTML=`<b>Te faltan cromos para «${esc(k.n)}»:</b> tienes ${nk} y hacen falta 5.`;return}}
+  {if(battleCat!=="libre"&&!catsDelDia().some(x=>x.id===battleCat)){battleCat="libre";renderBattleCats()}const k=catOf(battleCat),nk=battlePoolMine().filter(k.f).length;if(nk<5){$("#bcat-txt").innerHTML=`<b>Te faltan cromos para «${esc(k.n)}»:</b> tienes ${nk} y hacen falta 5.`;return}}
   M={pvp:!!pvp,stake:stakeMode,cat:battleCat,bat:0,me:0,cpu:0,used:{me:new Set(),cpu:new Set()},played:{me:new Map(),cpu:new Map()},names:pvp?{me:n1,cpu:n2}:{me:"Tú",cpu:"Máquina"}};
   $("#stakebox").hidden=true;$("#stakebox").innerHTML="";
   try{if(pvp){localStorage.setItem("cdc-p1",n1);localStorage.setItem("cdc-p2",n2)}}catch(_){}
@@ -3751,8 +3759,8 @@ function endBattle(){
     t+=" "+(!wn?"<b>Partida empatada.</b>":M.pvp?`<b>¡${esc(NM(wn))} gana la partida ${M[wn]}-${M[other(wn)]}!</b>`:wn==="me"?`<b>¡Has ganado la partida ${M.me}-${M.cpu}!</b>`:`<b>La máquina gana la partida ${M.cpu}-${M.me}.</b> A por la revancha.`);
     $("#next").textContent="Otra partida";$("#next").onclick=()=>startMatch(M.pvp);
     if(wn==="me"&&!M.pvp&&MODO_CARRERAS&&typeof addHoras==="function"){addHoras(2);saveMeta().catch(()=>{});t+=` <span class="hrs-i">+2 h de taller</span>`}
-    if(!M.pvp){const xp=wn==="me"?(XP.maquina[M.stake]||10):XP.maquinaPierde;ganarXP(xp);t+=` <span class="hrs-i">+${xp} XP</span>`}
-    if(wn==="me"&&!M.pvp){const g=premioBatalla(M.stake);if(g)t+=` <span class="hrs-i">+ ${esc(sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy)`:" (el último de hoy)"}</span>`}
+    if(!M.pvp){const xp=wn==="me"?Math.round((XP.maquina[M.stake]||10)*(1+.5*(catOf(M.cat).st||0))):XP.maquinaPierde;ganarXP(xp);t+=` <span class="hrs-i">+${xp} XP</span>`}
+    if(wn==="me"&&!M.pvp){const g=premioBatalla(M.stake,M.cat);if(g)t+=` <span class="hrs-i">+ ${esc(g.cartas===1?"1 cromo":sobreDe(g.kind).n)}${g.quedan?` (te ${g.quedan===1?"queda 1":"quedan "+g.quedan} hoy)`:" (el último de hoy)"}</span>`}
     if(wn&&M.stake!=="normal"){$("#call").innerHTML=t;settleStakes(wn);return}
   }else{$("#next").textContent=`Ir a la batalla ${M.bat+1}`;$("#next").onclick=newBattle}
   $("#call").innerHTML=t;$("#next-row").hidden=false;
@@ -3761,14 +3769,16 @@ function endBattle(){
 let stakeMode="normal",battleCat="libre";
 try{battleCat=localStorage.getItem("cdc-bcat")||"libre"}catch(_){}
 function battlePoolMine(ap){const st=ap||stakeMode;return (st!=="normal"?ownedCards():allCards()).filter(c=>typeof isBlocked!=="function"||!isBlocked(c))}
-function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battlePoolMine();if(catOf(battleCat).id!==battleCat)battleCat="libre";
-  el.innerHTML=catChips(battleCat,k=>mineP.filter(k.f).length);const k=catOf(battleCat);
-  $("#bcat-txt").textContent=k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${k.d}. Tú y ${"la máquina"} solo podéis usar cromos de esta categoría.`;
+function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battlePoolMine(),hoy=[CATS[0],...catsDelDia()];if(!hoy.some(k=>k.id===battleCat))battleCat="libre";
+  el.innerHTML=catChips(battleCat,k=>mineP.filter(k.f).length,5,hoy);const k=catOf(battleCat),nv=nivelJugador(),sig=CATS.filter(x=>x.nv>nv).sort((a,b)=>a.nv-b.nv)[0];
+  const pr=premioMaquina(stakeMode,battleCat),prT=pr.cartas===1?"1 cromo":sobreDe(pr.kind).n.toLowerCase();
+  $("#bcat-txt").innerHTML=(k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${esc(k.d)}. Tú y la máquina solo podéis usar cromos de esta categoría (dificultad ${estrellas(k)}).`)
+    +` <b>Si ganas: ${esc(prT)}.</b><br><small>Las categorías cambian cada día.${sig?` En el nivel ${sig.nv} se abre «${esc(sig.n)}».`:""}</small>`;
   el.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{if(b.classList.contains("off")){const v=mineP.filter(catOf(b.dataset.cat).f).length;$("#bcat-txt").innerHTML=`<b>${esc(catOf(b.dataset.cat).n)}:</b> tienes ${v} cromos y hacen falta 5. Caza o abre sobres para desbloquearla.`;return}
     battleCat=b.dataset.cat;try{localStorage.setItem("cdc-bcat",battleCat)}catch(_){}renderBattleCats()})}
-const STAKE_TXT={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador. Si ganas a la máquina: sobre de bronce.",
- muerte:"A muerte: juegas con tus propias cartas (cazadas y de sobre). Quien gane la partida elige una carta de las que ha jugado el perdedor y se la queda. Si ganas a la máquina: sobre de plata.",
- extremo:"Extremo: juegas con tus propias cartas. Quien gane se queda TODAS las cartas con las que ha jugado el perdedor. Piénsatelo. Si ganas a la máquina: sobre de oro."};
+const STAKE_TXT={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador.",
+ muerte:"A muerte: juegas con tus propias cartas (cazadas y de sobre). Quien gane la partida elige una carta de las que ha jugado el perdedor y se la queda. Premio mejor que en amistoso.",
+ extremo:"Extremo: juegas con tus propias cartas. Quien gane se queda TODAS las cartas con las que ha jugado el perdedor. Piénsatelo. El mejor premio."};
 function ownedCards(){return allCards().filter(c=>c._src!=="regalo")}
 document.querySelectorAll("#stake button").forEach(b=>b.onclick=()=>{stakeMode=b.dataset.s;document.querySelectorAll("#stake button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("#stake-txt").textContent=STAKE_TXT[stakeMode];$("#lobby").dataset.stake=stakeMode;renderBattleCats()});
@@ -4102,30 +4112,53 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&OL.id&&OL
 
 
 /* ===================== CATEGORÍAS: batallas y copas con cromos de un tipo ===================== */
+/* 14-12-2026 (Pedro): batallas progresivas como en el FIFA. Cada categoría tiene dificultad (st: ★ o ★★, más premio)
+   y nivel mínimo (nv): al principio solo hay categorías de cromos humildes; las de épicas y legendarias llegan con el nivel.
+   Cada día salen 3 categorías (catsDelDia) más la Libre, que siempre está. */
 const CATS=[
-  {id:"libre",n:"Libre",d:"Vale cualquier cromo",f:c=>true},
-  {id:"jp",n:"Solo japoneses",d:"Toyota, Nissan, Mazda, Honda…",f:c=>c.pais==="J",ico:"J"},
-  {id:"de",n:"Solo alemanes",d:"Ingeniería de Stuttgart, Múnich e Ingolstadt",f:c=>c.pais==="A",ico:"A"},
-  {id:"it",n:"Solo italianos",d:"Pasión, ruido y alguna avería",f:c=>c.pais==="I",ico:"I"},
-  {id:"fr",n:"Solo franceses",d:"Renault, Peugeot, Citroën",f:c=>c.pais==="F",ico:"F"},
-  {id:"es",n:"Hecho en España",d:"Seat, Cupra, Santana…",f:c=>c.pais==="E",ico:"E"},
-  {id:"ep",n:"Épicas y legendarias",d:"Solo lo más raro del garaje",f:c=>c.rareza==="epica"||c.rareza==="legendaria"},
-  {id:"com",n:"Solo comunes",d:"Lo que ves cada día por la calle",f:c=>c.rareza==="comun"},
-  {id:"med",n:"Media 60–75",d:"Nivel de cromo medio, igualado",f:c=>{const m=media(c);return m>=60&&m<=75}},
-  {id:"bajo",n:"Media hasta 65",d:"Los humildes también compiten",f:c=>media(c)<=65},
-  {id:"util",n:"Utilitarios",d:"Hasta 110 CV",f:c=>(+c.cv||0)>0&&+c.cv<=110},
-  {id:"clas",n:"Clásicos",d:"Fabricados antes de 1990",f:c=>(+c.anio||9999)<1990},
-  {id:"y90",n:"Años 90 y 2000",d:"De 1990 a 2009",f:c=>{const y=+c.anio||0;return y>=1990&&y<2010}},
-  {id:"awd",n:"Tracción total",d:"4x4 y AWD",f:c=>isAWD(c)},
-  {id:"bar",n:"Menos de 20.000 €",d:"Liga del bolsillo",f:c=>{const p=precioOf(c);return p>0&&p<20000}},
-  {id:"lux",n:"Más de 60.000 €",d:"Solo para cuentas gordas",f:c=>precioOf(c)>=60000},
-  {id:"mito",n:"Mitos",d:"Leyendas e iconos",f:c=>mitoOf(c)>=2}
+  {id:"libre",n:"Libre",d:"Vale cualquier cromo",st:0,nv:1,f:c=>true},
+  {id:"com",n:"Solo comunes",d:"Lo que ves cada día por la calle",st:1,nv:1,f:c=>c.rareza==="comun"},
+  {id:"util",n:"Utilitarios",d:"Hasta 110 CV",st:1,nv:1,f:c=>(+c.cv||0)>0&&+c.cv<=110},
+  {id:"bajo",n:"Media hasta 65",d:"Los humildes también compiten",st:1,nv:1,f:c=>media(c)<=65},
+  {id:"bar",n:"Menos de 20.000 €",d:"Liga del bolsillo",st:1,nv:1,f:c=>{const p=precioOf(c);return p>0&&p<20000}},
+  {id:"cpt",n:"Solo compactos",d:"Los del día a día: Ibiza, Golf, León…",st:1,nv:2,f:c=>c.tipo==="compacto"},
+  {id:"fr",n:"Solo franceses",d:"Renault, Peugeot, Citroën",st:1,nv:3,f:c=>c.pais==="F",ico:"F"},
+  {id:"es",n:"Hecho en España",d:"Seat, Cupra, Santana…",st:1,nv:3,f:c=>c.pais==="E",ico:"E"},
+  {id:"de",n:"Solo alemanes",d:"Ingeniería de Stuttgart, Múnich e Ingolstadt",st:1,nv:3,f:c=>c.pais==="A",ico:"A"},
+  {id:"suv",n:"Solo SUV y 4x4",d:"Altos, grandes y con ganas de campo",st:1,nv:3,f:c=>["suv","4x4","pickup"].includes(c.tipo)},
+  {id:"marca",get n(){return "Solo "+marcaDia()},d:"La marca del día: cambia cada día",st:2,nv:4,f:c=>c.marca===marcaDia()},
+  {id:"clas",n:"Clásicos",d:"Fabricados antes de 1990",st:1,nv:5,f:c=>(+c.anio||9999)<1990},
+  {id:"y90",n:"Años 90 y 2000",d:"De 1990 a 2009",st:1,nv:5,f:c=>{const y=+c.anio||0;return y>=1990&&y<2010}},
+  {id:"awd",n:"Tracción total",d:"4x4 y AWD",st:1,nv:5,f:c=>isAWD(c)},
+  {id:"med",n:"Media 60–75",d:"Nivel de cromo medio, igualado",st:1,nv:5,f:c=>{const m=media(c);return m>=60&&m<=75}},
+  {id:"jp",n:"Solo japoneses",d:"Toyota, Nissan, Mazda, Honda…",st:2,nv:6,f:c=>c.pais==="J",ico:"J"},
+  {id:"it",n:"Solo italianos",d:"Pasión, ruido y alguna avería",st:2,nv:6,f:c=>c.pais==="I",ico:"I"},
+  {id:"dep",n:"Solo deportivos",d:"Coupés, GT y bólidos",st:2,nv:8,f:c=>c.tipo==="deportivo"},
+  {id:"rara",n:"Solo raras",d:"El escalón del medio: ni comunes ni épicas",st:2,nv:8,f:c=>c.rareza==="rara"},
+  {id:"mito",n:"Mitos",d:"Leyendas e iconos",st:2,nv:12,f:c=>mitoOf(c)>=2},
+  {id:"lux",n:"Más de 60.000 €",d:"Solo para cuentas gordas",st:2,nv:12,f:c=>precioOf(c)>=60000},
+  {id:"ep",n:"Épicas y legendarias",d:"Solo lo más raro del garaje",st:2,nv:15,f:c=>c.rareza==="epica"||c.rareza==="legendaria"},
+  {id:"leg",n:"Solo legendarias",d:"Para quien lo tiene todo",st:2,nv:25,f:c=>c.rareza==="legendaria"}
 ];
+/* marca del día: una de las que tienen 8 coches o más en los sobres */
+let _marcaDia=null;
+function marcaDia(){const d=todayKey();if(_marcaDia&&_marcaDia.d===d)return _marcaDia.m;const n={};PACKPOOL.forEach(c=>n[c.marca]=(n[c.marca]||0)+1);
+  const l=Object.keys(n).filter(m=>n[m]>=8).sort();const m=l.length?l[Math.floor(seeded("marca:"+d)()*l.length)]:"Seat";_marcaDia={d,m};return m}
+function nivelJugador(){try{iniXP();return nivelDe(meta.xp).n}catch(_){return 1}}
+/* las 3 categorías de hoy para tu nivel (siempre las mismas en el mismo día y nivel): una ★★ si ya tienes alguna */
+function catsDelDia(){const nv=nivelJugador(),r=seeded("cats:"+todayKey()+":"+nv);
+  const ab=CATS.filter(k=>k.id!=="libre"&&k.nv<=nv),mez=a=>a.map(k=>[r(),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const dos=mez(ab.filter(k=>k.st===2)),uno=mez(ab.filter(k=>k.st!==2));
+  const out=(dos.length?[dos[0]]:[]).concat(uno).concat(dos.slice(1)).slice(0,3);return out}
+const estrellas=k=>k.st===2?"★★":k.st===1?"★":"";
+/* premio por ganar a la máquina: según lo que te juegas y la dificultad de la categoría (libre, ★, ★★) */
+const PREMIO_MAQUINA={normal:[{kind:"normal",cartas:1},{kind:"normal"},{kind:"bronce"}],muerte:[{kind:"bronce"},{kind:"plata"},{kind:"oro"}],extremo:[{kind:"plata"},{kind:"oro"},{kind:"diamante"}]};
+function premioMaquina(stake,cat){const t=PREMIO_MAQUINA[stake]||PREMIO_MAQUINA.normal;return t[Math.min(2,catOf(cat).st||0)]}
 const catOf=id=>CATS.find(k=>k.id===id)||CATS[0];
 const inCat=(c,id)=>{try{return catOf(id).f(c)}catch(_){return false}};
 /* fila de chips para elegir categoría; n(cat) dice cuántos cromos tuyos valen */
-function catChips(sel,n,need=5){return `<div class="catbar" role="group" aria-label="Categoría">${CATS.map(k=>{const v=n(k),off=v<need;
-  return `<button class="catc${k.id===sel?" on":""}${off?" off":""}" data-cat="${k.id}" aria-pressed="${k.id===sel}" ${off?'aria-disabled="true"':""}><b>${esc(k.n)}</b><small>${off?`Tienes ${v}/${need}`:`${v} cromos`}</small></button>`}).join("")}</div>`}
+function catChips(sel,n,need=5,lista=CATS){return `<div class="catbar" role="group" aria-label="Categoría">${lista.map(k=>{const v=n(k),off=v<need;
+  return `<button class="catc${k.id===sel?" on":""}${off?" off":""}" data-cat="${k.id}" aria-pressed="${k.id===sel}" ${off?'aria-disabled="true"':""}><b>${esc(k.n)}${k.st&&lista!==CATS?` <i class="cst">${estrellas(k)}</i>`:""}</b><small>${off?`Tienes ${v}/${need}`:`${v} cromos`}</small></button>`}).join("")}</div>`}
 
 /* ===================== CARRERAS (fase 1: circuito y rally) ===================== */
 /* Estado por coche en meta.cs[id] = {km, est, nt (neumático montado), nk (km de ese juego)}.
