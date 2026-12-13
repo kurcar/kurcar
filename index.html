@@ -1586,6 +1586,11 @@ body.mom-open{overflow:hidden}
       <label class="cd-l">Tu apodo en el mercadillo<input type="text" id="cuenta-apodo" maxlength="20" autocomplete="nickname" placeholder="Por ejemplo: ElDelSeat"></label>
       <p class="cd-msg" id="cuenta-msg2" role="alert" hidden></p>
       <div class="cd-row"><button type="button" class="btn" id="cuenta-apodo-ok">Guardar apodo</button><button type="button" class="btn ghost" id="cuenta-salir">Salir</button></div>
+      <details class="cd-borrar" id="cd-avisos"><summary>Avisos en el móvil</summary>
+        <p class="cd-nota" id="av-estado">Te avisamos cuando te toque jugar en una partida en línea o cuando alguien acepte tu cambio del mercadillo.</p>
+        <p class="cd-msg" id="av-msg" role="alert" hidden></p>
+        <div class="cd-row"><button type="button" class="btn" id="av-activar">Activar avisos</button><button type="button" class="btn ghost" id="av-quitar" hidden>Quitar avisos</button></div>
+      </details>
       <details class="cd-borrar" id="cd-codigo"><summary>Código de recuperación</summary>
         <p class="cd-nota" id="cod-estado">Si olvidas la contraseña, con tu email y este código puedes poner una nueva. Guárdalo en un sitio seguro (una nota, una captura…). No se lo des a nadie.</p>
         <button type="button" class="btn" id="cod-crear">Crear código</button>
@@ -2356,7 +2361,7 @@ async function initStore(){
   mine.forEach(c=>{if(!c.h)return;const m=sinMarca(c.marca,c.modelo);if(m!==c.modelo){c.modelo=m;guardarCarta(c).catch(()=>{})}});
   pintarCuenta();render();
   cargaTerminada=true;
-  if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500)}
+  if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500);setTimeout(()=>Avisos.repasar(),5000)}
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
   grantDaily();grantPromos();setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
@@ -3824,6 +3829,7 @@ async function olLeer(){
 function olParar(){clearTimeout(OL.timer);OL.timer=null}
 function olSeguir(){olParar();OL.timer=setTimeout(async()=>{if(!OL.id)return;
   try{if(await olLeer())olPintar();else olReclamable()}catch(e){console.warn("Kurcar: en línea",e)}
+  Avisos.activo();
   if(OL.id&&OL.p&&OL.p.estado!=="terminada")olSeguir()},document.hidden?6000:2000)}
 /* si al rival le toca y lleva más de 3 minutos sin jugar, se puede reclamar la victoria */
 function olEsperoRival(){const p=OL.p;if(!p||!p.j2||OL.mostrando)return false;const yo=olYo(),at=olAtacante(p);
@@ -3832,7 +3838,7 @@ function olEsperoRival(){const p=OL.p;if(!p||!p.j2||OL.mostrando)return false;co
 function olReclamable(){if(!olEsperoRival()||Date.now()-OL.cambioLocal<185000||$("#ol-reclamar"))return;
   $("#call").insertAdjacentHTML("beforeend",`<div class="row" style="margin-top:10px"><button class="btn ghost small" id="ol-reclamar">${esc(OL.rival)} no responde: reclamar la victoria</button></div>`);
   $("#ol-reclamar").onclick=async()=>{const b=$("#ol-reclamar");b.disabled=true;
-    try{const {error}=await sb.rpc("kurcar_partida_reclamar",{partida_id:OL.id});if(error)throw error;OL.firma="";await olLeer();olPintar()}
+    try{const {error}=await sb.rpc("kurcar_partida_reclamar",{partida_id:OL.id});if(error)throw error;Avisos.avisar("partida",OL.id);OL.firma="";await olLeer();olPintar()}
     catch(e){b.textContent=olError(e)}}}
 /* ---- recuadro del vestíbulo ---- */
 function olLobby(){const box=$("#ol-box");if(!box)return;
@@ -3857,17 +3863,18 @@ function olLobby(){const box=$("#ol-box");if(!box)return;
   if(key.startsWith("menu")&&OL.pendiente===undefined){OL.pendiente=null;olBuscarPendiente()}
   const m=OL.msg?`<p class="ol-msg${OL.msg.bad?" bad":""}" aria-live="polite">${esc(OL.msg.t)}</p>`:"";
   if(box.dataset.k===key+(OL.msg?OL.msg.t:"")&&!OL.forzar)return;OL.forzar=false;
-  box.dataset.k=key+(OL.msg?OL.msg.t:"");box.innerHTML=h+m;
+  box.dataset.k=key+(OL.msg?OL.msg.t:"");box.innerHTML=h+(key.startsWith("esp")?`<p class="ol-txt" id="ol-av" hidden><button class="btn ghost small" id="ol-avisos">Avísame en el móvil cuando entre</button></p>`:"")+m;
+  if(key.startsWith("esp"))Avisos.estado().then(st=>{const p=$("#ol-av");if(p&&st==="apagado")p.hidden=false});
   const on=(id,f)=>{const b=$("#"+id);if(b)b.onclick=f};
   on("ol-apodo-ok",async()=>{const b=$("#ol-apodo-ok");b.disabled=true;const err=await guardarApodo($("#ol-apodo").value);OL.msg=err?{t:err,bad:true}:null;b.disabled=false;olLobby()});
-  on("ol-crear",olCrear);on("ol-unir",()=>olUnir());
+  on("ol-crear",olCrear);on("ol-avisos",async()=>{const r=await Avisos.activar();OL.msg={t:r||"Hecho: te avisaré cuando entre tu amigo y cuando te toque jugar.",bad:!!r};OL.forzar=true;olLobby()});on("ol-unir",()=>olUnir());
   on("ol-acepto",()=>{const a=OL.aceptar;OL.aceptar=null;olUnir(a.cod,a.ap)});on("ol-noacepto",()=>{OL.aceptar=null;OL.msg=null;olLobby()});
   document.querySelectorAll("#ol-ap button").forEach(b=>b.onclick=()=>{OL.apuesta=b.dataset.ap;OL.msg=null;olLobby()});on("ol-volver",()=>{const id=OL.pendiente.id;OL.pendiente=null;olEntrar(id)});
   on("ol-dejar",async()=>{const pd=OL.pendiente;if(!pd)return;
     if(!confirm(`¿Abandonar la partida contra ${pd.rival}? Cuenta como perdida`+(pd.apuesta==="extremo"?" y se lleva TODAS las cartas que elegiste.":pd.apuesta==="muerte"?" y podrá quedarse una de tus cartas.":".")))return;
-    try{const {error}=await sb.rpc("kurcar_partida_abandonar",{partida_id:pd.id});if(error)throw error;OL.pendiente=undefined;OL.msg={t:"Partida abandonada. Ya puedes empezar otra."};try{Almacen.cargar().then(r=>{mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));render()}).catch(()=>{})}catch(_){}}
+    try{const {error}=await sb.rpc("kurcar_partida_abandonar",{partida_id:pd.id});if(error)throw error;Avisos.avisar("partida",pd.id);OL.pendiente=undefined;OL.msg={t:"Partida abandonada. Ya puedes empezar otra."};try{Almacen.cargar().then(r=>{mine=(r.cartas||[]).sort((a,b)=>(a.t||0)-(b.t||0));render()}).catch(()=>{})}catch(_){}}
     catch(e){OL.msg={t:olError(e),bad:true}}OL.forzar=true;olLobby()});
-  on("ol-cancel",async()=>{const id=OL.id;olSalir();try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id})}catch(_){}olLobby()});
+  on("ol-cancel",async()=>{const id=OL.id;olSalir();try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id});Avisos.avisar("partida",id)}catch(_){}olLobby()});
   const ci=$("#ol-cod");if(ci){ci.oninput=()=>{ci.value=ci.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)};ci.onkeydown=e=>{if(e.key==="Enter")olUnir()}}
 }
 async function olBuscarPendiente(){try{
@@ -3882,7 +3889,7 @@ async function olCrear(){if(OL.busy)return;OL.busy=true;OL.msg={t:"Creando parti
 async function olUnir(cod,acepto){const c=(cod||$("#ol-cod")?.value||"").trim().toUpperCase();
   if(c.length!==4){OL.msg={t:"El código tiene 4 letras.",bad:true};olLobby();return}
   if(OL.busy)return;OL.busy=true;OL.msg={t:"Entrando…"};olLobby();
-  try{const {data,error}=await sb.rpc("kurcar_partida_unirse",acepto?{cod:c,acepto}:{cod:c});if(error)throw error;OL.msg=null;OL.pendiente=null;await olEntrar(data)}
+  try{const {data,error}=await sb.rpc("kurcar_partida_unirse",acepto?{cod:c,acepto}:{cod:c});if(error)throw error;OL.msg=null;OL.pendiente=null;await olEntrar(data);Avisos.avisar("partida",OL.id)}
   catch(e){const m=/apuesta:(muerte|extremo)/.exec((e&&(e.message||""))||"");
     if(m){OL.msg=null;OL.aceptar={cod:c,ap:m[1]};OL.busy=false;olLobby();return}
     console.warn(e);OL.msg={t:olError(e),bad:true};if(/tienes_partida/.test((e&&(e.message||e.code))||""))olBuscarPendiente();olLobby()}finally{OL.busy=false}}
@@ -3930,7 +3937,7 @@ function olPintar(){const p=OL.p;if(!p)return;
   const at=olAtacante(p),n=p.duelo+1;
   if(p.estado==="atacar"){
     if(at===yo){attackUI("me",n,async(card,stat,dir)=>{drawHand("me",null,card.id,stat);$("#call").textContent="Enviando tu reto…";
-      try{const {error}=await sb.rpc("kurcar_partida_atacar",{partida_id:OL.id,carta_id:card.id,stat:stat.k,dir});if(error)throw error;await olLeer();olPintar()}
+      try{const {error}=await sb.rpc("kurcar_partida_atacar",{partida_id:OL.id,carta_id:card.id,stat:stat.k,dir});if(error)throw error;Avisos.avisar("partida",OL.id);await olLeer();olPintar()}
       catch(e){$("#call").textContent=olError(e);setTimeout(()=>{OL.firma="";olLeer().then(olPintar).catch(()=>{})},2500)}});
       $("#call").textContent=`Duelo ${n} de 5 · Atacas tú. Elige en secreto tu carta, la característica y si gana más o menos.`;return}
     $("#call").innerHTML=`Duelo ${n} de 5 · <span class="ol-wait">${R} está pensando su ataque…</span>`;drawHand("me",null,null);return}
@@ -3939,7 +3946,7 @@ function olPintar(){const p=OL.p;if(!p)return;
     if(at===yo){const ca=OL.sec?.carta_actual;$("#call").innerHTML=`Duelo ${n} de 5 · Retas: <b>${reto}</b>. <span class="ol-wait">${R} está eligiendo carta…</span>`;drawHand("me",null,ca?ca.id:null,st);return}
     $("#call").innerHTML=`Duelo ${n} de 5 · ${R} reta: <b>${reto}</b>. Elige tu carta.`;
     drawHand("me",async c=>{if(OL.busy)return;OL.busy=true;drawHand("me",null,c.id,st);$("#call").innerHTML=`Duelo ${n} de 5 · Destapando…`;
-      try{const {error}=await sb.rpc("kurcar_partida_defender",{partida_id:OL.id,carta_id:c.id});if(error)throw error;await olLeer();olPintar()}
+      try{const {error}=await sb.rpc("kurcar_partida_defender",{partida_id:OL.id,carta_id:c.id});if(error)throw error;Avisos.avisar("partida",OL.id);await olLeer();olPintar()}
       catch(e){$("#call").textContent=olError(e);setTimeout(()=>{OL.firma="";olLeer().then(olPintar).catch(()=>{})},2500)}finally{OL.busy=false}},null,st)}
 }
 function olElegir(){const p=OL.p,pool=battlePoolMine(p.apuesta||"normal"),usadas=new Set(OL.sec?.usadas||[]);
@@ -3956,7 +3963,7 @@ function olElegir(){const p=OL.p,pool=battlePoolMine(p.apuesta||"normal"),usadas
   $("#pickgrid").onclick=e=>{const b=e.target.closest(".mini");if(!b||b.classList.contains("used"))return;const c=pool[+b.dataset.i];
     if(sel.has(c.id))sel.delete(c.id);else if(sel.size<5)sel.add(c.id);draw()};
   $("#pick-ok").onclick=async()=>{const b=$("#pick-ok");b.disabled=true;$("#pick-count").textContent="Enviando tus cartas…";
-    try{const {error}=await sb.rpc("kurcar_partida_mano",{partida_id:OL.id,ids:[...sel]});if(error)throw error;OL.firma="";await olLeer();olPintar()}
+    try{const {error}=await sb.rpc("kurcar_partida_mano",{partida_id:OL.id,ids:[...sel]});if(error)throw error;Avisos.avisar("partida",OL.id);OL.firma="";await olLeer();olPintar()}
     catch(e){$("#pick-count").textContent=olError(e);b.disabled=false}};
   draw()}
 function olDestapar(i){const e=OL.p.historial[i],yo=olYo();OL.mostrando=true;
@@ -4022,7 +4029,7 @@ function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar(
       addLens($("#ol-botin"),op);let sel=-1;
       $("#ol-botin").onclick=e=>{const b=e.target.closest(".mini");if(!b)return;sel=+b.dataset.i;$("#ol-botin").querySelectorAll(".mini").forEach((x,i)=>x.classList.toggle("sel",i===sel));$("#ol-botin-ok").disabled=false};
       $("#ol-botin-ok").onclick=async()=>{const b=$("#ol-botin-ok");b.disabled=true;
-        try{const {error}=await sb.rpc("kurcar_partida_botin",{partida_id:OL.id,carta_id:op[sel].id});if(error)throw error;OL.firma="";await olLeer();olPintar()}
+        try{const {error}=await sb.rpc("kurcar_partida_botin",{partida_id:OL.id,carta_id:op[sel].id});if(error)throw error;Avisos.avisar("partida",OL.id);OL.firma="";await olLeer();olPintar()}
         catch(e){b.textContent=olError(e)}}}
     else{$("#stakebox").hidden=false;$("#stakebox").innerHTML=`<p class="label"><span class="ol-wait">${R} está eligiendo qué carta tuya se queda…</span></p><div class="minis">${op.map(c=>miniHTML(c)).join("")}</div>`;addLens($("#stakebox"),op);olSeguir()}
     return}
@@ -4043,7 +4050,7 @@ $("#quit").onclick=async()=>{
   if(M&&M.online){const vivo=OL.p&&OL.p.estado!=="terminada";
     if(vivo&&OL.p.estado==="botin"&&OL.p.ganador===uid&&!confirm("Si sales ahora te quedas sin elegir carta. ¿Salir?"))return;
     if(vivo&&OL.p.estado!=="botin"&&!confirm(OL.p.apuesta==="normal"||!OL.p.j2?"¿Seguro que quieres abandonar? Si sales, la partida la gana tu rival.":"¿Seguro que quieres abandonar? Si sales, pierdes la partida y tu rival se lleva tus cartas."))return;
-    const id=OL.id;olSalir();olLobby();if(vivo)try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id})}catch(_){}
+    const id=OL.id;olSalir();olLobby();if(vivo)try{await sb.rpc("kurcar_partida_abandonar",{partida_id:id});Avisos.avisar("partida",id)}catch(_){}
     return}
   $("#game").hidden=true;$("#lobby").hidden=false;$("#pass").hidden=true;document.body.style.overflow="";M=null};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&OL.id&&OL.timer){olSeguir()}});
@@ -5014,7 +5021,7 @@ function pickForAccept(o){if(!o)return;const tr=tradables().filter(c=>!o.want||k
   $("#mk-back").onclick=drawMk;box.querySelector(".mk-pick").onclick=e=>{const b=e.target.closest(".mini");if(b)accept(o,tr[+b.dataset.i])}}
 async function accept(o,c){if(MK.busy)return;MK.busy=true;
   try{if(!mine.some(x=>x.id===c.id))throw {message:"no_es_tuya"};
-    const {data,error}=await sb.rpc("kurcar_aceptar",{oferta_id:o._id,carta_id:c.id});if(error)throw error;
+    const {data,error}=await sb.rpc("kurcar_aceptar",{oferta_id:o._id,carta_id:c.id});if(error)throw error;Avisos.avisar("oferta",o._id);
     mine=mine.filter(x=>x.id!==c.id);mine.push(data);render();MK.busy=false;closeMk();mkCargar().catch(()=>{});showReveal(data,"¡Cambio hecho!");return}
   catch(e){console.warn("Kurcar: aceptar",e);MK.busy=false;await mkCargar().catch(()=>{});mkMsg(mkError(e),true);drawMk()}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mk").hidden)closeMk()});
@@ -5250,6 +5257,50 @@ async function codigoOfrecer(){if(!cuenta||!sb)return;
   $("#cod-copiar").onclick=async()=>{const m=$("#cod-msg");try{await navigator.clipboard.writeText($("#cod-txt").textContent);m.textContent="Copiado. Pégalo en una nota."}catch(_){m.textContent="No he podido copiarlo: haz una captura de pantalla."}m.hidden=false};
   dlg.addEventListener("cancel",e=>{if(!$("#cod-muestra").hidden)return;try{localStorage.setItem("kurcar-cod-luego",Date.now())}catch(_){}});
   const c=$("#cod-crear");if(c)c.onclick=()=>{if(confirm("¿Crear un código nuevo? Si ya tenías uno, dejará de valer."))codigoCrear()}})();
+/* Avisos en el móvil (push). El móvil se apunta con la llave pública de la función "kurcar-avisos";
+   cuando un jugador mueve en línea o acepta un cambio, su móvil le pide a esa función que avise al otro. */
+const Avisos={
+  soporta(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window},
+  ios(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)},
+  instalada(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(_){return false}},
+  async reg(){if(!this.soporta())return null;return await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),6000))])},
+  async sub(){try{const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}catch(_){return null}},
+  async estado(){if(!this.soporta())return this.ios()&&!this.instalada()?"instalar":"no";
+    if(Notification.permission==="denied")return "bloqueado";return (await this.sub())?"si":"apagado"},
+  async guardar(s){const j=s.toJSON();const {error}=await sb.rpc("kurcar_push_guardar",{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_key:j.keys.auth});if(error)throw error},
+  async activar(){if(!sb||!cuenta)return "Para recibir avisos tienes que entrar con tu cuenta.";
+    if(!this.soporta())return this.ios()&&!this.instalada()?"En iPhone, primero instala Kurcar: botón Compartir → «Añadir a pantalla de inicio». Luego ábrelo desde su icono y activa los avisos.":"Este navegador no puede recibir avisos.";
+    const per=await Notification.requestPermission();
+    if(per!=="granted")return "No has dado permiso. Si cambias de idea, actívalo en los ajustes del móvil (Notificaciones).";
+    const reg=await this.reg();if(!reg)return "Los avisos solo funcionan con Kurcar abierto desde su web o instalado.";
+    try{const {data,error}=await sb.functions.invoke("kurcar-avisos",{body:{accion:"clave"}});if(error||!data?.publica)return "Los avisos aún no están listos. Prueba otro día.";
+      const k=data.publica.replace(/-/g,"+").replace(/_/g,"/"),bin=atob(k+"=".repeat((4-k.length%4)%4)),clave=Uint8Array.from(bin,c=>c.charCodeAt(0));
+      let s=await reg.pushManager.getSubscription();
+      s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:clave});
+      await this.guardar(s);try{localStorage.setItem("kurcar-avisos-dia",new Date().toDateString())}catch(_){}return ""}
+    catch(e){console.warn("Kurcar: avisos",e);return "No he podido activar los avisos. Prueba otra vez en un rato."}},
+  async quitar(){const s=await this.sub();if(!s)return;const ep=s.endpoint;try{await s.unsubscribe()}catch(_){}try{await sb.rpc("kurcar_push_quitar",{endpoint:ep})}catch(_){}},
+  /* al abrir la app: si los avisos están puestos, se vuelve a apuntar el móvil (una vez al día; a veces cambia) */
+  async repasar(){if(!sb||!cuenta||!this.soporta()||Notification.permission!=="granted")return;
+    try{if(localStorage.getItem("kurcar-avisos-dia")===new Date().toDateString())return}catch(_){}
+    const s=await this.sub();if(!s)return;try{await this.guardar(s);localStorage.setItem("kurcar-avisos-dia",new Date().toDateString())}catch(_){}},
+  avisar(accion,id){if(!sb||!cuenta||!id)return;try{sb.functions.invoke("kurcar-avisos",{body:{accion,id}}).catch(()=>{})}catch(_){}},
+  _act:0,
+  /* "estoy mirando la partida": así al rival no le llega el aviso mientras juega con la app delante */
+  activo(){if(!sb||!cuenta||document.hidden||Date.now()-this._act<25000)return;this._act=Date.now();try{sb.rpc("kurcar_push_activo").then(()=>{},()=>{})}catch(_){}}
+};
+async function pintarAvisos(){const est=$("#av-estado");if(!est)return;const st=await Avisos.estado(),a=$("#av-activar"),q=$("#av-quitar");
+  const T={si:"Avisos activados en este móvil. Te avisamos cuando te toque jugar en línea o acepten tu cambio.",
+    apagado:"Te avisamos cuando te toque jugar en una partida en línea o cuando alguien acepte tu cambio del mercadillo.",
+    bloqueado:"Has bloqueado los avisos de Kurcar. Para activarlos, ve a los ajustes del móvil → Notificaciones.",
+    instalar:"En iPhone los avisos solo funcionan con Kurcar instalado: botón Compartir → «Añadir a pantalla de inicio», y ábrelo desde su icono.",
+    no:"Este navegador no puede recibir avisos."};
+  est.textContent=T[st]||T.no;a.hidden=st!=="apagado";q.hidden=st!=="si"}
+(function montarAvisos(){const d=$("#cd-avisos");if(!d)return;d.addEventListener("toggle",()=>{if(d.open)pintarAvisos()});
+  const msg=$("#av-msg");
+  $("#av-activar").onclick=async()=>{const b=$("#av-activar");b.disabled=true;msg.hidden=true;
+    const r=await Avisos.activar();b.disabled=false;if(r){msg.textContent=r;msg.hidden=false}await pintarAvisos()};
+  $("#av-quitar").onclick=async()=>{await Avisos.quitar();msg.hidden=true;await pintarAvisos()}})();
 async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
   email=String(email||"").trim();pass=String(pass||"");
   if(!email||!/^\S+@\S+\.\S+$/.test(email))return avisoCuenta("Escribe tu email.");

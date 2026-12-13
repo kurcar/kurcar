@@ -22,7 +22,7 @@ El artifact usaba el "runtime" de claude.ai, que FUERA de claude.ai no existe. H
 |---|---|---|---|
 | `user.id()` | Identificar al jugador | — | ✅ HECHO: login con email y contraseña de Supabase (botón "Entrar" en la cabecera) |
 | `db.collection("data/users/...")` | Guardar colección de cada jugador | — | ✅ HECHO: `Almacen` = navegador sin cuenta, Supabase con cuenta (ver abajo) |
-| `db.collection("matriculas")` | Registro de matrículas ya fotografiadas | buscar `registry()` | Supabase (pendiente) |
+| `db.collection("matriculas")` | Registro de matrículas ya fotografiadas | buscar `registry()` | ✅ HECHO: `matriculaReservar()` + `supabase/matriculas.sql` (ver abajo) |
 | `db.collection("intercambios")` | Cambios de cartas repetidas entre jugadores | — | ✅ HECHO: mercadillo con Supabase (ver abajo) |
 | `sample.json(...)` | IA: reverso de carta, tasación por foto, motor de juego, tapar matrícula | buscar `obtenerIA` | ✅ HECHO: Gemini (gratis) vía función de Supabase `kurcar-ia` (ver abajo) |
 
@@ -36,14 +36,15 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Proyecto Supabase: `lmmrcdyxepmllcaefira` (nombre "kurcar"). En el código solo van la URL y la clave **publicable** (`sb_publishable_...`), que son públicas a propósito. NUNCA la clave secret/service_role ni la contraseña de la base de datos.
 - Ajustes hechos en Supabase: "Confirm email" APAGADO (el email gratis de Supabase no llega a gente de fuera del equipo); Site URL = https://kurcar.github.io/kurcar/.
 - Librería: `@supabase/supabase-js@2.118.0` en `vendor/` (antes jsDelivr). Si no carga, el botón de cuenta se oculta y se juega sin cuenta.
-- `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`: el registro de matrículas está pendiente.
+- `uid` = id del jugador en Supabase cuando ha entrado. `db` (de claude.ai) sigue en `null`.
 
 ## Seguridad y app instalable — 06-12-2026
 - `vendor/supabase-js-2.118.0.js`: la librería de Supabase va dentro del repo (sacada de npm, que comprueba su huella), ya no se carga de jsDelivr. Al actualizarla: `npm pack @supabase/supabase-js@X`, copiar `package/dist/umd/supabase.js` a `vendor/` con la versión en el nombre y cambiar el `<script>` y la lista de `sw.js`.
 - `<head>` de `index.html`: política de seguridad (CSP) que solo deja conectar con Supabase y cargar fuentes de Google. Si se añade otra web (una API, imágenes de fuera…), hay que añadirla ahí o el navegador la bloqueará.
 - Contraseñas: para CREAR cuenta, 8 caracteres con letras y algún número, y sin el nombre del email; para ENTRAR, 6 (cuentas antiguas). Recomendado en Supabase: Authentication → Providers/Policies → mínimo 8.
 - Borrar mi cuenta: botón en el diálogo de cuenta → `kurcar_borrar_cuenta()` (`supabase/seguridad.sql`, borra el usuario y todo lo suyo en cascada). El mismo SQL limita el tamaño de cartas (400 KB) y progreso (300 KB) y el número de cartas (3000 por jugador).
-- No hay recuperación de contraseña por email (el email gratis de Supabase no llega a gente de fuera; haría falta un servidor de correo propio, SMTP).
+- No hay recuperación de contraseña por email (el email gratis de Supabase no llega a gente de fuera; haría falta un servidor de correo propio, SMTP). En su lugar, **código de recuperación** (13-12-2026): `supabase/recuperar.sql`. Al entrar se ofrece crear un código XXXX-XXXX-XXXX (`codigoOfrecer`, diálogo `#cod-dlg`; "Ahora no" = 3 días); se guarda solo su huella (bcrypt). En la portada, "He olvidado mi contraseña" (estado `recuperar`) → `kurcar_recuperar(email,codigo,nueva)` (5 fallos/hora por email). También en el diálogo de cuenta ("Código de recuperación").
+- Política de privacidad: `privacidad.html` (enlazada en la portada, el alta y la cuenta). FALTA poner un email de contacto de Kurcar (buscar "PENDIENTE"); nunca el Gmail de Pedro sin preguntarle.
 - App instalable (PWA): `manifest.webmanifest`, `sw.js` (página: red primero; fotos/iconos/vendor: guardados; nunca toca Supabase), iconos en `iconos/` (generados con la fuente Saira Stencil One). Aviso "Instala Kurcar" (`#instalar`) en iPhone (Compartir → Añadir a pantalla de inicio) y Android (botón Instalar); si se cierra no vuelve (`kurcar-instalar-no`). Si cambia algo de `sw.js`, subir `VERSION`.
 
 ## Portada (pantalla de entrada) — 05-12-2026
@@ -96,7 +97,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
   - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
-  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql`.
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql`.
 - Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
@@ -124,7 +125,7 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Pestaña "Álbum" (`#album`, `pintarAlbum()`), al lado de Batalla. Solo cromos de SOBRE (los cazados no entran).
 - El álbum se monta solo con `PACKPOOL` (`albumLista()`): cada coche nuevo con foto que entre en sobres aparece solo en su página. Numeración seguida por año.
 - Páginas (`ALB_SECC` + `albSeccion()`): Los de todos los días, SUV y todoterrenos, Eléctricos e híbridos, Deportivos, Años 90-2000, Años 70-80, Clásicos (<1970), Leyendas (legendarias).
-- Pegar: botón "¡Pégalo!" o "Pegar los N que tengo" (`albPegar`). La carta pegada lleva `pegada:true` y se apunta en `meta.album`. DECISIÓN de Pedro: los pegados se BLOQUEAN: no salen en el mercadillo (`tradables`) ni se pueden apostar a muerte/extremo (`battlePoolMine(apuesta)`); en amistosas sí se juegan.
+- Pegar: botón "¡Pégalo!" o "Pegar los N que tengo" (`albPegar`): se apunta en `meta.album` y se queda pegado PARA SIEMPRE. DECISIÓN de Pedro (13-12-2026, antes se bloqueaban): la carta pegada se sigue pudiendo usar, cambiar y apostar (ya no se usa `pegada`).
 - Premios (`ALB_PREMIO`/`ALB_PAGINA`, marca `meta.claimed["alb:<pagina>"]`): página completa = sobre plata; Clásicos = oro; Leyendas = diamante; álbum entero = campeón (`alb:todo`). OJO economía de carreras: son sobres gratis.
 - Aviso rojo en la pestaña (`#alb-b`) con los que se pueden pegar.
 
@@ -134,6 +135,15 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Ganar a la máquina: máx. 2 sobres/día (`SOBRES_BATALLA_DIA`, antes 3).
 - Coches que aún no tienes: `ALB_NUEVO=1` (antes salían 6 veces más que uno sin repetir); los repetidos siguen bajando.
 - Simulación (jugador muy activo, todos los retos): antes ~46 cromos/día, páginas en 4-10 días y álbum en ~35 días; ahora ~24 cromos/día, páginas en 2-3 semanas y álbum (Leyendas) en ~2,5 meses. Para ajustar: `cartas` de `SOBRES`, `ALB_NUEVO`, `SOBRES_BATALLA_DIA`, `ALB_PAGINA`.
+
+## Cambios del 13-12-2026 (lista de Pedro)
+- Un coche, un cazador: `supabase/matriculas.sql` (tabla `kurcar_matriculas` con la huella `h` de la matrícula, nunca la matrícula; `kurcar_matricula_reservar(huella)` → 'tuya'/'otro', máx. 40 nuevas/día). Al ejecutarlo apunta los coches ya cazados (el primero se lo queda). En `cazarImagen`, antes de tapar la matrícula. Si el SQL no está o falla, la caza sigue (no bloquea).
+- Etiquetas: el número grande de la carta es la MEDIA (pone "media" debajo); mito 1 = "Histórico" (antes "Clásico", se confundía con la época). La sección de Retos es "Tus cazados".
+- Quitado el modo "Dos jugadores en este móvil" (el código `M.pvp` sigue).
+- Compartir cromo: botón "Compartir" en la carta ampliada → `imagenCarta(c)` dibuja una imagen 1080x1350 y `compartirCarta` abre el menú de compartir del móvil (o descarga + WhatsApp con texto).
+- Ubicación (opcional): casilla "Apuntar dónde cazo cada coche" en Cazar (`kurcar-geo`). `lugarActual()` pide la posición, la redondea y pregunta el barrio/pueblo a OpenStreetMap Nominatim (en la CSP). Se guarda SOLO el nombre (`c.lugar`), y en Madrid pone sola la zona (`ZONAS`). No viaja en partidas en línea ni mercadillo.
+- Avisos en el móvil (push): `supabase/avisos.sql` + función `supabase/functions/kurcar-avisos/index.ts` (cifrado Web Push hecho a mano con WebCrypto, probado; crea sola sus llaves VAPID en `kurcar_push_claves`; usa `SUPABASE_SERVICE_ROLE_KEY`, que Supabase pone solo). Cliente: objeto `Avisos` (diálogo de cuenta → "Avisos en el móvil", y botón en la espera de partida en línea). Tras cada jugada en línea / aceptar un cambio, `Avisos.avisar(tipo,id)`; la base de datos decide a quién avisar (`kurcar_aviso_preparar`) y no repite. Mientras alguien mira la partida (`Avisos.activo()` cada 25 s → `kurcar_push_activo`), no se le avisa. `sw.js` (VERSION kurcar-v2) enseña el aviso. En iPhone solo con Kurcar instalado (iOS 16.4+). Idea pendiente: aviso diario de sobres gratis (necesita tareas programadas en Supabase).
+- Para que funcione todo esto, Pedro tiene que pegar en Supabase: `recuperar.sql`, `matriculas.sql`, `avisos.sql`, y crear la función `kurcar-avisos`.
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).

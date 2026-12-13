@@ -2,7 +2,7 @@
 // - La página siempre se pide a internet primero, para tener la última versión; si no hay conexión, se usa la guardada.
 // - Las fotos, iconos y la librería se guardan para que carguen rápido y sin gastar datos.
 // - Nunca toca lo que va a Supabase ni a otras webs (cuentas, cartas, IA): eso va siempre directo.
-const VERSION = "kurcar-v1";
+const VERSION = "kurcar-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "vendor/supabase-js-2.118.0.js", "iconos/icono-192.png"])).catch(() => {}));
@@ -35,4 +35,28 @@ self.addEventListener("fetch", (e) => {
       return r;
     })));
   }
+});
+
+// Avisos en el móvil (los manda la función de Supabase "kurcar-avisos").
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { texto: e.data ? e.data.text() : "" }; }
+  const titulo = String(d.titulo || "Kurcar").slice(0, 80);
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: String(d.texto || "").slice(0, 200),
+    icon: "iconos/icono-192.png",
+    badge: "iconos/icono-192.png",
+    tag: String(d.etiqueta || "kurcar"),
+    renotify: true,
+    data: { url: "./" },
+  }));
+});
+
+// Al tocar el aviso: si Kurcar ya está abierto se pone delante; si no, se abre.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
+    for (const w of ws) if ("focus" in w) return w.focus();
+    return self.clients.openWindow(new URL("./", self.registration.scope).href);
+  }));
 });
