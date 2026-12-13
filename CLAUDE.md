@@ -65,8 +65,9 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Máquina "lista" (06-12-2026, objeto `CPU` en `index.html`, sin IA de internet): no ve las cartas escondidas; recuerda las enseñadas, guarda sus buenas cartas, defiende con la justa y sacrifica cuando un duelo está perdido. Comentarios 🤖 bajo el resultado del duelo.
   - Bajada de dificultad (07-12-2026, Pedro: que la gente se pique entre ellos, no contra la máquina): la máquina elige sus 5 DESPUÉS que el jugador (`manoMaquina()`), al azar entre coches de la misma media que la mano del jugador en esa batalla (antes: sus 5 mejores cartas), y se equivoca a propósito un 30 % de las jugadas (`CPU.FALLO`). Ya no usa `CPU.mano`. Simulación por batalla contra un jugador sencillo: antes la máquina ganaba ~55-85 %; ahora el jugador gana ~50 %, la máquina ~35 % y el resto empates. Para ajustar: subir/bajar `CPU.FALLO`.
 
-## Temporadas (empezar de cero) — 05-12-2026
-- `const TEMPORADA=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
+## Puesta a cero (empezar de cero) — 05-12-2026
+- OJO: antes se llamaba "temporada"; ahora es `const PUESTA_CERO=2` (se guarda en `meta.temporada`, nombre antiguo). NO es lo mismo que las temporadas del álbum (abajo).
+- `const PUESTA_CERO=2` en `index.html`. Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
 - Las cartas de regalo (`STARTER`) ya NO están en la colección de nadie; siguen en el catálogo de sobres y en las barajas rivales.
 - `supabase/temporada2.sql` borra cartas, progreso y ofertas de todos (se ejecutó/ejecuta a mano). Para otra puesta a cero: subir TEMPORADA y, si se quiere, un SQL igual.
 
@@ -154,6 +155,15 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Simulación (`sim2.js` del scratchpad): jugador muy activo (2 victorias/día, todos los retos y la hazaña semanal) ~19 cromos/día, nivel 10 en 10 días, 25 en ~2 meses; todo menos Leyendas en ~7 semanas; Leyendas ~1,5 años; ~3 legendarios/mes. Jugador normal (sin retos difíciles semanales): ~11 cromos/día, páginas con épicas tardan más de un año, ~0,1 legendarios/mes. Mandos: `odds` de `SOBRES`, `PREMIO_MAQUINA`, `premioNivel`, `XP`, `ALB_NUEVO`.
 - OJO carreras: cuando se compren sobres con km/€, ajustar precios a esta economía.
 - 2.ª versión (14-12-2026, Pedro: "no puede costar un año tener cartas buenas"): SIN sobres gratis diarios (`DAILY_PACKS=0`). Lote de bienvenida al abrir cuenta (`SOBRES_INICIO`): sobre de bienvenida de 12 (1 épica, 2 raras, 9 comunes; ya sin legendaria) + 2 de plata. Retos de hoy: 2 cromos cada uno (fácil con suerte de básico, difícil de bronce) y completar los 3 (`t:<fecha>`) = sobre de plata. Cada día: "Caza 2 coches" + un reto de batalla (r15/r16) + otro al azar. Plata 72/22/5,8/0,2 y oro 55/32/12,5/0,5. Niveles: bronce; cada 5 oro; cada 10 diamante; cada 25 legendario. Simulación (`sim3.js`): jugador normal (retos + 2 batallas fáciles) ~16 cromos/día, nivel 10 en 11 días, 25 en ~2 meses, páginas comunes en ~2 semanas, páginas con épicas en 3-4 meses, todo menos Leyendas en ~5 meses, ~1 legendario cada 3 meses; muy activo: todo menos Leyendas en ~5 semanas.
+
+## Temporadas del álbum y pase de temporada (13-12-2026, idea de Pedro)
+- Cada temporada dura 45 días (`TEMP_INICIO="2026-12-13"`, `TEMP_DIAS`). Temporada 1: 13-12-2026 → 26-01-2027; la 2 empieza el 27-01-2027. `TEMP_HOY`, `tempFin(t)`, `tempQuedan()`.
+- Temporada 1 = los 181 coches con foto el 13-12-2026 (congelados en `herramientas/temporada1.txt`, no tocar). Cada coche nuevo, o viejo que consiga foto, va a la temporada SIGUIENTE: se apunta en `TEMP_COCHE` ("Marca Modelo": N). `node herramientas/temporadas.js` dice qué N poner y avisa si alguno se cuela ("SIN TEMPORADA").
+- `PACKPOOL_TODO` = todos los coches con foto; `PACKPOOL` = solo los de temporadas ya empezadas (sobres, álbum, rivales, mercadillo). Desde la temporada 2, 7 de cada 10 cromos son de la temporada nueva (`TEMP_NUEVOS`).
+- Álbum por temporada (`albumLista(t)`, selector de temporadas en la pestaña, numerado desde 1 en cada una). Los de antes se pueden seguir pegando siempre. Premios: temporada 1 con las marcas de siempre (`alb:<pagina>`), las demás `alb<t>:<pagina>` (`albClave`). Nadie pierde cartas.
+- Pase de temporada (gratis): 40 escalones, uno cada 250 XP ganados en la temporada (`PASE_ESC`, `PASE_XP`, `meta.pase={t,base,hecho}`); un jugador normal sube ~1 al día. Premios (`pasePremio`): 1 cromo; cada 5 bronce; cada 10 plata; el 40 sobre legendario. Cuadro `#pase` en Retos. Se reinicia cada temporada (el nivel no).
+- La tarea de cada noche añade 3 coches/noche (unos 135 por temporada) y los apunta en la temporada siguiente.
+- OJO carreras/tienda: se podrán vender sobres de temporadas antiguas a otro precio.
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).

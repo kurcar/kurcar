@@ -28,6 +28,8 @@
 .tabbar{grid-template-columns:repeat(5,1fr)}
 .alb-b{position:absolute;top:0;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:.62rem;line-height:16px;letter-spacing:0;font-family:var(--f-num)}
 .alb-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:16px}
+.alb-tempo{margin-top:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--table-2);font-size:13px}.alb-tempo span{opacity:.8}
+.alb-temps{display:flex;gap:6px;margin-top:14px;overflow-x:auto}.alb-temps button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;position:relative}.alb-temps button[aria-selected=true]{background:var(--table-2);font-weight:700}
 .alb-tot{margin:2px 0 0;font-family:var(--f-num);font-size:1.1rem;color:var(--muted)}.alb-tot b{font-size:2rem;color:var(--fg)}
 .alb-barra{height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 14%,transparent);overflow:hidden;margin:8px 0}.alb-barra i{display:block;height:100%;background:#ffc21a}
 .alb-nota{font-size:.78rem;color:var(--muted);margin:6px 0 12px;line-height:1.4}
@@ -488,6 +490,7 @@ header .wrap{padding-block:0}
 .ol-row input:focus{outline:2px solid var(--code);outline-offset:1px}
 .ol-txt{margin:0;font-size:.95rem;line-height:1.45}
 .nivel{display:flex;gap:14px;align-items:center;background:var(--table-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.pase{background:var(--table-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;gap:6px}.pase:empty{display:none}.pase-cab{display:flex;justify-content:space-between;align-items:baseline}.pase-cab small{opacity:.75}.pase .p{height:8px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden}.pase .p i{display:block;height:100%;background:#ffd23f}.pase-fila{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:4px 0}.pase-e{height:18px;border-radius:4px;background:rgba(128,128,128,.18);font-size:9px;display:flex;align-items:center;justify-content:center;opacity:.8}.pase-e.gordo{outline:2px solid var(--sc);outline-offset:-2px}.pase-e.ok{background:var(--sc);color:#111;opacity:1}.pase>small{opacity:.8;font-size:12px}
 .nv-n{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:64px;height:64px;border-radius:50%;background:var(--code);color:#fff;font-family:var(--f-num);font-size:1.8rem;line-height:1}
 .nv-n small{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:2px}
 .nv-d{flex:1;display:grid;gap:5px;font-size:.9rem;min-width:0}
@@ -1668,6 +1671,7 @@ body.mom-open{overflow:hidden}
 
   <section id="retos" hidden>
     <div class="nivel" id="nivel"></div>
+    <div class="pase" id="pase"></div>
     <div id="packs"></div>
     <div class="streak"><b id="streak">0</b><p id="streak-txt"></p></div>
     <h2>Retos de hoy <small id="today"></small></h2>
@@ -2288,7 +2292,7 @@ function juntarMeta(nube,local){
   if(!nube)return local;if(!local)return nube;
   const diaDe=p=>p.id.slice(2,p.id.lastIndexOf("-")); /* los sobres diarios se llaman d-AAAA-MM-DD-n */
   const ids=new Set((nube.packs||[]).map(p=>p.id));
-  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(String(p.id||"").startsWith("bienvenida-")&&(nube.temporada||1)>=TEMPORADA)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
+  const extra=(local.packs||[]).filter(p=>p&&!ids.has(p.id)&&!(String(p.id||"").startsWith("bienvenida-")&&(nube.temporada||1)>=PUESTA_CERO)&&!(p.daily&&nube.claimed&&nube.claimed["daily:"+diaDe(p)]));
   return {...nube,claimed:{...(local.claimed||{}),...(nube.claimed||{})},album:{...(local.album||{}),...(nube.album||{})},packs:[...(nube.packs||[]),...extra]}}
 
 async function cargarDelNavegador(){
@@ -2310,18 +2314,18 @@ async function cargarDeLaNube(){
     return {cartas:[...nube.cartas,...nuevas],meta:m}}
   return nube}
 
-/* ---------- temporadas: empezar de cero ----------
-   Al subir TEMPORADA, todos los jugadores empiezan sin cartas (en la nube y en el navegador)
-   y reciben un sobre de bienvenida. Temporada 2: puesta a cero del 05-12-2026 (petición de Pedro). */
-const TEMPORADA=2;
-const SOBRE_BIENVENIDA={id:"bienvenida-t"+TEMPORADA,kind:"bienvenida"};
+/* ---------- puesta a cero: empezar de cero (antes se llamaba "temporada"; NO confundir con las temporadas del álbum) ----------
+   Al subir PUESTA_CERO, todos los jugadores empiezan sin cartas (en la nube y en el navegador)
+   y reciben un sobre de bienvenida. Puesta a cero 2: 05-12-2026 (petición de Pedro). Se guarda en meta.temporada (nombre antiguo). */
+const PUESTA_CERO=2;
+const SOBRE_BIENVENIDA={id:"bienvenida-t"+PUESTA_CERO,kind:"bienvenida"};
 /* lote de bienvenida (14-12-2026): el sobre grande + 2 de plata, para poder jugar las primeras categorías desde el primer día */
-const SOBRES_INICIO=[SOBRE_BIENVENIDA,{id:"bienvenida-t"+TEMPORADA+"-2",kind:"plata"},{id:"bienvenida-t"+TEMPORADA+"-3",kind:"plata"}];
+const SOBRES_INICIO=[SOBRE_BIENVENIDA,{id:"bienvenida-t"+PUESTA_CERO+"-2",kind:"plata"},{id:"bienvenida-t"+PUESTA_CERO+"-3",kind:"plata"}];
 async function borrarTemporadaVieja(almacen,r){
-  if(r.meta&&(r.meta.temporada||1)>=TEMPORADA)return r;
+  if(r.meta&&(r.meta.temporada||1)>=PUESTA_CERO)return r;
   const ids=(r.cartas||[]).map(c=>c&&c.id).filter(Boolean);
   if(ids.length)await almacen.vaciar(ids);
-  const m={temporada:TEMPORADA,packs:SOBRES_INICIO.map(p=>({...p})),claimed:{["bienvenida:"+TEMPORADA]:true}};
+  const m={temporada:PUESTA_CERO,packs:SOBRES_INICIO.map(p=>({...p})),claimed:{["bienvenida:"+PUESTA_CERO]:true}};
   await almacen.guardarMeta(metaCompleta(m));
   return {cartas:[],meta:m}}
 
@@ -2434,43 +2438,55 @@ function albSeccion(c){const y=+c.anio||2020,t=c.tipo||"",n=(c.modelo||"")+" "+(
   if(c.rareza==="legendaria")return "leyendas";if(y<1970)return "clasicos";if(y<1990)return "7080";if(y<2010)return "9000";
   if(t==="electrico"||/hybrid|h[ií]brido|\bhev\b|phev|\bev\b|electric|e-tron|\d{2,3}h\b/i.test(n))return "verdes";
   if(t==="deportivo"||t==="roadster"||c.rareza==="epica"||c.rareza==="rara")return "deportivos";if(t==="suv"||t==="4x4"||t==="pickup")return "suv";return "diario"}
-let ALBUM=null;
-function albumLista(){if(ALBUM)return ALBUM;const g={};ALB_SECC.forEach(([id])=>g[id]=[]);const vistos=new Set();
-  PACKPOOL.forEach(c=>{const k=kOf(c);if(vistos.has(k))return;vistos.add(k);g[albSeccion(c)].push({...c,k})});
+let ALBUM={};
+/* álbum de la temporada t (por defecto la que estás mirando): solo sus coches, numerados desde el 1 */
+function albumLista(t){t=t||AL.temp||TEMP_HOY;if(ALBUM[t])return ALBUM[t];const g={};ALB_SECC.forEach(([id])=>g[id]=[]);const vistos=new Set();
+  PACKPOOL.filter(c=>tempDe(c)===t).forEach(c=>{const k=kOf(c);if(vistos.has(k))return;vistos.add(k);g[albSeccion(c)].push({...c,k})});
   let num=0;const secc=ALB_SECC.map(([id,nom])=>{const cars=g[id].sort((a,b)=>(a.anio||0)-(b.anio||0)||kOf(a).localeCompare(kOf(b),"es")).map(c=>({...c,num:++num}));return {id,nom,cars}}).filter(x=>x.cars.length);
-  return ALBUM={secc,total:num}}
-const AL={sec:null,anim:null};
+  return ALBUM[t]={t,secc,total:num}}
+/* marcas de premio: la temporada 1 conserva las de siempre (alb:diario…); las demás, alb2:diario… */
+const albClave=(t,x)=>(t===1?"alb:":"alb"+t+":")+x;
+const AL={sec:null,anim:null,temp:null};
 const albPegadas=()=>meta?(meta.album||(meta.album={})):{};
 /* cromos de sobre que tienes y aún no están pegados: uno por coche */
 function albPegables(){const pg=albPegadas(),out={};mine.forEach(c=>{const k=kOf(c);if(c.premio&&!c.h&&!pg[k]&&!out[k])out[k]=c});return out}
-function albCuenta(){const A=albumLista(),pg=albPegadas();let n=0;A.secc.forEach(s=>s.cars.forEach(c=>{if(pg[c.k])n++}));return n}
-function albAviso(){const b=$("#alb-b");if(!b||!meta)return;const n=Object.keys(albPegables()).filter(k=>albumLista().secc.some(s=>s.cars.some(c=>c.k===k))).length;b.hidden=!n;b.textContent=n>9?"9+":n}
+function albCuenta(t){const A=albumLista(t),pg=albPegadas();let n=0;A.secc.forEach(s=>s.cars.forEach(c=>{if(pg[c.k])n++}));return n}
+const albEn=(k,t)=>albumLista(t).secc.some(s=>s.cars.some(c=>c.k===k));
+const albTemps=()=>Array.from({length:TEMP_HOY},(_,i)=>i+1);
+function albAviso(){const b=$("#alb-b");if(!b||!meta)return;const n=Object.keys(albPegables()).filter(k=>albTemps().some(t=>albEn(k,t))).length;b.hidden=!n;b.textContent=n>9?"9+":n}
 async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(),dis=albPegables(),hechas=[];
   for(const k of keys){const c=dis[k];if(!c||pg[k])continue;pg[k]=Date.now();hechas.push(k)}
   if(!hechas.length)return;
-  /* premios: página completa y álbum entero (una vez cada uno) */
-  const A=albumLista(),premios=[];meta.claimed=meta.claimed||{};
-  A.secc.forEach(s=>{if(!meta.claimed["alb:"+s.id]&&s.cars.every(c=>pg[c.k])){meta.claimed["alb:"+s.id]=Date.now();const kind=ALB_PREMIO[s.id]||ALB_PAGINA;meta.packs=[...(meta.packs||[]),{id:"alb-"+s.id+"-"+Date.now().toString(36),kind}];premios.push(`Página «${s.nom}» completa: ${sobreDe(kind).n.toLowerCase()}`)}});
-  /* sin contar Leyendas: un sobre legendario (un legendario seguro) */
-  if(!meta.claimed["alb:casi"]&&A.secc.filter(s=>s.id!=="leyendas").every(s=>s.cars.every(c=>pg[c.k]))){meta.claimed["alb:casi"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"alb-casi-"+Date.now().toString(36),kind:"legendario"}];premios.push(`¡Álbum completo salvo las Leyendas! ${sobreDe("legendario").n}: un legendario seguro`)}
-  if(!meta.claimed["alb:todo"]&&A.secc.every(s=>s.cars.every(c=>pg[c.k]))){meta.claimed["alb:todo"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"alb-todo-"+Date.now().toString(36),kind:ALB_TODO}];premios.push(`¡ÁLBUM COMPLETO! ${sobreDe(ALB_TODO).n}`)}
+  /* premios de cada temporada: página completa y álbum entero (una vez cada uno) */
+  const premios=[];meta.claimed=meta.claimed||{};const dar=(clave,kind,txt)=>{meta.claimed[clave]=Date.now();meta.packs=[...(meta.packs||[]),{id:clave.replace(/:/g,"-")+"-"+Date.now().toString(36),kind}];premios.push(txt)};
+  for(const t of albTemps()){const A=albumLista(t),T=TEMP_HOY>1?` (temporada ${t})`:"";if(!A.total)continue;
+    A.secc.forEach(s=>{if(!meta.claimed[albClave(t,s.id)]&&s.cars.every(c=>pg[c.k])){const kind=ALB_PREMIO[s.id]||ALB_PAGINA;dar(albClave(t,s.id),kind,`Página «${s.nom}»${T} completa: ${sobreDe(kind).n.toLowerCase()}`)}});
+    /* sin contar Leyendas: un sobre legendario (un legendario seguro) */
+    if(!meta.claimed[albClave(t,"casi")]&&A.secc.filter(s=>s.id!=="leyendas").every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"casi"),"legendario",`¡Álbum${T} completo salvo las Leyendas! ${sobreDe("legendario").n}: un legendario seguro`);
+    if(!meta.claimed[albClave(t,"todo")]&&A.secc.every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"todo"),ALB_TODO,`¡ÁLBUM${T.toUpperCase()} COMPLETO! ${sobreDe(ALB_TODO).n}`)}
   await saveMeta();AL.anim=new Set(hechas);try{render()}catch(_){}pintarAlbum();
   if(premios.length)avisoFlotante("¡Premio del álbum!",premios.join(" · ")+". Lo tienes en Retos.");
   else avisoFlotante(hechas.length>1?`${hechas.length} cromos pegados`:"Cromo pegado",hechas.length>1?"Ya están en su sitio del álbum.":"Ya está en su sitio del álbum.")}
-function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;const A=albumLista(),pg=albPegadas(),dis=albPegables(),hay=A.secc.flatMap(s=>s.cars).filter(c=>dis[c.k]);
+const fechaCorta=k=>{const [y,m,d]=k.split("-").map(Number);return d+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][m-1]+(y!==new Date().getFullYear()?" de "+y:"")};
+function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;if(!AL.temp||AL.temp>TEMP_HOY)AL.temp=TEMP_HOY;const T=AL.temp;
+  const A=albumLista(T),pg=albPegadas(),dis=albPegables(),hay=A.secc.flatMap(s=>s.cars).filter(c=>dis[c.k]);
   if(!AL.sec||!A.secc.some(s=>s.id===AL.sec))AL.sec=(A.secc.find(s=>s.cars.some(c=>dis[c.k]))||A.secc[0]).id;
-  const s=A.secc.find(x=>x.id===AL.sec),n=albCuenta(),hechas=s.cars.filter(c=>pg[c.k]).length,cromos=[];
+  const s=A.secc.find(x=>x.id===AL.sec),n=albCuenta(T),hechas=s.cars.filter(c=>pg[c.k]).length,cromos=[];
+  const q=tempQuedan(),esperan=new Set(PACKPOOL_TODO.filter(c=>tempDe(c)>TEMP_HOY).map(kOf)).size;
+  const temps=TEMP_HOY>1?`<div class="alb-temps" role="tablist">${albTemps().reverse().map(t=>{const d=Object.keys(dis).some(k=>albEn(k,t));return `<button role="tab" aria-selected="${t===T}" data-temp="${t}">Temporada ${t}${t===TEMP_HOY?" · ahora":""}${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>`:"";
   const slot=c=>{if(pg[c.k]){const own=mine.find(x=>x.premio&&!x.h&&kOf(x)===c.k)||c;cromos.push(own);return `<div class="alb-slot pegado r-${esc(c.rareza)}${AL.anim&&AL.anim.has(c.k)?" cae":""}"><span class="alb-num">${c.num}</span>${miniHTML(own)}</div>`}
     if(dis[c.k])return `<button class="alb-slot libre r-${esc(c.rareza)}" data-pegar="${esc(c.k)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span><b class="alb-go">¡Pégalo!</b></button>`;
     return `<div class="alb-slot vacio r-${esc(c.rareza)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span></div>`};
-  box.innerHTML=`<div class="alb-cab"><div><p class="label" style="margin:0">Álbum de cromos</p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
+  box.innerHTML=`${temps}<div class="alb-tempo"><b>Temporada ${TEMP_HOY}</b> · ${q===1?"último día":`quedan ${q} días`} (hasta el ${fechaCorta(tempFin(TEMP_HOY))})${esperan?` · <span>${esperan===1?"1 coche nuevo espera":esperan+" coches nuevos esperan"} a la temporada ${TEMP_HOY+1}</span>`:""}</div>
+    <div class="alb-cab"><div><p class="label" style="margin:0">Álbum de la temporada ${T}</p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
       ${hay.length?`<button class="btn small" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}</div>
     <div class="alb-barra"><i style="width:${Math.round(n/A.total*100)}%"></i></div>
-    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Una vez pegado, se queda en tu álbum para siempre, y la carta la sigues pudiendo usar, cambiar y apostar. Cada página completa da un sobre de plata (Clásicos, de oro; Leyendas, de diamante) y el álbum entero, el sobre campeón.</p>
+    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Una vez pegado, se queda en tu álbum para siempre, y la carta la sigues pudiendo usar, cambiar y apostar. Cada página completa da un sobre de plata (Clásicos, de oro; Leyendas, de diamante) y el álbum entero, el sobre campeón. Cada temporada trae un álbum nuevo con los coches nuevos; los álbumes de antes se pueden seguir completando siempre.</p>
     <div class="alb-secc" role="tablist">${A.secc.map(x=>{const h=x.cars.filter(c=>pg[c.k]).length,d=x.cars.some(c=>dis[c.k]);return `<button role="tab" aria-selected="${x.id===AL.sec}" data-sec="${x.id}">${esc(x.nom)} <small>${h}/${x.cars.length}</small>${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>
-    <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed["alb:"+s.id]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
+    <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed[albClave(T,s.id)]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
       <div class="alb-grid">${s.cars.map(slot).join("")}</div></div>`;
   AL.anim=null;addLens(box.querySelector(".alb-grid"),cromos);
+  box.querySelectorAll("[data-temp]").forEach(b=>b.onclick=()=>{AL.temp=+b.dataset.temp;AL.sec=null;pintarAlbum()});
   box.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{AL.sec=b.dataset.sec;pintarAlbum();b.scrollIntoView?.({inline:"center",block:"nearest"})});
   box.querySelectorAll("[data-pegar]").forEach(b=>b.onclick=()=>{b.disabled=true;albPegar([b.dataset.pegar])});
   const t=$("#alb-todos");if(t)t.onclick=()=>{t.disabled=true;albPegar(hay.map(c=>c.k))};albAviso()}
@@ -3085,7 +3101,7 @@ function iniXP(){if(!meta||typeof meta.xp==="number")return;const retos=Object.k
 let xpTimer=null;
 function ganarXP(n){if(!meta||!n)return;iniXP();meta.xp+=n;const ahora=nivelDe(meta.xp).n,antes=meta.nivelPremio||1;
   if(ahora>antes){for(let l=antes+1;l<=ahora;l++)meta.packs=[...(meta.packs||[]),{id:"n"+l+"-"+Date.now().toString(36),kind:premioNivel(l)}];meta.nivelPremio=ahora;avisoNivel(ahora)}
-  try{pintarNivel()}catch(_){}clearTimeout(xpTimer);xpTimer=setTimeout(()=>{saveMeta().catch(()=>{});subirXP()},1200)}
+  try{paseRevisar()}catch(_){}try{pintarNivel()}catch(_){}clearTimeout(xpTimer);xpTimer=setTimeout(()=>{saveMeta().catch(()=>{});subirXP()},1200)}
 async function subirXP(){if(!cuenta||typeof sb==="undefined"||!sb||typeof meta?.xp!=="number")return;try{await sb.rpc("kurcar_guardar_xp",{xp:meta.xp})}catch(_){}}
 function avisoFlotante(tit,txt){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
   el.innerHTML=`<b>${esc(tit)}</b><span>${esc(txt)}</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
@@ -3094,7 +3110,29 @@ function avisoNivel(n){avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNi
 let xpSubido=false;
 function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
   const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(sobreDe(premioNivel(v.n+1)).n.toLowerCase())}. Ganas XP cazando, abriendo sobres, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
+  try{pintarPase()}catch(_){}
   if(!xpSubido&&cuenta){xpSubido=true;setTimeout(subirXP,3000)}}
+/* ===== PASE DE TEMPORADA (13-12-2026, gratis) =====
+   40 escalones por temporada; cada PASE_XP de experiencia ganada en la temporada sube uno (un jugador normal, ~1 al día).
+   Premios: 1 cromo; cada 5, sobre de bronce; cada 10, de plata; el 40, sobre legendario. Se empieza de cero cada temporada (el nivel no). */
+const PASE_ESC=40,PASE_XP=250;
+const pasePremio=n=>n===PASE_ESC?{kind:"legendario"}:n%10===0?{kind:"plata"}:n%5===0?{kind:"bronce"}:{kind:"normal",cartas:1};
+const pasePremioTxt=n=>{const p=pasePremio(n);return p.cartas===1?"1 cromo":sobreDe(p.kind).n.toLowerCase()};
+function paseIni(){if(!meta)return null;iniXP();if(!meta.pase||meta.pase.t!==TEMP_HOY)meta.pase={t:TEMP_HOY,base:meta.xp,hecho:0};return meta.pase}
+function paseVer(){const P=paseIni();if(!P)return null;const xp=Math.max(0,meta.xp-P.base),esc=Math.min(PASE_ESC,Math.floor(xp/PASE_XP));return {...P,xp,esc,dentro:esc>=PASE_ESC?PASE_XP:xp-esc*PASE_XP}}
+/* da los premios de los escalones nuevos (lo llama ganarXP) */
+function paseRevisar(){const v=paseVer();if(!v||v.esc<=v.hecho)return;const dados=[];
+  for(let n=v.hecho+1;n<=v.esc;n++){meta.packs=[...(meta.packs||[]),{id:"pase"+v.t+"-"+n,...pasePremio(n)}];dados.push(n)}
+  meta.pase.hecho=v.esc;const u=dados[dados.length-1];
+  avisoFlotante(`Pase de temporada: escalón ${u}`,`Premio: ${dados.length>1?dados.length+" premios":pasePremioTxt(u)}. Lo tienes en Retos.`)}
+function pintarPase(){const el=$("#pase"),v=paseVer();if(!el||!v)return;const q=tempQuedan();
+  const sig=v.esc<PASE_ESC?`Siguiente (${v.esc+1}): <b>${esc(pasePremioTxt(v.esc+1))}</b> · ${v.dentro} / ${PASE_XP} XP`:"¡Pase completo! Has conseguido todos los premios de esta temporada.";
+  el.innerHTML=`<div class="pase-cab"><b>Pase de temporada ${v.t}</b><small>${q===1?"último día":`quedan ${q} días`}</small></div>
+    <div class="pase-esc">Escalón <b>${v.esc}</b> / ${PASE_ESC}</div><div class="p"><i style="width:${v.esc>=PASE_ESC?100:v.dentro/PASE_XP*100}%"></i></div>
+    <small class="pase-sig">${sig}</small>
+    <div class="pase-fila">${Array.from({length:PASE_ESC},(_,i)=>{const n=i+1,p=pasePremio(n);return `<span class="pase-e${n<=v.esc?" ok":""}${p.cartas===1?"":" gordo"}" style="--sc:${sobreDe(p.kind).c}" title="Escalón ${n}: ${esc(pasePremioTxt(n))}">${n%5===0||n===1?n:""}</span>`}).join("")}</div>
+    <small>Gratis. Subes escalones con la misma experiencia que te sube de nivel. Cada escalón da 1 cromo; cada 5, sobre de bronce; cada 10, de plata; y el último, <b>un sobre legendario</b>. Empieza de cero cada temporada.</small>`;
+}
 /* retos difíciles de la semana (sobre diamante) y la hazaña (sobre campeón) */
 function hardTasks(){const s=semana(),k=s.k,dias=new Set(caught().filter(c=>c.t&&weekKey(new Date(c.t))===k).map(c=>dayKey(c.t))).size;
   return [{id:"d1",txt:"Gana 3 batallas a muerte o en extremo",goal:3,v:s.arr||0},{id:"d2",txt:"Gana 2 partidas en línea a otras personas",goal:2,v:s.ol||0},{id:"d3",txt:"Caza coches 5 días distintos",goal:5,v:dias}]
@@ -3168,8 +3206,25 @@ async function claim(key){
 }
 /* ===== Sobres (12-12-2026, Pedro: que cueste más): básico, bronce y plata 3 cromos; oro y leyenda 4; diamante y campeón 5.
    14-12-2026: los retos dan 1 cromo + XP (ver sobrePorReto); los legendarios casi solo en el sobre legendario. ===== */
-/* En los sobres solo entran coches que ya tienen foto real; los demás se irán sumando según lleguen sus fotos */
-const PACKPOOL=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
+/* ===== TEMPORADAS DEL ÁLBUM (13-12-2026, idea de Pedro) =====
+   Cada temporada dura TEMP_DIAS días. La temporada 1 son los coches que tenían foto el 13-12-2026.
+   Los coches nuevos (o que consiguen foto) durante la temporada N se guardan para la N+1: no salen en sobres ni en el álbum hasta entonces.
+   Al empezar una temporada sale su álbum; los de antes se siguen pudiendo pegar y sus coches siguen saliendo en sobres, pero menos (TEMP_NUEVOS).
+   Nadie pierde cartas. Al añadir un coche o una foto: apuntarlo en TEMP_COCHE con la temporada que dice `node herramientas/temporadas.js`. */
+const TEMP_INICIO="2026-12-13",TEMP_DIAS=45,TEMP_NUEVOS=0.7;
+const TEMP_COCHE={ /* "Marca Modelo": temporada (de la 2 en adelante; los que no están aquí son de la 1) */
+};
+const diaN=k=>{const [y,m,d]=String(k).split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const temporadaDe=k=>Math.max(1,1+Math.floor((diaN(k)-diaN(TEMP_INICIO))/TEMP_DIAS));
+const TEMP_HOY=temporadaDe(todayKey());
+/* primer y último día de la temporada t (texto AAAA-MM-DD) */
+const tempDia=n=>new Date(n*864e5).toISOString().slice(0,10);
+const tempIni=t=>tempDia(diaN(TEMP_INICIO)+(t-1)*TEMP_DIAS),tempFin=t=>tempDia(diaN(TEMP_INICIO)+t*TEMP_DIAS-1);
+const tempQuedan=()=>diaN(tempFin(TEMP_HOY))-diaN(todayKey())+1;
+const tempDe=c=>TEMP_COCHE[(c.marca+" "+c.modelo).trim()]||1;
+/* todos los coches con foto real; en los sobres solo los de temporadas ya empezadas */
+const PACKPOOL_TODO=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
+const PACKPOOL=PACKPOOL_TODO.filter(c=>tempDe(c)<=TEMP_HOY);
 /* cuánto más sale un coche que aún no tienes frente a uno repetido (antes 6; bajado el 12-12-2026 para que el álbum cueste más) */
 const ALB_NUEVO=1;
 /* ===== TIPOS DE SOBRE =====
@@ -3195,7 +3250,7 @@ const wpick=o=>{const ks=Object.keys(o);let t=ks.reduce((a,k)=>a+o[k],0),x=Math.
 function rollPack(kind,tier,pack){
   const S=sobreDe(kind),order=["legendaria","epica","rara","comun"];
   /* sobres con coches fijos (promociones) */
-  if(S.coches){const cards=S.coches.map(k=>PACKPOOL.find(p=>(p.marca+" "+p.modelo).trim()===k)).filter(Boolean);
+  if(S.coches){const cards=S.coches.map(k=>PACKPOOL_TODO.find(p=>(p.marca+" "+p.modelo).trim()===k)).filter(Boolean);
     return {tier:cards.reduce((m,c)=>RANK[c.rareza]>RANK[m]?c.rareza:m,"comun"),cards}}
   let rz=S.fijo?S.fijo.slice():Array.from({length:(pack&&pack.cartas)||S.cartas},()=>wpick(S.odds));
   if(S.min&&!rz.some(r=>RANK[r]>=RANK[S.min]))rz[0]=S.min;
@@ -3203,7 +3258,9 @@ function rollPack(kind,tier,pack){
   const used=new Set(),k=c=>c.marca+" "+c.modelo;
   const have={};mine.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});
   /* los coches que aún no tienes salen mucho más; los repetidos, cada vez menos */
-  const take=r=>{const o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p)));if(!o.length)return null;const w=o.map(p=>{const n=have[k(p)]||0;return n?1/(1+n*1.5):ALB_NUEVO});let t=w.reduce((a,b)=>a+b,0),x=Math.random()*t,c=o[0];for(let i=0;i<o.length;i++){if((x-=w[i])<0){c=o[i];break}}used.add(k(c));return c};
+  const take=r=>{let o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p)));if(!o.length)return null;
+    /* desde la temporada 2: 7 de cada 10 cromos de la temporada nueva, 3 de las anteriores */
+    if(TEMP_HOY>1){const nu=o.filter(p=>tempDe(p)===TEMP_HOY),vi=o.filter(p=>tempDe(p)<TEMP_HOY);if(nu.length&&vi.length)o=Math.random()<TEMP_NUEVOS?nu:vi}const w=o.map(p=>{const n=have[k(p)]||0;return n?1/(1+n*1.5):ALB_NUEVO});let t=w.reduce((a,b)=>a+b,0),x=Math.random()*t,c=o[0];for(let i=0;i<o.length;i++){if((x-=w[i])<0){c=o[i];break}}used.add(k(c));return c};
   /* si no queda ningún coche de esa rareza, baja a la siguiente */
   const cards=[];for(const r of rz){let c=null;for(let x=order.indexOf(r);x<4&&!c;x++)c=take(order[x]);if(c)cards.push(c)}
   cards.sort((a,b)=>(RANK[a.rareza]-RANK[b.rareza])||(media(a)-media(b)));
