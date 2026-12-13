@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Kurcar">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://nominatim.openstreetmap.org https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
@@ -143,6 +143,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted);max-width:330px;width:100%}
 .zone{display:grid;gap:4px;justify-items:center}
+.geo-op{display:flex;gap:8px;align-items:flex-start;justify-content:center;margin:8px auto 0;max-width:340px;font-size:.88rem;line-height:1.3;text-align:left;cursor:pointer}.geo-op input{margin-top:3px;width:18px;height:18px;flex:none}.geo-op small{display:block;opacity:.7}
 .zone select{font:inherit;font-weight:700;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--table-2);color:var(--fg);max-width:100%}
 .streak{display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:14px 16px}
 .streak b{font-family:var(--f-display);font-weight:900;font-stretch:115%;font-style:italic;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
@@ -1643,6 +1644,7 @@ body.mom-open{overflow:hidden}
         <input type="file" id="photo" accept="image/*" capture="environment">
       </label>
       <div class="zone"><label class="label" for="zona">Zona de caza</label><select id="zona"></select></div>
+      <label class="geo-op"><input type="checkbox" id="geo"> <span>Apuntar dónde cazo cada coche <small>(el barrio o pueblo, con permiso del móvil)</small></span></label>
       <div class="status" id="status" aria-live="polite"></div>
       <div id="fresh"></div>
       <div class="pend" id="pend" hidden></div>
@@ -2103,7 +2105,7 @@ function cardHTML(c,o={}){
     <p class="blurb">${esc(c.frase)}</p>
     <div class="specs">${specs}</div>
     ${MODO_CARRERAS?`<div class="c-odo"><span>Cuentakilómetros</span><b>${typeof odoHTML==="function"?odoHTML(kmCard(c)):"000000"}</b><em>km</em></div>`:""}
-    ${c.premio?`<div class="where">Carta de premio · ${dayLabel(c.t)}</div>`:c.t?`<div class="where">Cazado${c.zona?" en "+esc(c.zona):""} · ${dayLabel(c.t)}</div>`:""}
+    ${c.premio?`<div class="where">Carta de premio · ${dayLabel(c.t)}</div>`:c.t?`<div class="where">Cazado${(c.lugar||c.zona)?" en "+esc(c.lugar||c.zona):""} · ${dayLabel(c.t)}</div>`:""}
   </article>`;
 }
 
@@ -2624,7 +2626,7 @@ async function reintentarPendientes(manual){
       let img;try{img=await loadImg(blobDeDataURL(p.foto))}catch(_){await Pendientes.borrar(p.id);continue}
       cazasHoy().n++;saveMeta().catch(()=>{});try{renderToday()}catch(_){}
       try{
-        const res=await cazarImagen(img,p.zona||"",p.t||Date.now());await Pendientes.borrar(p.id);
+        const res=await cazarImagen(img,p.zona||"",p.t||Date.now(),p.lugar?{lugar:String(p.lugar).slice(0,60),zona:p.lzona||""}:null);await Pendientes.borrar(p.id);
         if(res.c){ganarXP(XP.caza);render();historiaDeFondo(res.c);avisoFlotante("¡Caza pendiente lista!",`Tu ${res.c.marca} ${res.c.modelo} ya es una carta del garaje.`);try{if($("#rv").hidden&&$("#game").hidden&&!document.hidden)showReveal(res.c,"¡Caza pendiente lista!")}catch(_){}}
         else if(res.own){render();avisoFlotante("Caza pendiente",res.msg)}
         else avisoFlotante("Una caza pendiente no ha valido",res.mal);
@@ -2639,7 +2641,25 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout
 /* El corazón de la caza: manda la foto a la IA y, si todo va bien, guarda la carta.
    Devuelve {c,same} (carta nueva), {own,msg} (coche que ya era tuyo: foto cambiada) o {mal:"motivo"} (la foto no vale).
    Si la IA no contesta, lanza el error (y la caza puede quedarse pendiente para más tarde). */
-async function cazarImagen(img,zona,t0){
+/* Ubicación de la caza (opcional, el jugador la activa): se pregunta la posición al móvil, se redondea
+   y OpenStreetMap (Nominatim) dice el barrio y el pueblo. Solo se guarda el nombre del sitio, nunca la posición. */
+const GEO_KEY="kurcar-geo";
+function geoActivo(){try{return localStorage.getItem(GEO_KEY)==="1"}catch(_){return false}}
+function posicion(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko(new Error("sin_gps"));
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),ko,{enableHighAccuracy:false,timeout:12000,maximumAge:10*60*1000})})}
+async function lugarActual(){if(!geoActivo())return null;
+  try{const co=await posicion();const r3=v=>Math.round(v*1000)/1000;
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),8000);
+    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=es&lat=${r3(co.latitude)}&lon=${r3(co.longitude)}`,{signal:ctl.signal,referrerPolicy:"strict-origin-when-cross-origin"});clearTimeout(tm);
+    if(!res.ok)return null;const a=(await res.json())?.address||{};
+    const limpio=v=>String(v||"").replace(/[<>"`]/g,"").trim();
+    const pueblo=limpio(a.city||a.town||a.village||a.municipality||a.county),barrio=limpio(a.suburb||a.city_district||a.quarter||a.neighbourhood);
+    const lugar=[barrio,pueblo].filter((v,i,l)=>v&&l.indexOf(v)===i).join(", ").slice(0,60);if(!lugar)return null;
+    /* en Madrid, la zona de caza se pone sola con el distrito; fuera, "Fuera de Madrid" */
+    const dist=limpio(a.city_district||a.suburb),z=ZONAS.find(x=>x.toLowerCase()===dist.toLowerCase());
+    return {lugar,zona:pueblo==="Madrid"?(z||""):"Fuera de Madrid"}
+  }catch(_){return null}}
+async function cazarImagen(img,zona,t0,lugarP){
   const sample=await obtenerIA();if(!sample)throw {code:"sin_cuenta"};
   const bigCv=shrink(img,1024),big=await blobOf(bigCv,.82);big.W=bigCv.width;big.H=bigCv.height;
   const zoom=await blobOf(recorteDetalle(img,1600),.82);
@@ -2691,7 +2711,10 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
     if(!(await hidePlate(workCv,r.placa)))return {mal:"He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca."}
     const thumb=toJpeg(cropCar(workCv,r.coche));
     const same=mine.filter(c=>(c.marca+c.modelo).toLowerCase()===(r.marca+r.modelo).toLowerCase()).length;
-    const c={id:"c"+Date.now().toString(36),t:t0,h,code:nextCode(),foto:thumb,zona,
+    /* sitio de la caza (si el jugador lo ha permitido): como mucho se esperan 3 s más */
+    const lg=await Promise.race([Promise.resolve(lugarP).catch(()=>null),new Promise(r=>setTimeout(r,3000))]);
+    if(lg&&lg.zona)zona=lg.zona;
+    const c={id:"c"+Date.now().toString(36),t:t0,h,code:nextCode(),foto:thumb,zona,...(lg&&lg.lugar?{lugar:lg.lugar}:{}),
       marca:String(r.marca||"").slice(0,40),modelo:sinMarca(r.marca,r.modelo).slice(0,40),anio:+r.anio||null,pais:String(r.pais||"?").slice(0,3),
       cv:+r.cv||0,cc:+r.cc||0,cilindros:+r.cilindros||0,velocidad:+r.velocidad||0,aceleracion:+r.aceleracion||0,peso:+r.peso||0,consumo:+r.consumo||0,
       rareza:RAR[r.rareza]?r.rareza:"comun",frase:String(r.frase||"").slice(0,120),reverso:"",mito:Math.max(0,Math.min(3,(+r.mito)|0)),curiosidades:[],precio:+r.precio>0?roundPrice(r.precio):0,pv:+r.precio>0?2:0,pf:2,
@@ -2714,19 +2737,20 @@ $("#photo").onchange=async e=>{
   const sample=await obtenerIA();
   if(sample&&!cazasQuedan()){setStatus(`Ya has hecho las ${CAZAS_DIA} fotos de caza de hoy. Mañana más.`,"bad");return}
   if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
-  let contada=false,img=null;
+  let contada=false,img=null;const lugarP=lugarActual();
   try{
     startBusy();
     img=await loadImg(file);
     cazasHoy().n++;contada=true;saveMeta().catch(()=>{});renderToday();
-    terminarCaza(await cazarImagen(img,$("#zona").value,Date.now()));
+    terminarCaza(await cazarImagen(img,$("#zona").value,Date.now(),lugarP));
   }catch(err){
     const code=err?.code;
     /* si la IA no ha llegado a contestar, la foto no cuenta */
     if(contada&&code!=="limite_diario"){const cz=cazasHoy();if(cz.n>0){cz.n--;saveMeta().catch(()=>{})}}
     /* si la IA no ha podido contestar (Google saturado, sin internet…), la caza se guarda y se hará más tarde: no se pierde */
     if(img&&contada&&!NO_PENDIENTE.includes(code)){
-      try{await Pendientes.guardar({id:"q"+Date.now().toString(36),uid,t:Date.now(),zona:$("#zona").value,foto:fotoPendiente(img),n:0});
+      try{const lg=await Promise.race([lugarP.catch(()=>null),new Promise(r=>setTimeout(r,3000))]);
+        await Pendientes.guardar({id:"q"+Date.now().toString(36),uid,t:Date.now(),zona:$("#zona").value,...(lg?{lugar:lg.lugar,lzona:lg.zona||""}:{}),foto:fotoPendiente(img),n:0});
         stopBusy();setStatus("Google no puede mirar la foto ahora mismo, pero tu caza está a salvo: la convertiré en carta en cuanto se pueda. La tienes aquí abajo, en «Cazas pendientes».","ok");
         iaUltimoFallo="";pintarPend();return}catch(e2){console.warn("Kurcar: no se pudo guardar la caza pendiente",e2)}}
     setStatus(code==="not_granted"?"Necesito permiso para mirar la foto. Vuelve a intentarlo y acepta.":code==="rate_limited"?"Muchas fotos seguidas. Espera un minuto.":code==="limite_diario"?"Has gastado las fotos de hoy. ¡Mañana puedes cazar más!":code==="sin_cuenta"?"Para cazar coches tienes que entrar en tu cuenta.":code==="sin_respuesta"?"No he podido conectar con la IA. Mira que tengas internet y prueba otra vez en un momento.":/^(clave_google|sin_clave_google|google)$/.test(code||"")?"El reconocedor de coches no está disponible ahora mismo. Prueba más tarde.":"No he podido leer la foto. Prueba con otra más clara.","bad");
@@ -2772,6 +2796,13 @@ const ZONAS=["Centro","Arganzuela","Retiro","Salamanca","Chamartín","Tetuán","
 (function(){const s=$("#zona");s.innerHTML=ZONAS.map(z=>`<option>${z}</option>`).join("");
   try{const z=localStorage.getItem("cdc-zona");if(z&&ZONAS.includes(z))s.value=z}catch(e){}
   s.onchange=()=>{try{localStorage.setItem("cdc-zona",s.value)}catch(e){}}})();
+(function montarGeo(){const g=$("#geo");if(!g)return;if(!navigator.geolocation){g.closest(".geo-op").hidden=true;return}
+  g.checked=geoActivo();
+  g.onchange=async()=>{const guarda=v=>{try{localStorage.setItem(GEO_KEY,v?"1":"0")}catch(_){}};
+    if(!g.checked){guarda(false);return}
+    /* al activarlo se pide ya el permiso, para que no salga en mitad de una caza */
+    try{await posicion();guarda(true);setStatus("Hecho: en cada caza apuntaré el barrio o pueblo. Puedes quitarlo cuando quieras.","ok")}
+    catch(e){g.checked=false;guarda(false);setStatus(e&&e.code===1?"El móvil no ha dado permiso para saber dónde estás. Puedes darlo en los ajustes del navegador.":"No he podido saber dónde estás ahora mismo. Prueba otra vez en un rato.","bad")}}})();
 
 /* ---------- retos, medallas y sobres ---------- */
 const PRIZES=[
@@ -3327,7 +3358,7 @@ function allCards(){
 }
 function rowHTML(c,i){
   const nCop=(()=>{const k=(c.marca+" "+c.modelo).trim();return mine.filter(x=>(x.marca+" "+x.modelo).trim()===k).length})();
-  const sub=[c.anio,RAR[c.rareza]||"Común",mitoOf(c)?MITO_TXT[mitoOf(c)]:"",(MODO_CARRERAS&&typeof fmtKmS==="function"?fmtKmS(kmCard(c)):""),nCop>1?`Repetida ×${nCop}`:"",c.zona?("Cazado en "+c.zona):c.premio?"Premio":c._src==="regalo"?"Regalo":""].filter(Boolean).join(" · ");
+  const sub=[c.anio,RAR[c.rareza]||"Común",mitoOf(c)?MITO_TXT[mitoOf(c)]:"",(MODO_CARRERAS&&typeof fmtKmS==="function"?fmtKmS(kmCard(c)):""),nCop>1?`Repetida ×${nCop}`:"",(c.lugar||c.zona)?("Cazado en "+(c.lugar||c.zona)):c.premio?"Premio":c._src==="regalo"?"Regalo":""].filter(Boolean).join(" · ");
   return `<button class="rc r-${esc(c.rareza)}" data-i="${i}" aria-label="${esc(c.marca+" "+c.modelo)}, media ${media(c)}">
     <span class="rc-pic">${picOf(c)?`<img src="${picOf(c)}" alt="" loading="lazy">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}</span>
     <span class="rc-main"><span class="rc-brand">${plate(c.marca,c.pais)}</span><span class="rc-model">${esc(c.modelo)}</span><span class="rc-sub">${esc(sub)}</span></span>
@@ -3378,7 +3409,7 @@ function analysis(c){
     return `<div class="bar ${cls}"><span class="k">${s.l}${s.hi?"":" ↓"}<small>${v?`${pos}.ª de ${ranked.length}`:"sin dato"}</small></span><span class="tr"><i style="width:${Math.max(3,p*100)}%"></i></span><span class="v">${fmt(s.k,v)}${v&&s.u?s.u:""}</span></div>`}).join("");
   const best=KEYS.map(s=>({s,p:pct(s,+c[s.k]||0)})).sort((a,b)=>b.p-a.p)[0];
   const facts=[];
-  if(c.zona)facts.push(`Cazado en ${esc(c.zona)}`);if(c.t&&!c.premio)facts.push(dayLabel(c.t));if(c.premio)facts.push("Carta de premio");if(c._src==="regalo")facts.push("Baraja de regalo");
+  if(c.lugar||c.zona)facts.push(`Cazado en ${esc(c.lugar||c.zona)}`);if(c.t&&!c.premio)facts.push(dayLabel(c.t));if(c.premio)facts.push("Carta de premio");if(c._src==="regalo")facts.push("Baraja de regalo");
   if(c.anio)facts.push(`Año ${c.anio}`);if(c.pais)facts.push(PAISES[c.pais]||c.pais);
   if(c.premio&&!c.h&&meta&&meta.album&&meta.album[kOf(c)])facts.push("Ya está pegado en tu álbum");
   if(c.cv&&c.peso)facts.push(`${(c.peso/c.cv).toFixed(1).replace(".",",")} kg por CV`);if(c.fv)facts.push(`Ficha comprobada en internet${c.fuente?` (${esc(c.fuente)})`:""}`);
