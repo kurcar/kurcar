@@ -2580,6 +2580,10 @@ function cropCar(src,car){
 }
 function toJpeg(cv){let q=.88,u;do{u=cv.toDataURL("image/jpeg",q);q-=.06}while(u.length>185000&&q>.4);return u}
 async function registry(){return (db&&uid)?db.collection("matriculas"):null}
+/* Fuera de claude.ai: Supabase guarda la huella de cada matrícula y de quién es (supabase/matriculas.sql).
+   'tuya' | 'otro' | null (sin cuenta, sin internet o sin el SQL: no se bloquea la caza) */
+async function matriculaReservar(h){if(!sb||!cuenta)return null;
+  try{const {data,error}=await sb.rpc("kurcar_matricula_reservar",{huella:h});if(error)return null;return data==="otro"?"otro":"tuya"}catch(_){return null}}
 function nextCode(){const n=mine.length;return (Math.floor(n/4)+1)+"ABCD"[n%4]}
 function setStatus(t,cls){const s=$("#status");s.textContent=t;s.className="status "+(cls||"")}
 
@@ -2683,6 +2687,7 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
       const por=Array.isArray(regData?.por)?regData.por:[];
       if(por.length>=LIMITE_CAZAS)return {mal:LIMITE_CAZAS===1?"Este coche ya lo ha cazado otro jugador. Toca buscar otro.":`Este coche ya lo han cazado ${por.length} jugadores, el máximo. Busca otro.`}
     }
+    if(!reg){const q=await matriculaReservar(h);if(q==="otro")return {mal:"Este coche ya lo ha cazado otro jugador. Toca buscar otro."}}
     if(!(await hidePlate(workCv,r.placa)))return {mal:"He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca."}
     const thumb=toJpeg(cropCar(workCv,r.coche));
     const same=mine.filter(c=>(c.marca+c.modelo).toLowerCase()===(r.marca+r.modelo).toLowerCase()).length;
