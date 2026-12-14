@@ -4,13 +4,12 @@ Lista de lo que Pedro tiene que pegar o subir en Supabase. Cuando esté hecho, s
 Proyecto: "kurcar" en https://supabase.com/dashboard.
 
 **Cómo se pega un archivo SQL:** Supabase → SQL Editor → New query → pegar el archivo ENTERO → Run.
-Todos se pueden volver a ejecutar sin romper nada, salvo el de la puesta a cero (paso 1).
+Todos se pueden volver a ejecutar sin romper nada, salvo el de cerrar la cuenta Kur (paso 1), que la segunda vez solo dirá que ya no la encuentra.
 
 ## En este orden
 
-1. **`supabase/puesta-a-cero-3.sql`** (13-12-2026): cierra la cuenta "Kur" y pone a TODOS a cero.
-   ⚠️ OJO: borra TODAS las cartas y el progreso de todos, también lo que hayáis jugado desde el 13-12.
-   Si ya no queréis empezar de cero, dímelo y te preparo uno que SOLO cierre la cuenta "Kur".
+1. **`supabase/cerrar-kur.sql`** (14-12-2026): cierra SOLO la cuenta con apodo "Kur". A los demás no les toca nada.
+   Al final enseña las cuentas que quedan y cuántas cartas tiene cada una. Si sale un error con la lista de cuentas, no ha borrado nada: mándamelo.
 2. **`supabase/catalogo.sql`** (se actualiza cada noche con los coches nuevos): para que los coches nuevos se puedan cambiar en el mercadillo y regalar. Pegar siempre la versión más reciente.
 3. **`supabase/social.sql`** (14-12-2026): fase 3, la liga semanal, la actividad de amigos y los regalos.
 4. **`supabase/recuperar.sql`** (13-12-2026): el código de recuperación de contraseña.

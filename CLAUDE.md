@@ -67,7 +67,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 
 ## Puesta a cero (empezar de cero) — 05-12-2026
 - OJO: antes se llamaba "temporada"; ahora es `const PUESTA_CERO=2` (se guarda en `meta.temporada`, nombre antiguo). NO es lo mismo que las temporadas del álbum (abajo).
-- `const PUESTA_CERO=3` en `index.html` (3 = 13-12-2026: todos desde 0 y cerrada la cuenta "Kur" con `supabase/puesta-a-cero-3.sql`, que borra también nivel, puntos, partidas, amigos y matrículas). Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
+- `const PUESTA_CERO=3` en `index.html` (3 = 13-12-2026: todos desde 0 en el móvil. El SQL de puesta a cero total en Supabase se descartó el 14-12-2026: Pedro solo quiere cerrar la cuenta "Kur" con `supabase/cerrar-kur.sql`, sin tocar a los demás). Si el progreso de un jugador (`meta.temporada`) es de una temporada anterior, `borrarTemporadaVieja()` borra sus cartas (navegador y nube) y le da el sobre de bienvenida (`kind:"bienvenida"`, 10 cromos, el primero épico o legendario).
 - Las cartas de regalo (`STARTER`) ya NO están en la colección de nadie; siguen en el catálogo de sobres y en las barajas rivales.
 - `supabase/temporada2.sql` borra cartas, progreso y ofertas de todos (se ejecutó/ejecuta a mano). Para otra puesta a cero: subir TEMPORADA y, si se quiere, un SQL igual.
 
