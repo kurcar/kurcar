@@ -214,6 +214,7 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Convertirla en app móvil descargable (iPhone/Android).
 
 ## Forma de trabajar
+- **Lista de lo que Pedro tiene que subir a Supabase: `PENDIENTE-SUPABASE.md`.** Cada vez que se cree o cambie un SQL o una función de Supabase, apuntarlo ahí (en su orden). Cuando Pedro diga que lo ha subido, quitarlo de la lista.
 - Cambios pequeños, uno cada vez, y comprobar en el navegador antes de seguir.
 - Hacer commit en git después de cada cambio que funcione, con mensajes en español.
 - Antes de cambios grandes (partir el index.html en archivos, montar backend), proponer el plan y esperar el OK de Pedro.
