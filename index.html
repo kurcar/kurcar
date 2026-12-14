@@ -27,6 +27,7 @@
 /* ===== ÁLBUM ===== */
 .tabbar{grid-template-columns:repeat(5,1fr)}
 .alb-b{position:absolute;top:0;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:.62rem;line-height:16px;letter-spacing:0;font-family:var(--f-num)}
+.son-b{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}.son-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.son-b[aria-pressed=false]{opacity:.55}
 .alb-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:16px}
 .alb-tempo{margin-top:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--table-2);font-size:13px}.alb-tempo span{opacity:.8}
 .alb-temps{display:flex;gap:6px;margin-top:14px;overflow-x:auto}.alb-temps button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;position:relative}.alb-temps button[aria-selected=true]{background:var(--table-2);font-weight:700}
@@ -1559,7 +1560,7 @@ body.mom-open{overflow:hidden}
   </div>
 </div>
 <header><div class="wrap" style="padding-bottom:0">
-  <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
+  <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="son-b" id="son-b" aria-pressed="true" aria-label="Quitar el sonido"></button><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
 </div></header>
 <dialog id="cod-dlg" aria-labelledby="cod-tit">
   <div class="cd-head"><h2 id="cod-tit">Tu código de recuperación</h2></div>
@@ -2424,7 +2425,7 @@ async function saveMeta(){
 }
 
 /* ---------- garaje ---------- */
-function render(){try{albAviso()}catch(_){}
+function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   renderMinis();try{pintarNivel()}catch(_){}try{renderCredits()}catch(_){}
   $("#count").innerHTML=`${MODO_CARRERAS?`<button class="hp hh" id="hh" title="Horas de taller" aria-label="${meta.horas||0} horas de taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a4 4 0 0 0-5 5L4 14l2 2 5-5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>${meta.horas||0} h</button>`:""}<span class="hp">${caught().length} ${caught().length===1?"cazada":"cazadas"}</span>`;
   {const hh=$("#hh");if(hh)hh.onclick=()=>{const t=$("#t-carreras");if(t)t.click();setTimeout(()=>{if(typeof RC!=="undefined"&&RC.view!=="race"){RC.view="hub";drawHub();const h=[...document.querySelectorAll("#carreras h2")].find(x=>x.textContent.includes("Tus coches"));if(h)h.scrollIntoView({behavior:"smooth"})}},60)}}
@@ -2472,6 +2473,7 @@ async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(
     /* sin contar Leyendas: un sobre legendario (un legendario seguro) */
     if(!meta.claimed[albClave(t,"casi")]&&A.secc.filter(s=>s.id!=="leyendas").every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"casi"),"legendario",`¡Álbum${T} completo salvo las Leyendas! ${sobreDe("legendario").n}: un legendario seguro`);
     if(!meta.claimed[albClave(t,"todo")]&&A.secc.every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"todo"),ALB_TODO,`¡ÁLBUM${T.toUpperCase()} COMPLETO! ${sobreDe(ALB_TODO).n}`)}
+  Sonido.play(premios.length?"nivel":"pegar");
   await saveMeta();AL.anim=new Set(hechas);try{render()}catch(_){}pintarAlbum();
   if(premios.length)avisoFlotante("¡Premio del álbum!",premios.join(" · ")+". Lo tienes en Retos.");
   else avisoFlotante(hechas.length>1?`${hechas.length} cromos pegados`:"Cromo pegado",hechas.length>1?"Ya están en su sitio del álbum.":"Ya está en su sitio del álbum.")}
@@ -2768,7 +2770,7 @@ function terminarCaza(res){
   const c=res.c,same=res.same;historiaDeFondo(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
     ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
-  $("#fresh").innerHTML="";stopBusy();showReveal(c,"¡Coche cazado!");
+  $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");showReveal(c,"¡Coche cazado!");
 }
 $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
@@ -2801,6 +2803,67 @@ function startBusy(){const msgs=["Mirando el coche…","Identificando marca y mo
   $("#shoot").classList.add("busy");setStatus(msgs[0]);clearInterval(busyT);busyT=setInterval(()=>{i=Math.min(i+1,msgs.length-1);if($("#shoot").classList.contains("busy"))setStatus(msgs[i])},2200)}
 function stopBusy(){clearInterval(busyT);busyT=null;$("#shoot").classList.remove("busy")}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(_){}};
+/* ===== SONIDO (14-12-2026, fase 1 de "que enganche"): todo fabricado con código (Web Audio), sin archivos ni licencias.
+   Sonido.play("nombre", dato). Se puede silenciar con el botón del altavoz de la cabecera (kurcar-sonido = "no").
+   Los móviles no dejan sonar nada hasta el primer toque en la pantalla; en iPhone, el interruptor de silencio lo calla. */
+const Sonido={ctx:null,master:null,
+  on:(()=>{try{return localStorage.getItem("kurcar-sonido")!=="no"}catch(_){return true}})(),
+  init(){if(this.ctx)return this.ctx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+    try{const c=new AC(),comp=c.createDynamicsCompressor();this.master=c.createGain();this.master.gain.value=.55;this.master.connect(comp);comp.connect(c.destination);this.ctx=c}catch(_){this.ctx=null}return this.ctx},
+  listo(){if(!this.on)return null;const c=this.init();if(c&&c.state==="suspended")c.resume().catch(()=>{});return c},
+  poner(v){this.on=v;try{localStorage.setItem("kurcar-sonido",v?"si":"no")}catch(_){}pintarSonido();if(v)this.play("premio")},
+  /* una nota: frecuencia (Hz), cuándo, cuánto dura, forma de onda, volumen, y a qué frecuencia acaba */
+  tono(f,t,d,o={}){const c=this.ctx,os=c.createOscillator(),g=c.createGain();os.type=o.tipo||"sine";os.frequency.setValueAtTime(f,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+d);
+    let fin=g;if(o.lp){const fl=c.createBiquadFilter();fl.type="lowpass";fl.frequency.setValueAtTime(o.lp,t);if(o.lp2)fl.frequency.exponentialRampToValueAtTime(o.lp2,t+d);os.connect(fl);fl.connect(g)}else os.connect(g);
+    const v=o.vol||.25,a=o.ataque||.006;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);if(o.sube)g.gain.exponentialRampToValueAtTime(v*o.sube,t+d*.9);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    fin.connect(this.master);os.start(t);os.stop(t+d+.05)},
+  /* ruido (papel, golpes, aire) pasado por un filtro */
+  ruido(t,d,o={}){const c=this.ctx,n=Math.max(1,c.sampleRate*d|0),b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type=o.tipo||"bandpass";f.frequency.setValueAtTime(o.f||2000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+d);f.Q.value=o.q||1;
+    const v=o.vol||.25;if(o.sube){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.95);g.gain.exponentialRampToValueAtTime(.0001,t+d)}else{g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
+    s.connect(f);f.connect(g);g.connect(this.master);s.start(t);s.stop(t+d+.05)},
+  play(nombre,dato){const c=this.listo();if(!c||!SONIDOS[nombre])return;try{SONIDOS[nombre](this,c.currentTime+.02,dato)}catch(_){}}
+};
+const NOTA=n=>440*Math.pow(2,(n-69)/12); /* número MIDI → Hz (60 = do central) */
+const SONIDOS={
+  clic(S,t){S.tono(1900,t,.035,{tipo:"triangle",vol:.07})},
+  /* rasgar el sobre: papel que se rompe */
+  rasgar(S,t){S.ruido(t,.32,{f:3200,f2:900,q:.7,vol:.9});for(let i=0;i<5;i++)S.ruido(t+.03+i*.05+Math.random()*.02,.04,{f:4500,q:2,vol:.6})},
+  /* la espera antes de ver lo que ha tocado: sube más y dura más cuanto mejor es el sobre */
+  suspense(S,t,{T,ms}){const d=ms/1000,top={comun:330,rara:520,epica:780,legendaria:1100}[T]||330;
+    S.tono(110,t,d,{tipo:"sawtooth",f2:top,lp:400,lp2:top*3,vol:.08,sube:2.5,ataque:.05});
+    S.ruido(t,d,{f:500,f2:top*4,q:.6,vol:.08,sube:true});
+    if(T==="epica"||T==="legendaria"){const n=T==="legendaria"?22:12;for(let i=0;i<n;i++){const k=i/n,ti=t+d*(1-Math.pow(1-k,1.8))*.95;S.ruido(ti,.07,{tipo:"lowpass",f:260,vol:.18+.25*k});S.tono(70,ti,.09,{vol:.12+.2*k,f2:45})}}},
+  /* cada carta del sobre, según su rareza */
+  carta(S,t,r){
+    if(r==="legendaria"){S.tono(55,t,.9,{vol:.5,f2:38});S.ruido(t,.5,{tipo:"lowpass",f:900,vol:.35});
+      [60,64,67,72].forEach((n,i)=>{S.tono(NOTA(n),t+.08,1.6,{tipo:"sawtooth",lp:1800,lp2:700,vol:.09});S.tono(NOTA(n+12),t+.08+i*.07,1.2,{tipo:"triangle",vol:.07})});
+      [79,84,88,91,96].forEach((n,i)=>S.tono(NOTA(n),t+.5+i*.09,.6,{vol:.06}));return}
+    if(r==="epica"){[72,76,79,84].forEach((n,i)=>S.tono(NOTA(n),t+i*.075,.55,{tipo:"triangle",vol:.16}));[88,91,96].forEach((n,i)=>S.tono(NOTA(n),t+.32+i*.06,.5,{vol:.06}));S.ruido(t,.4,{tipo:"highpass",f:6000,vol:.07});return}
+    if(r==="rara"){S.tono(NOTA(76),t,.45,{tipo:"triangle",vol:.16});S.tono(NOTA(83),t+.1,.6,{tipo:"triangle",vol:.16});S.tono(NOTA(95),t+.1,.4,{vol:.04});return}
+    S.tono(NOTA(69),t,.16,{tipo:"triangle",vol:.13});S.tono(NOTA(76),t+.05,.18,{tipo:"triangle",vol:.08})},
+  girar(S,t){S.ruido(t,.16,{f:1500,f2:4000,q:.8,vol:.4})},
+  /* duelos y batallas */
+  duelo(S,t,w){if(w==="me"){S.tono(NOTA(72),t,.14,{tipo:"square",lp:2500,vol:.15});S.tono(NOTA(79),t+.1,.22,{tipo:"square",lp:2500,vol:.15})}
+    else if(w==="tie")S.tono(NOTA(67),t,.2,{tipo:"triangle",vol:.18});
+    else{S.tono(NOTA(64),t,.16,{tipo:"triangle",vol:.2});S.tono(NOTA(57),t+.12,.3,{tipo:"triangle",vol:.2})}},
+  victoria(S,t){[60,64,67,72].forEach((n,i)=>S.tono(NOTA(n),t+i*.11,.2,{tipo:"square",lp:3000,vol:.15}));[72,76,79,84].forEach(n=>S.tono(NOTA(n),t+.46,1.1,{tipo:"sawtooth",lp:2400,lp2:800,vol:.08}));S.ruido(t+.46,.5,{tipo:"highpass",f:5000,vol:.06})},
+  derrota(S,t){[67,66,65].forEach((n,i)=>S.tono(NOTA(n),t+i*.28,.3,{tipo:"sawtooth",lp:900,vol:.16}));S.tono(NOTA(64),t+.84,.9,{tipo:"sawtooth",lp:900,lp2:300,vol:.16,f2:NOTA(62)})},
+  empate(S,t){S.tono(NOTA(67),t,.25,{tipo:"triangle",vol:.18});S.tono(NOTA(67),t+.22,.35,{tipo:"triangle",vol:.18})},
+  /* cazar: obturador de cámara y motor que arranca */
+  caza(S,t){S.ruido(t,.05,{tipo:"highpass",f:3000,vol:.3});S.ruido(t+.07,.06,{tipo:"highpass",f:2500,vol:.25});
+    S.tono(45,t+.25,1.3,{tipo:"sawtooth",f2:140,lp:500,lp2:1400,vol:.13,sube:1.5,ataque:.04});S.tono(47,t+.25,1.3,{tipo:"square",f2:146,lp:380,vol:.07,ataque:.04});
+    [76,81,88].forEach((n,i)=>S.tono(NOTA(n),t+1.35+i*.08,.35,{tipo:"triangle",vol:.12}))},
+  pegar(S,t){S.tono(320,t,.12,{f2:110,vol:.3});S.ruido(t,.08,{tipo:"lowpass",f:700,vol:.25});S.tono(NOTA(84),t+.08,.25,{tipo:"triangle",vol:.06})},
+  premio(S,t){S.tono(NOTA(83),t,.09,{tipo:"square",lp:4000,vol:.14});S.tono(NOTA(88),t+.08,.32,{tipo:"square",lp:4000,vol:.14})},
+  nivel(S,t){[67,71,74,79,83,86].forEach((n,i)=>S.tono(NOTA(n),t+i*.07,.3,{tipo:"triangle",vol:.12}));[79,83,86,91].forEach(n=>S.tono(NOTA(n),t+.45,1.2,{tipo:"sine",vol:.06}));S.ruido(t+.45,.8,{tipo:"highpass",f:7000,vol:.05})},
+  racha(S,t){S.ruido(t,.45,{f:400,f2:2500,q:.6,vol:.2,sube:true});[72,79,84].forEach((n,i)=>S.tono(NOTA(n),t+.4+i*.09,.35,{tipo:"square",lp:3500,vol:.06}))}
+};
+function pintarSonido(){const b=$("#son-b");if(!b)return;if(!b.onclick)b.onclick=()=>Sonido.poner(!Sonido.on);b.setAttribute("aria-pressed",Sonido.on);b.setAttribute("aria-label",Sonido.on?"Quitar el sonido":"Poner el sonido");b.title=b.getAttribute("aria-label");
+  b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Sonido.on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`}
+/* el primer toque desbloquea el sonido; y un clic suave en los botones */
+addEventListener("pointerdown",()=>{if(Sonido.on)Sonido.listo()},{passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.closest("#pk")&&b.id!=="son-b")Sonido.play("clic")},true);
 /* presentación de carta nueva, a pantalla completa */
 const SPECK=["anio","cv","cc","cilindros","velocidad","aceleracion","peso","consumo","precio"];
 function cleanAlt(a){return (Array.isArray(a)?a:[]).slice(0,3).map(x=>{const o={modelo:String(x?.modelo||"").slice(0,40)};SPECK.forEach(k=>o[k]=+x?.[k]||0);return o}).filter(o=>o.modelo&&o.cv)}
@@ -3117,7 +3180,7 @@ async function subirXP(){if(!cuenta||typeof sb==="undefined"||!sb||typeof meta?.
 function avisoFlotante(tit,txt){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
   el.innerHTML=`<b>${esc(tit)}</b><span>${esc(txt)}</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
   clearTimeout(avisoFlotante.t);avisoFlotante.t=setTimeout(()=>el.classList.remove("ver"),5000)}
-function avisoNivel(n){avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNivel(n)).n.toLowerCase()}. Lo tienes en Retos.`)}
+function avisoNivel(n){Sonido.play("nivel");avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNivel(n)).n.toLowerCase()}. Lo tienes en Retos.`)}
 let xpSubido=false;
 function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
   const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(sobreDe(premioNivel(v.n+1)).n.toLowerCase())}. Ganas XP cazando, abriendo sobres, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
@@ -3211,7 +3274,7 @@ async function claim(key){
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)},cr=cromosReto(key);if(cr)pack.cartas=cr;
-  meta.packs=[...(meta.packs||[]),pack];ganarXP(xpReto(key));render();
+  meta.packs=[...(meta.packs||[]),pack];Sonido.play("premio");ganarXP(xpReto(key));render();
   try{await saveMeta()}catch(_){}
   claiming=false;openPack(pack);
 }
@@ -3315,6 +3378,7 @@ function tearPack(){
   const T=PK.tier,wait={comun:450,rara:900,epica:1500,legendaria:2600}[T];
   const ov=$("#pk");ov.className="pk t-"+T;void ov.offsetWidth;pk.classList.add("open");ov.classList.add("go");
   if(T==="legendaria")fx("motes");
+  Sonido.play("rasgar");Sonido.play("suspense",{T,ms:wait});
   buzz(T==="legendaria"?[60,80,60,80,200]:T==="epica"?[50,60,120]:T==="rara"?[40,40]:20);
   if(T==="rara")setTimeout(()=>fx("confetti"),500);
   if(T==="epica")setTimeout(()=>fx("burst"),1100);
@@ -3330,6 +3394,7 @@ function nextPackCard(){
   $("#pk-hint").textContent=last?"Toca para ver tu sobre":`Toca para ver la siguiente · ${PK.i+1} de ${PK.cards.length}`;
   if(c.rareza==="legendaria"&&PK.i>0)fx("stars");else if(c.rareza==="epica")fx("burst");else if(c.rareza==="rara"&&last)fx("confetti");
   if(c.rareza!=="comun")buzz(c.rareza==="legendaria"?[60,80,160]:30);
+  Sonido.play("carta",c.rareza);
   $("#pk-card").onclick=nextPackCard;
 }
 /* la carta del sobre ocupa el hueco libre entre arriba y el texto de abajo, centrada y a la escala que quepa */
@@ -3532,7 +3597,7 @@ function showCard(i){
   $("#sh-pos").textContent=`${cur+1} / ${view.length}`;
   $("#sh-prev").disabled=$("#sh-next").disabled=view.length<2;
   const box=$("#sh-stage .flipbox");
-  const flip=()=>{box.classList.toggle("flipped");if(box.classList.contains("flipped")){const gb=box.querySelector("[data-genback]");if(gb&&!gb.disabled)gb.click()}};
+  const flip=()=>{box.classList.toggle("flipped");Sonido.play("girar");if(box.classList.contains("flipped")){const gb=box.querySelector("[data-genback]");if(gb&&!gb.disabled)gb.click()}};
   box.onclick=e=>{if(e.target.closest("[data-genback],a")||box._pinched)return;flip()};
   /* pellizcar con dos dedos: la carta crece mientras pellizcas; si la abres bastante, se queda ampliada a pantalla completa */
   let d0=0,sc=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -3825,6 +3890,7 @@ function resolveDuel(mc,cc,s,dir,att){
     <span class="vs">VS</span>
     <div class="vcol flip ${w==="cpu"?"win":w==="me"?"lose":""}"><span class="who">${esc(NM("cpu"))}${att==="cpu"?" · ataca":""}</span>${miniHTML(cc)}<span class="big">${val(b)}</span></div></div>`;
   addLens($("#reveal"),[mc,cc]);
+  Sonido.play("duelo",w);
   const win=w==="tie"?"<b>empate, nadie suma.</b>":M.pvp?`<b>¡duelo para ${esc(NM(w))}!</b>`:w==="me"?"<b>¡duelo para ti!</b>":"<b>duelo para la máquina.</b>";
   $("#call").innerHTML=`Gana ${dir==="mas"?"más":"menos"} ${s.l}: `+win+(!M.pvp&&M.B.nota?` <small class="cpu-nota">🤖 ${esc(M.B.nota)}</small>`:"");M.B.nota=null;
   $("#next").textContent=M.B.duel>=5?"Ver resultado":"Siguiente duelo";$("#next").onclick=nextDuel;$("#next-row").hidden=false;
@@ -3839,6 +3905,7 @@ function endBattle(){
   const done=M.me>=2||M.cpu>=2||M.bat>=5;
   if(done){
     const wn=M.me>=2?"me":M.cpu>=2?"cpu":null;
+    setTimeout(()=>Sonido.play(!wn?"empate":wn==="me"||M.pvp?"victoria":"derrota"),350);
     t+=" "+(!wn?"<b>Partida empatada.</b>":M.pvp?`<b>¡${esc(NM(wn))} gana la partida ${M[wn]}-${M[other(wn)]}!</b>`:wn==="me"?`<b>¡Has ganado la partida ${M.me}-${M.cpu}!</b>`:`<b>La máquina gana la partida ${M.cpu}-${M.me}.</b> A por la revancha.`);
     $("#next").textContent="Otra partida";$("#next").onclick=()=>startMatch(M.pvp);
     if(wn==="me"&&!M.pvp&&MODO_CARRERAS&&typeof addHoras==="function"){addHoras(2);saveMeta().catch(()=>{});t+=` <span class="hrs-i">+2 h de taller</span>`}
@@ -4077,7 +4144,7 @@ function olDestapar(i){const e=OL.p.historial[i],yo=olYo();OL.mostrando=true;
     <div class="vcol ${w==="me"?"win":w==="cpu"?"lose":""}"><span class="who">Tú${atMe?" · ataca":""}</span>${miniHTML(mc)}<span class="big">${val(a)}</span></div>
     <span class="vs">VS</span>
     <div class="vcol flip ${w==="cpu"?"win":w==="me"?"lose":""}"><span class="who">${esc(OL.rival)}${!atMe?" · ataca":""}</span>${miniHTML(cc)}<span class="big">${val(b)}</span></div></div>`;
-  addLens($("#reveal"),[mc,cc]);buzz(w==="tie"?20:[30,40,30]);
+  addLens($("#reveal"),[mc,cc]);buzz(w==="tie"?20:[30,40,30]);Sonido.play("duelo",w);
   let t=`Duelo ${e.duelo} · Gana ${dir==="mas"?"más":"menos"} ${esc(s.l)}: `+(w==="tie"?"<b>empate, nadie suma.</b>":w==="me"?"<b>¡duelo para ti!</b>":`<b>duelo para ${esc(OL.rival)}.</b>`);
   if(r.res.length===5){const x=r.res.filter(v=>v==="me").length,y=r.res.filter(v=>v==="cpu").length;
     t+=" "+(x>y?`¡Batalla ${e.bat} para ti, ${x} a ${y}!`:y>x?`${esc(OL.rival)} gana la batalla ${e.bat}, ${y} a ${x}.`:`Batalla ${e.bat} empatada a ${x}.`)}
@@ -4120,7 +4187,7 @@ function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar(
   const gano=p.ganador?p.ganador===uid:null,R=esc(OL.rival);
   let t=p.fin==="abandono"?(gano?`<b>${R} ha abandonado la partida. ¡Ganas tú!</b>`:gano===false?"<b>Has abandonado la partida.</b>":"<b>Partida cancelada.</b>")
     :gano?`<b>¡Has ganado la partida ${r.me}-${r.cpu} a ${R}!</b>`:gano===false?`<b>${R} gana la partida ${r.cpu}-${r.me}.</b> A por la revancha.`:"<b>Partida empatada.</b>";
-  if(gano&&!OL.fanfarria){OL.fanfarria=OL.id;buzz([40,60,40,60,80])}
+  if(OL.fanfarria!==OL.id){OL.fanfarria=OL.id;if(gano)buzz([40,60,40,60,80]);Sonido.play(gano?"victoria":gano===false?"derrota":"empate")}
   $("#call").innerHTML=t;$("#hand").innerHTML="";$("#hand-label").textContent="";$("#opp").innerHTML="";
   $("#next").textContent="Volver";$("#next").onclick=()=>{olSalir();olLobby()};$("#next-row").hidden=false;
   const op=(p.botin_opciones||[]).map(olCarta),bo=(p.botin||[]).map(olCarta);
