@@ -172,7 +172,15 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Racha de días JUGANDO (`rachaJuego`, `marcarDia`, `meta.dias`): cuenta si cazas, recoges un reto de hoy o terminas una batalla. Premios (`RACHA_PREMIOS`): 3 bronce, 7 plata, 14 oro, 30 diamante (y cada 30 más). Comodines (`meta.comodin={n,dias}`, máx. 2, empiezas con 1; +1 a los 7 y cada 30): `rachaComodin()` al abrir salva solo los días sueltos. La racha de CAZAR (`streak`) sigue para las medallas m11/m12.
 - Contador de suerte (`SUERTE_MAX=600`, `meta.suerte`): cada cromo de sobre con probabilidades suma 1 (los de cartas fijas y el "elige 1 de 5" no); al llegar, legendaria segura; cualquier legendaria lo pone a 0. Barra `.suerte` en Retos.
 - Simulación `sim4.js` (con racha, pase y suerte): normal ~17 cromos/día, ~1,6 legendarias/mes (antes 0,3), álbum sin Leyendas ~4 meses, Leyendas ~3 años; muy activo ~20/día, ~3,9 legendarias/mes.
-- Fase 2 pendiente: avisos de "te falta poco", coche del día para cazar, eventos de fin de semana. Fase 3: actividad de amigos, regalos, liga semanal (Supabase).
+- Arreglo (14-12-2026): `metaCompleta()` guardaba solo una lista fija de datos y se perdían al recargar la racha, los comodines, la suerte y el pase. Ahora guarda todo lo que haya en `meta` (`{...m, ...}`).
+
+## "Que enganche", fase 2 (14-12-2026)
+- Coche del día (`cocheDia()`, `MARCAS_CALLE`, sin repetir el de ayer): cazar uno de esa marca da doble XP (`esMarcaDia`, en `terminarCaza`). Cuadro `#cazadia` en Cazar.
+- Evento de fin de semana (`EVENTOS`, `finde()`, `eventoDe(sábado)`: rota cada semana entre alemanes, japoneses, años 70-80, franceses, SUV, americanos, años 90). Sábado y domingo, 3 retos (`findeRetos`: cazar 3, ganar 2 batallas —`findeGana()` en `premioBatalla`/`premioEnLinea`, `meta.fin`—, jugar los 2 días); cada uno da `SOBRES.evento` (3 cromos, suerte de plata, mín. rara) con `pack.tema` → `rollPack` solo saca coches del tema (si no hay de esa rareza, de cualquiera). Clave `e:<sábado>:<id>`, +60 XP (`XP.retoFinde`). Cuadro `#finde` en Retos con cuenta atrás; entre semana anuncia el próximo.
+- "Te falta poco" (`casiLista()`, cuadro `#casi` arriba en Retos): racha que se acaba hoy, evento que acaba hoy, 1 reto de hoy para el sobre de plata, página del álbum a ≤3 cromos (o que ya se puede completar pegando), pase/nivel cerca, suerte ≤30. Aviso flotante (`casiAviso`) como mucho 1 al día (`kurcar-casi`), solo con lo importante.
+- Economía (`sim5.js`): jugador normal 17,2 → 18,1 cromos/día; álbum sin Leyendas ~4 semanas antes.
+- Pendiente: los mismos avisos en el móvil (push) cuando la app está cerrada ("tu racha se acaba hoy"): necesita que Supabase mande avisos a una hora fija (pg_cron + pg_net llamando a `kurcar-avisos`). Antes, Pedro tiene que instalar `avisos.sql` y la función.
+- Fase 3: actividad de amigos, regalos, liga semanal (Supabase).
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).

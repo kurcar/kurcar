@@ -149,6 +149,9 @@ button.spec:hover{outline:2px solid var(--code)}
 .geo-op{display:flex;gap:8px;align-items:flex-start;justify-content:center;margin:8px auto 0;max-width:340px;font-size:.88rem;line-height:1.3;text-align:left;cursor:pointer}.geo-op input{margin-top:3px;width:18px;height:18px;flex:none}.geo-op small{display:block;opacity:.7}
 .zone select{font:inherit;font-weight:700;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--table-2);color:var(--fg);max-width:100%}
 .suerte{margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--table-2);display:grid;gap:6px}.su-cab{display:flex;justify-content:space-between;align-items:baseline}.suerte .p{height:8px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden}.suerte .p i{display:block;height:100%;background:linear-gradient(90deg,#3fbf7a,#ffd23f)}.suerte small{font-size:.8rem;opacity:.85}
+.casi{display:grid;gap:8px;margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid #ff7a1a;background:rgba(255,122,26,.08)}.casi:empty{display:none}.casi-i{display:flex;gap:10px;align-items:flex-start}.casi-i>span:first-child{font-size:1.3rem;line-height:1.2}.casi-i small{display:block;font-size:.8rem;opacity:.85}
+.finde{margin:14px 0;padding:12px 14px;border-radius:10px;background:linear-gradient(120deg,rgba(255,122,26,.16),rgba(255,210,63,.1));border:1px solid #ff7a1a;display:grid;gap:8px}.finde:empty{display:none}.finde.prox{opacity:.9}.finde>small,.finde.prox small{font-size:.82rem;opacity:.9}.fi-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fi-cab small{font-weight:700;color:#ff7a1a;white-space:nowrap}.finde .tasks{margin:0}
+.cazadia{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px dashed #ff7a1a;background:rgba(255,122,26,.07);text-align:left}.cazadia:empty{display:none}.cd-ico{font-size:1.5rem}.cazadia small{display:block;font-size:.8rem;opacity:.85}
 .rc-sig,.rc-com{display:block;margin-top:4px;opacity:.85;font-size:.8rem}
 .streak{display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:14px 16px}
 .streak b{font-family:var(--f-display);font-weight:900;font-stretch:115%;font-style:italic;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
@@ -1656,6 +1659,7 @@ body.mom-open{overflow:hidden}
   <section id="cazar" hidden>
     <div class="hunt">
       <div class="today" id="today-bar"></div>
+      <div class="cazadia" id="cazadia"></div>
       <label class="vf" id="shoot">
         <span class="vf-c tl"></span><span class="vf-c tr"></span><span class="vf-c bl"></span><span class="vf-c br"></span><span class="vf-scan"></span>
         <span class="vf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span>
@@ -1681,10 +1685,12 @@ body.mom-open{overflow:hidden}
   </section>
 
   <section id="retos" hidden>
+    <div class="casi" id="casi"></div>
     <div class="nivel" id="nivel"></div>
     <div class="pase" id="pase"></div>
     <div id="packs"></div>
     <div class="streak"><b id="streak">0</b><p id="streak-txt"></p></div>
+    <div class="finde" id="finde"></div>
     <h2>Retos de hoy <small id="today"></small></h2>
     <div class="tasks" id="tasks"></div>
     <h2>Retos de la semana <small>se renuevan el lunes · 1 cromo y XP cada uno</small></h2>
@@ -2395,7 +2401,7 @@ async function initStore(){
   cargaTerminada=true;
   if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500);setTimeout(()=>Avisos.repasar(),5000)}
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
-  grantDaily();grantPromos();try{rachaComodin()}catch(_){}setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
+  grantDaily();grantPromos();try{rachaComodin()}catch(_){}setTimeout(casiAviso,7000);setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
 
 /* Retasación de los coches cazados: Claude mira la foto de la carta y pone el precio de ese vehículo concreto */
@@ -2780,7 +2786,7 @@ function terminarCaza(res){
   if(res.own){setStatus(res.msg,"ok");$("#fresh").innerHTML=cardHTML(res.own,{deal:true});return}
   const c=res.c,same=res.same;historiaDeFondo(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
-    ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
+    const xpC=XP.caza*(esMarcaDia(c)?2:1);ganarXP(xpC);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${xpC} XP${xpC>XP.caza?", doble por ser el coche del día":""}).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
   $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");marcarDia();showReveal(c,"¡Coche cazado!");
 }
 $("#photo").onchange=async e=>{
@@ -2901,7 +2907,7 @@ function fitReveal(){const el=$("#rv .rv-fit"),cd=el&&el.firstElementChild;if(!c
   const sc=Math.min(1,(innerHeight-top-bar-16)/cd.offsetHeight,(innerWidth-32)/cd.offsetWidth);el.style.transform=`scale(${Math.max(.45,sc)})`;$("#rv-card").style.height=cd.offsetHeight*Math.max(.45,sc)+"px"}
 addEventListener("resize",()=>{if(!$("#rv").hidden)fitReveal()});
 $("#pk-done").onclick=closePack;$("#pk-skip").onclick=()=>{fx(null);$("#pk").classList.remove("go");showSummary()};
-function renderToday(){
+function renderToday(){try{pintarCazaDia()}catch(_){}
   const t=caught().filter(c=>dayKey(c.t)===todayKey()).length,ts=dailyTasks(),done=ts.filter(x=>x.done).length;
   $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${rachaJuego()}</b> ${rachaJuego()===1?"día":"días"} de racha 🔥</span><span><b>${done}/${ts.length}</b> retos</span><span title="Fotos de caza que te quedan hoy"><b>${cazasQuedan()}</b> de ${CAZAS_DIA} fotos</span>`;
 }
@@ -3166,20 +3172,20 @@ const cazasQuedan=()=>Math.max(0,CAZAS_DIA-(meta?.caz?.d===todayKey()?meta.caz.n
 /* al ganar a la máquina: cuenta la victoria y da premio según lo que te juegas y la categoría (máximo 2 al día; ver premioMaquina) */
 /* al ganar en línea a una persona (máximo 3 al día): amistoso → plata, a muerte → oro, extremo → diamante */
 const PREMIO_ENLINEA={normal:"plata",muerte:"oro",extremo:"diamante"};const SOBRES_ENLINEA_DIA=3;
-function premioBatalla(stake,cat){const b=batHoy(),s=semana();b.gan++;s.gan++;if(stake&&stake!=="normal")s.arr=(s.arr||0)+1;let r=null;
+function premioBatalla(stake,cat){const b=batHoy(),s=semana();b.gan++;s.gan++;findeGana();if(stake&&stake!=="normal")s.arr=(s.arr||0)+1;let r=null;
   const pr=premioMaquina(stake,cat),kind=pr.kind;
   if(b.sob<SOBRES_BATALLA_DIA){b.sob++;const pk={id:"b"+Date.now().toString(36),kind};if(pr.cartas)pk.cartas=pr.cartas;meta.packs=[...(meta.packs||[]),pk];r={kind,cartas:pr.cartas,quedan:SOBRES_BATALLA_DIA-b.sob}}
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
 function olHoy(){const d=todayKey();if(!meta.olp||meta.olp.d!==d)meta.olp={d,n:0};return meta.olp}
 function premioEnLinea(pid,apuesta){const k="ol:"+pid;if(!pid||meta.claimed[k])return null;meta.claimed[k]=true;
-  const s=semana(),o=olHoy();s.ol=(s.ol||0)+1;if(apuesta&&apuesta!=="normal")s.arr=(s.arr||0)+1;let r={kind:null,quedan:0};
+  const s=semana(),o=olHoy();s.ol=(s.ol||0)+1;findeGana();if(apuesta&&apuesta!=="normal")s.arr=(s.arr||0)+1;let r={kind:null,quedan:0};
   const kind=PREMIO_ENLINEA[apuesta]||"plata";
   if(o.n<SOBRES_ENLINEA_DIA){o.n++;meta.packs=[...(meta.packs||[]),{id:"o"+Date.now().toString(36),kind}];r={kind,quedan:SOBRES_ENLINEA_DIA-o.n}}
   saveMeta().catch(()=>{});try{render()}catch(_){}return r}
 /* ===== NIVELES: experiencia (XP) por jugar =====
    Del nivel n al n+1 hacen falta 100 + 50·(n-1) XP (la misma cuenta que kurcar_nivel_de en supabase/clasificacion.sql).
    Premio al subir (14-12-2026, 2.ª versión): bronce; cada 5 niveles oro; cada 10 diamante; cada 25 sobre legendario. */
-const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150},retoFacil:20,retoDificil:40,retoSemana:80,retoTodos:30};
+const XP={caza:25,sobre:5,maquina:{normal:10,muerte:15,extremo:20},maquinaPierde:3,enlinea:{normal:30,muerte:40,extremo:50},enlineaPierde:10,reto:{bronce:15,oro:40,leyenda:60,diamante:80,campeon:150},retoFacil:20,retoDificil:40,retoSemana:80,retoTodos:30,retoFinde:60};
 function nivelDe(xp){let n=1,falta=100,r=Math.max(0,Math.floor(+xp||0));while(r>=falta&&n<999){r-=falta;n++;falta+=50}return {n,dentro:r,falta}}
 const premioNivel=n=>n%25===0?"legendario":n%10===0?"diamante":n%5===0?"oro":"bronce";
 /* la primera vez se calcula con lo ya hecho (cazas y retos), sin premios atrasados */
@@ -3267,6 +3273,64 @@ function marcarDia(){if(!meta)return;rachaIni();const hoy=todayKey();if(meta.dia
   Sonido.play("racha");setTimeout(()=>avisoFlotante(`🔥 Racha: ${n} ${n===1?"día":"días"}`,txt+(kind?". Lo tienes en Retos.":"")),600);
   saveMeta().catch(()=>{});try{render()}catch(_){}}
 function rachaSiguiente(n){for(let k=n+1;k<=n+31;k++)if(rachaPremio(k))return [k,rachaPremio(k)];return null}
+/* ===== FASE 2 "QUE ENGANCHE" (14-12-2026) =====
+   1) Coche del día: una marca corriente por la calle; cazar uno de esa marca da doble XP.
+   2) Evento de fin de semana (sábado y domingo): un tema (alemanes, japoneses, años 70-80…) que va rotando;
+      3 retos y cada uno da un sobre del evento (3 cromos de ese tema). Solo esos dos días, con cuenta atrás.
+   3) "Te falta poco": lo que tienes a punto (racha que se acaba hoy, página del álbum, escalón del pase…).
+      En Retos siempre; como aviso flotante solo UNA vez al día (líneas acordadas: pocos avisos, sin trucos). */
+const MARCAS_CALLE=["Seat","Renault","Peugeot","Volkswagen","Toyota","Citroën","Ford","Opel","Kia","Hyundai","Dacia","BMW","Mercedes-Benz","Audi","Nissan","Fiat","Skoda","Mazda","Volvo","Tesla","Cupra","MG"];
+const normMarca=s=>{const m=String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");return {vw:"volkswagen",mercedes:"mercedesbenz",mercedesamg:"mercedesbenz"}[m]||m};
+function cocheDia(k=todayKey()){const i=x=>Math.floor(seeded("cazadia:"+x)()*MARCAS_CALLE.length);let n=i(k);if(n===i(diaAntes(k)))n=(n+1)%MARCAS_CALLE.length;return MARCAS_CALLE[n]}
+const esMarcaDia=c=>!!c&&normMarca(c.marca)===normMarca(cocheDia());
+function pintarCazaDia(){const el=$("#cazadia");if(!el||!meta)return;const m=cocheDia(),n=caught().filter(c=>dayKey(c.t)===todayKey()&&esMarcaDia(c)).length;
+  el.innerHTML=`<span class="cd-ico" aria-hidden="true">🎯</span><span><b>Coche del día: ${esc(m)}</b><small>Cazar un ${esc(m)} hoy da <b>doble XP</b> (+${XP.caza*2} en vez de +${XP.caza}).${n?` Hoy llevas ${n}.`:""}</small></span>`}
+
+const EVENTOS=[
+ {id:"alemanes",n:"Fin de semana alemán",de:"alemanes",f:c=>c.pais==="A"},
+ {id:"japoneses",n:"Fin de semana japonés",de:"japoneses",f:c=>c.pais==="J"},
+ {id:"ochenta",n:"Fin de semana de los 70 y 80",de:"de los años 70 y 80",f:c=>c.anio>=1970&&c.anio<1990},
+ {id:"franceses",n:"Fin de semana francés",de:"franceses",f:c=>c.pais==="F"},
+ {id:"suv",n:"Fin de semana SUV y 4x4",de:"SUV, 4x4 y pickups",f:c=>["suv","4x4","pickup"].includes(c.tipo)},
+ {id:"americanos",n:"Fin de semana americano",de:"americanos",f:c=>c.pais==="USA"},
+ {id:"noventa",n:"Fin de semana de los 90",de:"de los años 90",f:c=>c.anio>=1990&&c.anio<2000}];
+const eventoDe=k=>EVENTOS[Math.floor(diaN(k)/7)%EVENTOS.length];
+/* el fin de semana de hoy (o el próximo): k = sábado */
+function finde(d=new Date()){const w=d.getDay(),Y=d.getFullYear(),M=d.getMonth(),D=d.getDate();
+  const sab=new Date(Y,M,D+(w===6?0:w===0?-1:6-w),12),k=dayKey(sab),dom=dayKey(new Date(sab.getFullYear(),sab.getMonth(),sab.getDate()+1,12));
+  return {k,dom,ev:eventoDe(k),activo:w===6||w===0,ini:new Date(sab.getFullYear(),sab.getMonth(),sab.getDate()),fin:new Date(sab.getFullYear(),sab.getMonth(),sab.getDate()+2)}}
+function findeCont(F=finde()){if(!meta.fin||meta.fin.k!==F.k)meta.fin={k:F.k,gan:0};return meta.fin}
+/* lo llaman las victorias (máquina y en línea) */
+function findeGana(){try{const F=finde();if(F.activo)findeCont(F).gan++}catch(_){}}
+function findeRetos(){const F=finde();if(!F.activo||!meta)return [];const f=findeCont(F),en=k=>k===F.k||k===F.dom;rachaIni();
+  const cz=caught().filter(c=>c.t&&en(dayKey(c.t))).length,dias=[F.k,F.dom].filter(k=>meta.dias.includes(k)).length;
+  return [{id:"e1",txt:"Caza 3 coches este fin de semana",goal:3,v:cz},{id:"e2",txt:"Gana 2 batallas (a la máquina o en línea)",goal:2,v:f.gan||0},{id:"e3",txt:"Juega el sábado y el domingo",goal:2,v:dias}]
+    .map(r=>({...r,v:Math.min(r.v,r.goal),done:r.v>=r.goal,key:"e:"+F.k+":"+r.id,claimed:!!meta.claimed["e:"+F.k+":"+r.id]}))}
+function cuentaAtras(ms){ms=Math.max(0,ms);const m=Math.floor(ms/6e4),h=Math.floor(m/60),d=Math.floor(h/24);return d?`${d} d ${h%24} h`:h?`${h} h ${m%60} min`:`${m} min`}
+function pintarFinde(){const el=$("#finde");if(!el||!meta)return;const F=finde(),E=F.ev;
+  if(!F.activo){const dias=Math.round((F.ini-new Date(new Date().setHours(0,0,0,0)))/864e5);
+    el.className="finde prox";el.innerHTML=`<b>🎉 Próximo evento: ${esc(E.n)}</b><small>${dias===1?"Empieza mañana":"Empieza el sábado"} (${cuentaAtras(F.ini-Date.now())}). Sábado y domingo: retos que dan sobres con cromos ${esc(E.de)}.</small>`;return}
+  const r=findeRetos();el.className="finde";
+  el.innerHTML=`<div class="fi-cab"><b>🎉 ${esc(E.n)}</b><small>acaba en ${cuentaAtras(F.fin-Date.now())}</small></div><small>Solo este fin de semana: cada reto da un <b>sobre del evento</b> (3 cromos ${esc(E.de)}, como mínimo uno raro).</small>
+    <div class="tasks">${r.map(x=>`<div class="task${x.done?" done":""}"><span class="t">${x.txt}</span>${x.claimed?`<span class="n">Recogido</span>`:x.done?`<button class="btn" data-claim="${x.key}">Abrir sobre · +${XP.retoFinde} XP</button>`:`<span class="n">${x.v}/${x.goal}</span>`}<div class="p"><i style="width:${x.v/x.goal*100}%"></i></div></div>`).join("")}</div>`}
+
+function casiLista(){if(!meta)return [];const L=[];
+  const s=rachaJuego();if(s>=2&&!jugadoHoy())L.push({p:1,ico:"🔥",t:`Tu racha de ${s} días se acaba hoy`,d:"Caza, recoge un reto o termina una batalla antes de medianoche."});
+  const F=finde();if(F.activo){const r=findeRetos(),sin=r.filter(x=>!x.claimed);
+    if(sin.length&&dayKey(new Date())===F.dom)L.push({p:2,ico:"🎉",t:`«${F.ev.n}» acaba hoy`,d:`Te quedan ${sin.length} ${sin.length===1?"sobre":"sobres"} del evento por conseguir.`});
+    else{const u=r.find(x=>!x.done&&x.goal-x.v===1);if(u)L.push({p:4,ico:"🎉",t:"Un paso para un sobre del evento",d:u.txt+"."})}}
+  const t=dailyTasks(),n=t.filter(x=>x.done).length;if(n===t.length-1&&!meta.claimed["t:"+todayKey()])L.push({p:3,ico:"🎯",t:"Te falta 1 reto de hoy",d:"Completa los 3 y abre un sobre de plata."});
+  try{const T=TEMP_HOY,A=albumLista(T),pg=albPegadas(),dis=albPegables();A.secc.forEach(x=>{if(meta.claimed[albClave(T,x.id)])return;const f=x.cars.filter(c=>!pg[c.k]&&!dis[c.k]).length,pe=x.cars.filter(c=>!pg[c.k]&&dis[c.k]).length,kind=ALB_PREMIO[x.id]||ALB_PAGINA;
+    if(!f&&pe)L.push({p:2,ico:"📖",t:`¡Ya puedes completar «${x.nom}»!`,d:`Pega ${pe===1?"el cromo que te falta":"los "+pe+" cromos"} en el Álbum: ${sobreDe(kind).n.toLowerCase()}.`});
+    else if(f&&f<=3&&x.cars.length>f)L.push({p:5,ico:"📖",t:`Te ${f===1?"falta 1 cromo":"faltan "+f+" cromos"} para completar «${x.nom}»`,d:`Premio: ${sobreDe(kind).n.toLowerCase()}.`})})}catch(_){}
+  const v=paseVer();if(v&&v.esc<PASE_ESC&&PASE_XP-v.dentro<=60)L.push({p:6,ico:"🎟",t:`Te faltan ${PASE_XP-v.dentro} XP para el escalón ${v.esc+1} del pase`,d:"Premio: "+pasePremioTxt(v.esc+1)+"."});
+  const nv=nivelDe(meta.xp);if(nv.falta-nv.dentro<=40)L.push({p:6,ico:"⬆",t:`Te faltan ${nv.falta-nv.dentro} XP para el nivel ${nv.n+1}`,d:"Premio: "+sobreDe(premioNivel(nv.n+1)).n.toLowerCase()+"."});
+  const q=SUERTE_MAX-(meta.suerte||0);if(q>0&&q<=30)L.push({p:7,ico:"🍀",t:`Te faltan ${q} cromos para la legendaria segura`,d:"Del contador de suerte."});
+  return L.sort((a,b)=>a.p-b.p)}
+function pintarCasi(){const el=$("#casi");if(!el||!meta)return;const L=casiLista().slice(0,3);
+  el.innerHTML=L.length?`<span class="label">Te falta poco</span>${L.map(x=>`<div class="casi-i"><span aria-hidden="true">${x.ico}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></div>`).join("")}`:""}
+/* aviso flotante: como mucho uno al día, y solo si hay algo de verdad a punto */
+function casiAviso(){try{const k=todayKey();if(ls("kurcar-casi")===k)return;const x=casiLista()[0];if(!x||x.p>5)return;ls("kurcar-casi",k);avisoFlotante(x.ico+" "+x.t,x.d)}catch(_){}}
 function medalList(){
   const a=caught(),s=streak(),dec=uniq(a,c=>c.anio?Math.floor(c.anio/10):null);
   return [
@@ -3300,9 +3364,9 @@ const MEDALLAS_LEYENDA=new Set(["m:m3","m:m9","m:m12"]);
    reto fácil de hoy → 1 cromo con suerte de sobre básico; difícil → con suerte de bronce; de la semana → con suerte de plata */
 const esRetoHoy=key=>/^\d{4}-\d\d-\d\d:/.test(key);
 function retoDif(key){const r=esRetoHoy(key)&&dailyTasks().find(t=>t.key===key);return !!(r&&r.dif)}
-function sobrePorReto(key){if(key.startsWith("t:"))return "plata";return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")?"oro":key.startsWith("w:")?"plata":retoDif(key)?"bronce":"normal"}
+function sobrePorReto(key){if(key.startsWith("t:"))return "plata";if(key.startsWith("e:"))return "evento";return key.startsWith("h:")?"campeon":key.startsWith("d:")?"diamante":MEDALLAS_LEYENDA.has(key)?"leyenda":key.startsWith("m:")?"oro":key.startsWith("w:")?"plata":retoDif(key)?"bronce":"normal"}
 function cromosReto(key){return esRetoHoy(key)?2:key.startsWith("w:")?1:0}
-function xpReto(key){if(key.startsWith("t:"))return XP.retoTodos;return esRetoHoy(key)?(retoDif(key)?XP.retoDificil:XP.retoFacil):key.startsWith("w:")?XP.retoSemana:(XP.reto[sobrePorReto(key)]||15)}
+function xpReto(key){if(key.startsWith("t:"))return XP.retoTodos;if(key.startsWith("e:"))return XP.retoFinde;return esRetoHoy(key)?(retoDif(key)?XP.retoDificil:XP.retoFacil):key.startsWith("w:")?XP.retoSemana:(XP.reto[sobrePorReto(key)]||15)}
 /* texto del botón: "1 cromo" o "sobre de oro" */
 function premioTxt(kind,cartas){return cartas===1?"1 cromo":sobreDe(kind).n.toLowerCase()}
 const cromosDe=p=>p.kind==="eleccion"?5:(p.cartas||(sobreDe(p.kind).coches||[]).length||(sobreDe(p.kind).fijo||[]).length||sobreDe(p.kind).cartas);
@@ -3310,10 +3374,12 @@ let claiming=false;
 async function claim(key){
   if(meta.claimed[key]||claiming)return;
   if(key.startsWith("t:")&&(key!=="t:"+todayKey()||!dailyTasks().every(x=>x.done)))return;
+  if(key.startsWith("e:")&&!findeRetos().some(x=>x.key===key&&x.done))return;
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)},cr=cromosReto(key);if(cr)pack.cartas=cr;
-  meta.packs=[...(meta.packs||[]),pack];Sonido.play("premio");if(esRetoHoy(key)||key.startsWith("t:"))marcarDia();ganarXP(xpReto(key));render();
+  if(key.startsWith("e:"))pack.tema=eventoDe(key.split(":")[1]).id;
+  meta.packs=[...(meta.packs||[]),pack];Sonido.play("premio");if(esRetoHoy(key)||key.startsWith("t:")||key.startsWith("e:"))marcarDia();ganarXP(xpReto(key));render();
   try{await saveMeta()}catch(_){}
   claiming=false;openPack(pack);
 }
@@ -3362,6 +3428,7 @@ const SOBRES={
   leyenda:  {n:"Sobre leyenda",      c:"#8b5cf6",cartas:4,odds:{comun:50,rara:35,epica:14,legendaria:1},min:"rara",de:"Las medallas más difíciles"},
   diamante: {n:"Sobre diamante",     c:"#2fc4e8",cartas:5,odds:{comun:35,rara:40,epica:23,legendaria:2},min:"epica",de:"Cada 10 niveles · retos difíciles de la semana · ganar a la máquina en extremo (★★) · ganar en línea en extremo"},
   campeon:  {n:"Sobre campeón",      c:"#e0245e",cartas:5,odds:{comun:15,rara:40,epica:40,legendaria:5},min:"epica",de:"La hazaña: cumplir todos los retos de una semana"},
+  evento:   {n:"Sobre del evento",   c:"#ff7a1a",cartas:3,odds:{comun:72,rara:22,epica:5.8,legendaria:.2},min:"rara",de:"Retos del fin de semana: 3 cromos del tema del evento (alemanes, japoneses, años 80…)"},
   legendario:{n:"Sobre legendario",  c:"#ffd23f",cartas:1,fijo:["legendaria"],de:"Un legendario seguro: completar el álbum (sin la página de Leyendas) y los niveles 25, 50, 75…"},
   promo:    {n:"Sobre de promoción", c:"#e8402e",cartas:2,coches:["Peugeot 405 GL","Seat Ronda 1.6"],de:"Regalo para los jugadores con cuenta"},
   categorias:{n:"Sobre de categorías",c:"#22a06b",cartas:4,fijo:["legendaria","epica","rara","comun"],de:"Regalo para todos: una legendaria, una épica, una rara y una común"},
@@ -3384,7 +3451,9 @@ function rollPack(kind,tier,pack){
   const used=new Set(),k=c=>c.marca+" "+c.modelo;
   const have={};mine.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});
   /* los coches que aún no tienes salen mucho más; los repetidos, cada vez menos */
-  const take=r=>{let o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p)));if(!o.length)return null;
+  /* sobre del evento: solo coches del tema; si de esa rareza no hay ninguno, de cualquiera */
+  const tema=pack&&pack.tema&&EVENTOS.find(e=>e.id===pack.tema);
+  const take=r=>{let o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p))&&(!tema||tema.f(p)));if(!o.length&&tema)o=PACKPOOL.filter(p=>p.rareza===r&&!used.has(k(p)));if(!o.length)return null;
     /* desde la temporada 2: 7 de cada 10 cromos de la temporada nueva, 3 de las anteriores */
     if(TEMP_HOY>1){const nu=o.filter(p=>tempDe(p)===TEMP_HOY),vi=o.filter(p=>tempDe(p)<TEMP_HOY);if(nu.length&&vi.length)o=Math.random()<TEMP_NUEVOS?nu:vi}const w=o.map(p=>{const n=have[k(p)]||0;return n?1/(1+n*1.5):ALB_NUEVO});let t=w.reduce((a,b)=>a+b,0),x=Math.random()*t,c=o[0];for(let i=0;i<o.length;i++){if((x-=w[i])<0){c=o[i];break}}used.add(k(c));return c};
   /* si no queda ningún coche de esa rareza, baja a la siguiente */
@@ -3506,10 +3575,11 @@ function renderRetos(){
   $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 2 cromos · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")
     +(()=>{const t=dailyTasks(),n=t.filter(x=>x.done).length,k="t:"+todayKey(),hecho=!!meta.claimed[k];
       return `<div class="task bonus${n===t.length?" done":""}"><span class="t">Completa los ${t.length} retos de hoy <small class="dif">extra</small></span>${hecho?`<span class="n">Sobre abierto</span>`:n===t.length?`<button class="btn" data-claim="${k}">Abrir sobre de plata · +${XP.retoTodos} XP</button>`:`<span class="n">${n}/${t.length}</span>`}<div class="p"><i style="width:${n/t.length*100}%"></i></div></div>`})();
+  try{pintarFinde();pintarCasi()}catch(_){}
   {const w=weeklyTasks();$("#wtasks").innerHTML=w.map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${XP.retoSemana} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")}
   {const t=r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}</span>${r.claimed?`<span class="n">Sobre abierto</span>`:r.done?`<button class="btn" data-claim="${r.key}">Abrir ${esc(sobreDe(sobrePorReto(r.key)).n.toLowerCase())}</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`;
    $("#dtasks").innerHTML=hardTasks().map(t).join("")+t(hazana()).replace('class="task','class="task hz')}
-  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","oro","leyenda","diamante","campeon","legendario"];
+  {const pc=v=>(v>=10||Number.isInteger(v)?Math.round(v):v.toFixed(1).replace(".",","))+" %",tipos=["normal","bronce","plata","evento","oro","leyenda","diamante","campeon","legendario"];
    $("#probs").innerHTML=`<table class="probs"><thead><tr><th>Sobre</th><th>Común</th><th>Rara</th><th>Épica</th><th>Legend.</th></tr></thead><tbody>${tipos.map(k=>{const S=SOBRES[k];return `<tr><th><span class="sw" style="--sc:${S.c}"></span>${esc(S.n.replace("Sobre ",""))} <b class="ncr">${S.cartas} cromo${S.cartas>1?"s":""}</b><small>${esc(S.de)}</small></th>${["comun","rara","epica","legendaria"].map(r=>`<td>${S.odds?pc(S.odds[r]):r==="legendaria"?"100 %":"0 %"}</td>`).join("")}</tr>`}).join("")}</tbody></table><p class="tag" style="text-align:left;margin:6px 0 0">Probabilidad de cada cromo del sobre. Cada reto de hoy da 2 cromos y XP, y completar los 3 da un sobre de plata. Los de la semana dan 1 cromo y XP. Los sobres llegan al subir de nivel y al ganar batallas. Plata, oro y leyenda traen al menos una rara; diamante y campeón, al menos una épica. Los legendarios son muy difíciles: solo el sobre legendario trae uno seguro.</p>`}
   const ms=medalList();$("#n-medals").textContent=`${ms.filter(m=>m.done).length} de ${ms.length}`;
   $("#medals").innerHTML=ms.map(m=>`<div class="medal${m.done?" got":""}"><span class="ico" style="--p:${Math.round(m.v/m.goal*100)}"><span>${FLAGS[m.ico]?flagSVG(m.ico):m.ico}</span></span><span class="t">${m.t}</span><span class="d">${m.d} · ${m.v}/${m.goal}</span>${m.done&&!m.claimed?`<button class="btn" data-claim="${m.key}">Abrir ${esc(sobreDe(sobrePorReto(m.key)).n.toLowerCase())}</button>`:""}</div>`).join("");
