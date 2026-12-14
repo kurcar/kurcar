@@ -628,6 +628,14 @@ header .wrap{padding-block:0}
 .pk-hint{margin:0;color:#c9ced4;font-size:.85rem;min-height:1.3em;text-align:center}
 .pk-pack[hidden],.pk-sum[hidden],.pk-card:empty{display:none}
 .pk-card{display:flex;justify-content:center;align-items:center;width:100%;cursor:pointer}
+.wo{min-height:260px;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;opacity:0;transform:scale(.6)}
+.wo.in{animation:woIn .45s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes woIn{0%{opacity:0;transform:scale(1.8);filter:blur(6px)}100%{opacity:1;transform:scale(1);filter:none}}
+.wo-fl .fl,.wo-fl .fl svg{width:150px;height:100px;display:block;border-radius:6px;box-shadow:0 0 50px var(--glow)}
+.wo-t{font-family:var(--f-ui);font-weight:700;letter-spacing:.25em;text-transform:uppercase;font-size:1rem;color:#fff}
+.wo-m{font-family:var(--f-ui);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(2.2rem,11vw,3.6rem);color:#fff;text-shadow:0 0 30px var(--glow),0 0 60px var(--glow)}
+.wo-a{font-family:var(--f-num);font-size:clamp(3rem,16vw,5rem);color:var(--glow);text-shadow:0 0 40px var(--glow)}
+.pk-pack.open{box-shadow:0 0 60px 10px var(--glow)}
 .pk-fit{width:330px;flex:none;transform-origin:center center;transform:scale(var(--sc,1))}
 .pk-fit .card{max-width:none}
 .pk-sum{width:100%;max-width:560px;display:grid;gap:10px;align-self:start;margin-top:10vh}
@@ -2857,6 +2865,8 @@ const SONIDOS={
   pegar(S,t){S.tono(320,t,.12,{f2:110,vol:.3});S.ruido(t,.08,{tipo:"lowpass",f:700,vol:.25});S.tono(NOTA(84),t+.08,.25,{tipo:"triangle",vol:.06})},
   premio(S,t){S.tono(NOTA(83),t,.09,{tipo:"square",lp:4000,vol:.14});S.tono(NOTA(88),t+.08,.32,{tipo:"square",lp:4000,vol:.14})},
   nivel(S,t){[67,71,74,79,83,86].forEach((n,i)=>S.tono(NOTA(n),t+i*.07,.3,{tipo:"triangle",vol:.12}));[79,83,86,91].forEach(n=>S.tono(NOTA(n),t+.45,1.2,{tipo:"sine",vol:.06}));S.ruido(t+.45,.8,{tipo:"highpass",f:7000,vol:.05})},
+  /* cada paso del walkout: golpe de tambor y una nota que va subiendo */
+  paso(S,t,i){S.tono(80,t,.35,{vol:.45,f2:48});S.ruido(t,.18,{tipo:"lowpass",f:600,vol:.35});S.tono(NOTA([60,64,67][i]||67),t,.5,{tipo:"sawtooth",lp:1500,lp2:500,vol:.07});S.tono(NOTA(([60,64,67][i]||67)+12),t+.02,.4,{tipo:"triangle",vol:.06})},
   racha(S,t){S.ruido(t,.45,{f:400,f2:2500,q:.6,vol:.2,sube:true});[72,79,84].forEach((n,i)=>S.tono(NOTA(n),t+.4+i*.09,.35,{tipo:"square",lp:3500,vol:.06}))}
 };
 function pintarSonido(){const b=$("#son-b");if(!b)return;if(!b.onclick)b.onclick=()=>Sonido.poner(!Sonido.on);b.setAttribute("aria-pressed",Sonido.on);b.setAttribute("aria-label",Sonido.on?"Quitar el sonido":"Poner el sonido");b.title=b.getAttribute("aria-label");
@@ -3385,10 +3395,20 @@ function tearPack(){
   if(T==="legendaria")setTimeout(()=>fx("stars"),2100);
   setTimeout(()=>{pk.hidden=true;$("#pk").classList.add("flash");setTimeout(()=>$("#pk").classList.remove("flash"),500);nextPackCard()},wait);
 }
+/* "walkout" (como el FIFA): las épicas y legendarias se destapan por partes: país, marca, año y la carta */
+function walkout(c,fin){clearTimeout(PK.wo);const paso=c.rareza==="legendaria"?1050:850;
+  const partes=[`<span class="wo-fl">${flagSVG(c.pais)}</span><span class="wo-t">${esc(PAISES[c.pais]||"")}</span>`,`<span class="wo-m">${esc(c.marca)}</span>`,`<span class="wo-a">${esc(c.anio||"")}</span>`];
+  $("#pk-card").innerHTML=`<div class="wo wo-${c.rareza}"></div>`;$("#pk-hint").textContent="Toca para verla ya";
+  let i=0,hecho=false;const acabar=()=>{if(hecho)return;hecho=true;clearTimeout(PK.wo);fin()};
+  const sig=()=>{if(hecho||!PK)return;if(i>=partes.length)return acabar();const box=$("#pk-card .wo");if(!box)return acabar();
+    box.innerHTML=partes[i];box.classList.remove("in");void box.offsetWidth;box.classList.add("in");Sonido.play("paso",i);buzz(25+i*15);i++;PK.wo=setTimeout(sig,paso)};
+  $("#pk-card").onclick=acabar;sig()}
 function nextPackCard(){
   PK.i++;
   if(PK.i>=PK.cards.length)return showSummary();
-  const c=PK.cards[PK.i],last=PK.i===PK.cards.length-1;
+  const c=PK.cards[PK.i];
+  if((c.rareza==="epica"||c.rareza==="legendaria")&&!PK.woHecho?.[PK.i]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){(PK.woHecho=PK.woHecho||{})[PK.i]=1;PK.i--;return walkout(c,nextPackCard)}
+  const last=PK.i===PK.cards.length-1;
   $("#pk-card").innerHTML=`<div class="pk-fit c-${c.rareza}${last?" best":""}">${cardHTML(c)}</div>`;
   requestAnimationFrame(()=>fitPk());
   $("#pk-hint").textContent=last?"Toca para ver tu sobre":`Toca para ver la siguiente · ${PK.i+1} de ${PK.cards.length}`;
@@ -3410,7 +3430,7 @@ function showSummary(){
   $("#pk-grid").innerHTML=PK.cards.map((c,i)=>miniHTML(c,"",`data-i="${i}"`)).join("");$("#pk-sum").hidden=false;
   $("#pk-grid").onclick=e=>{const b=e.target.closest(".mini");if(b)openZoom(PK.cards[+b.dataset.i])};
 }
-function closePack(){fx(null);$("#pk").hidden=true;$("#pk").className="pk";if($("#sheet").hidden)document.body.style.overflow="";PK=null;render()}
+function closePack(){if(PK)clearTimeout(PK.wo);fx(null);$("#pk").hidden=true;$("#pk").className="pk";if($("#sheet").hidden)document.body.style.overflow="";PK=null;render()}
 /* partículas en canvas: confeti, destellos, polvo dorado */
 function fx(kind){
   if(fxStop){fxStop();fxStop=null}
