@@ -2355,7 +2355,7 @@ async function cargarDeLaNube(){
 /* ---------- puesta a cero: empezar de cero (antes se llamaba "temporada"; NO confundir con las temporadas del álbum) ----------
    Al subir PUESTA_CERO, todos los jugadores empiezan sin cartas (en la nube y en el navegador)
    y reciben un sobre de bienvenida. Puesta a cero 2: 05-12-2026 (petición de Pedro). Se guarda en meta.temporada (nombre antiguo). */
-const PUESTA_CERO=3; /* 3: 13-12-2026, Pedro: empezar todos desde 0 (con supabase/puesta-a-cero-3.sql) */
+const PUESTA_CERO=3; /* 3: 13-12-2026, Pedro: empezar todos desde 0 (en el móvil; en Supabase solo se cierra la cuenta Kur con supabase/cerrar-kur.sql) */
 const SOBRE_BIENVENIDA={id:"bienvenida-t"+PUESTA_CERO,kind:"bienvenida"};
 /* lote de bienvenida (14-12-2026): el sobre grande + 2 de plata, para poder jugar las primeras categorías desde el primer día */
 const SOBRES_INICIO=[SOBRE_BIENVENIDA,{id:"bienvenida-t"+PUESTA_CERO+"-2",kind:"plata"},{id:"bienvenida-t"+PUESTA_CERO+"-3",kind:"plata"}];
