@@ -148,6 +148,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .zone{display:grid;gap:4px;justify-items:center}
 .geo-op{display:flex;gap:8px;align-items:flex-start;justify-content:center;margin:8px auto 0;max-width:340px;font-size:.88rem;line-height:1.3;text-align:left;cursor:pointer}.geo-op input{margin-top:3px;width:18px;height:18px;flex:none}.geo-op small{display:block;opacity:.7}
 .zone select{font:inherit;font-weight:700;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--table-2);color:var(--fg);max-width:100%}
+.rc-sig,.rc-com{display:block;margin-top:4px;opacity:.85;font-size:.8rem}
 .streak{display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:14px 16px}
 .streak b{font-family:var(--f-display);font-weight:900;font-stretch:115%;font-style:italic;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
 .streak p{margin:0;font-size:.85rem}
@@ -2392,7 +2393,7 @@ async function initStore(){
   cargaTerminada=true;
   if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500);setTimeout(()=>Avisos.repasar(),5000)}
   if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
-  grantDaily();grantPromos();setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
+  grantDaily();grantPromos();try{rachaComodin()}catch(_){}setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
 
 /* Retasación de los coches cazados: Claude mira la foto de la carta y pone el precio de ese vehículo concreto */
@@ -2778,7 +2779,7 @@ function terminarCaza(res){
   const c=res.c,same=res.same;historiaDeFondo(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
     ganarXP(XP.caza);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${XP.caza} XP).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
-  $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");showReveal(c,"¡Coche cazado!");
+  $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");marcarDia();showReveal(c,"¡Coche cazado!");
 }
 $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
@@ -2900,7 +2901,7 @@ addEventListener("resize",()=>{if(!$("#rv").hidden)fitReveal()});
 $("#pk-done").onclick=closePack;$("#pk-skip").onclick=()=>{fx(null);$("#pk").classList.remove("go");showSummary()};
 function renderToday(){
   const t=caught().filter(c=>dayKey(c.t)===todayKey()).length,ts=dailyTasks(),done=ts.filter(x=>x.done).length;
-  $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${streak()}</b> ${streak()===1?"día":"días"} de racha</span><span><b>${done}/${ts.length}</b> retos</span><span title="Fotos de caza que te quedan hoy"><b>${cazasQuedan()}</b> de ${CAZAS_DIA} fotos</span>`;
+  $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${rachaJuego()}</b> ${rachaJuego()===1?"día":"días"} de racha 🔥</span><span><b>${done}/${ts.length}</b> retos</span><span title="Fotos de caza que te quedan hoy"><b>${cazasQuedan()}</b> de ${CAZAS_DIA} fotos</span>`;
 }
 
 /* ---------- zonas ---------- */
@@ -3238,6 +3239,32 @@ function streak(){
   const days=new Set(caught().map(c=>dayKey(c.t)));let d=new Date();if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);
   let n=0;while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n;
 }
+/* ===== RACHA DE DÍAS JUGANDO (14-12-2026, fase 1 "que enganche", como Duolingo) =====
+   Cuenta un día si ese día cazas, recoges un reto o terminas una batalla (contra la máquina o en línea).
+   Premios al llegar a 3, 7, 14 y 30 días (y cada 30 más). Comodines (máx. 2): si un día no juegas, se gasta uno solo
+   y la racha sigue. Se ganan a los 7 días y cada 30. meta.dias = días jugados; meta.comodin = {n, dias:[días salvados]}.
+   La racha de CAZAR (streak) sigue igual para las medallas. */
+const RACHA_PREMIOS={3:"bronce",7:"plata",14:"oro",30:"diamante"},RACHA_COMODIN=new Set([7,30]),COMODIN_MAX=2;
+const rachaPremio=n=>RACHA_PREMIOS[n]||(n>30&&n%30===0?"diamante":null);
+const diaAntes=(k,n=1)=>{const [y,m,d]=k.split("-").map(Number);return dayKey(new Date(y,m-1,d-n,12))};
+function rachaIni(){if(!meta)return;if(!Array.isArray(meta.dias)){const lim=diaAntes(todayKey(),60);meta.dias=[...new Set(caught().map(c=>dayKey(c.t)))].filter(k=>k>=lim).sort()}
+  if(!meta.comodin)meta.comodin={n:1,dias:[]}}
+function rachaJuego(){if(!meta)return 0;rachaIni();const ok=new Set([...meta.dias,...meta.comodin.dias]);let k=todayKey();if(!ok.has(k))k=diaAntes(k);let n=0;while(ok.has(k)){n++;k=diaAntes(k)}return n}
+const jugadoHoy=()=>!!meta&&(rachaIni(),meta.dias.includes(todayKey()));
+/* al abrir la app: si ayer (o anteayer) no jugaste y tenías racha, el comodín la salva solo */
+function rachaComodin(){if(!meta)return;rachaIni();const ok=new Set([...meta.dias,...meta.comodin.dias]),hoy=todayKey();let falta=[],k=diaAntes(hoy);
+  while(!ok.has(k)&&falta.length<=COMODIN_MAX){falta.push(k);k=diaAntes(k)}
+  if(!falta.length||!ok.has(k)||falta.length>meta.comodin.n)return;
+  meta.comodin.n-=falta.length;meta.comodin.dias=[...meta.comodin.dias,...falta].slice(-30);saveMeta().catch(()=>{});
+  const n=rachaJuego();setTimeout(()=>avisoFlotante("🛡 ¡Comodín usado!",`${falta.length>1?"No has jugado estos días":"Ayer no jugaste"}, pero ${falta.length>1?falta.length+" comodines han":"un comodín ha"} salvado tu racha de ${n} días. Juega hoy para seguir.`),1500)}
+/* apuntar que hoy has jugado; da el premio si toca */
+function marcarDia(){if(!meta)return;rachaIni();const hoy=todayKey();if(meta.dias.includes(hoy))return;
+  meta.dias=[...meta.dias,hoy].slice(-60);const n=rachaJuego(),kind=rachaPremio(n);let txt=n>1?`¡${n} días seguidos jugando! Vuelve mañana para seguir.`:"Primer día de tu racha. Vuelve mañana para seguir sumando.";
+  if(kind){meta.packs=[...(meta.packs||[]),{id:"racha-"+hoy+"-"+n,kind}];txt=`¡${n} días seguidos! Premio: ${sobreDe(kind).n.toLowerCase()}`}
+  if(RACHA_COMODIN.has(n)||(n>30&&n%30===0)){if(meta.comodin.n<COMODIN_MAX){meta.comodin.n++;txt+=" y un comodín 🛡"}}
+  Sonido.play("racha");setTimeout(()=>avisoFlotante(`🔥 Racha: ${n} ${n===1?"día":"días"}`,txt+(kind?". Lo tienes en Retos.":"")),600);
+  saveMeta().catch(()=>{});try{render()}catch(_){}}
+function rachaSiguiente(n){for(let k=n+1;k<=n+31;k++)if(rachaPremio(k))return [k,rachaPremio(k)];return null}
 function medalList(){
   const a=caught(),s=streak(),dec=uniq(a,c=>c.anio?Math.floor(c.anio/10):null);
   return [
@@ -3251,8 +3278,8 @@ function medalList(){
    {id:"m8",ico:"4D",t:"Máquina del tiempo",d:"Coches de 4 décadas distintas",v:dec,goal:4},
    {id:"m9",ico:"★",t:"Leyenda",d:"Caza una legendaria",v:a.filter(c=>c.rareza==="legendaria").length,goal:1},
    {id:"m10",ico:"5Z",t:"Barrio a barrio",d:"Caza en 5 zonas",v:uniq(a,c=>c.zona),goal:5},
-   {id:"m11",ico:"3d",t:"Constante",d:"Racha de 3 días",v:s,goal:3},
-   {id:"m12",ico:"7d",t:"Imparable",d:"Racha de 7 días",v:s,goal:7}
+   {id:"m11",ico:"3d",t:"Constante",d:"Racha de 3 días cazando",v:s,goal:3},
+   {id:"m12",ico:"7d",t:"Imparable",d:"Racha de 7 días cazando",v:s,goal:7}
   ].map(m=>({...m,v:Math.min(m.v,m.goal),done:m.v>=m.goal,key:"m:"+m.id,claimed:!!meta.claimed["m:"+m.id]}));
 }
 /* probabilidades del sobre: normal (retos diarios) y mejorado (medallas) */
@@ -3284,7 +3311,7 @@ async function claim(key){
   claiming=true;
   meta.claimed[key]=true;
   const pack={id:"k"+Date.now().toString(36),kind:sobrePorReto(key)},cr=cromosReto(key);if(cr)pack.cartas=cr;
-  meta.packs=[...(meta.packs||[]),pack];Sonido.play("premio");ganarXP(xpReto(key));render();
+  meta.packs=[...(meta.packs||[]),pack];Sonido.play("premio");if(esRetoHoy(key)||key.startsWith("t:"))marcarDia();ganarXP(xpReto(key));render();
   try{await saveMeta()}catch(_){}
   claiming=false;openPack(pack);
 }
@@ -3463,8 +3490,10 @@ function renderRetos(){
   const pk=meta.packs||[];
   $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Los sobres se ganan con los retos, las batallas, las medallas y al subir de nivel.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
-  const s=streak();$("#streak").textContent=s;
-  $("#streak-txt").innerHTML=s?`${s>1?"días seguidos":"día"} cazando. ${caught().some(c=>dayKey(c.t)===todayKey())?"Hoy ya has cumplido.":"Caza algo hoy para no perder la racha."}`:"Sin racha todavía. Caza un coche hoy y empieza a sumar días.";
+  {const s=rachaJuego(),hoy=jugadoHoy(),sig=rachaSiguiente(s),cm=meta.comodin?meta.comodin.n:0;$("#streak").textContent=s;
+  $("#streak-txt").innerHTML=(s?`🔥 ${s>1?"días seguidos":"día"} jugando. ${hoy?"Hoy ya has cumplido.":"<b>Caza, recoge un reto o termina una batalla hoy para no perderla.</b>"}`:"Sin racha todavía. Caza, recoge un reto o termina una batalla y empieza a sumar días.")
+    +(sig?`<small class="rc-sig">A los ${sig[0]} días: ${esc(sobreDe(sig[1]).n.toLowerCase())}${RACHA_COMODIN.has(sig[0])?" y un comodín":""}.</small>`:"")
+    +`<small class="rc-com">${"🛡".repeat(cm)||"Sin comodines"} ${cm?`${cm===1?"comodín":"comodines"}: si un día no juegas, salva${cm===1?"":"n"} tu racha solo${cm===1?"":"s"}.`:"(se ganan a los 7 y a los 30 días)."}</small>`}
   $("#today").textContent="se renuevan a medianoche";
   $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 2 cromos · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")
     +(()=>{const t=dailyTasks(),n=t.filter(x=>x.done).length,k="t:"+todayKey(),hecho=!!meta.claimed[k];
@@ -3925,7 +3954,7 @@ function endBattle(){
   const done=M.me>=2||M.cpu>=2||M.bat>=5;
   if(done){
     const wn=M.me>=2?"me":M.cpu>=2?"cpu":null;
-    setTimeout(()=>Sonido.play(!wn?"empate":wn==="me"||M.pvp?"victoria":"derrota"),350);
+    setTimeout(()=>Sonido.play(!wn?"empate":wn==="me"||M.pvp?"victoria":"derrota"),350);setTimeout(marcarDia,2200);
     t+=" "+(!wn?"<b>Partida empatada.</b>":M.pvp?`<b>¡${esc(NM(wn))} gana la partida ${M[wn]}-${M[other(wn)]}!</b>`:wn==="me"?`<b>¡Has ganado la partida ${M.me}-${M.cpu}!</b>`:`<b>La máquina gana la partida ${M.cpu}-${M.me}.</b> A por la revancha.`);
     $("#next").textContent="Otra partida";$("#next").onclick=()=>startMatch(M.pvp);
     if(wn==="me"&&!M.pvp&&MODO_CARRERAS&&typeof addHoras==="function"){addHoras(2);saveMeta().catch(()=>{});t+=` <span class="hrs-i">+2 h de taller</span>`}
@@ -4207,7 +4236,7 @@ function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar(
   const gano=p.ganador?p.ganador===uid:null,R=esc(OL.rival);
   let t=p.fin==="abandono"?(gano?`<b>${R} ha abandonado la partida. ¡Ganas tú!</b>`:gano===false?"<b>Has abandonado la partida.</b>":"<b>Partida cancelada.</b>")
     :gano?`<b>¡Has ganado la partida ${r.me}-${r.cpu} a ${R}!</b>`:gano===false?`<b>${R} gana la partida ${r.cpu}-${r.me}.</b> A por la revancha.`:"<b>Partida empatada.</b>";
-  if(OL.fanfarria!==OL.id){OL.fanfarria=OL.id;if(gano)buzz([40,60,40,60,80]);Sonido.play(gano?"victoria":gano===false?"derrota":"empate")}
+  if(OL.fanfarria!==OL.id){OL.fanfarria=OL.id;if(gano)buzz([40,60,40,60,80]);Sonido.play(gano?"victoria":gano===false?"derrota":"empate");setTimeout(marcarDia,2200)}
   $("#call").innerHTML=t;$("#hand").innerHTML="";$("#hand-label").textContent="";$("#opp").innerHTML="";
   $("#next").textContent="Volver";$("#next").onclick=()=>{olSalir();olLobby()};$("#next-row").hidden=false;
   const op=(p.botin_opciones||[]).map(olCarta),bo=(p.botin||[]).map(olCarta);
