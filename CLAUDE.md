@@ -98,7 +98,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
   - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
-  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql`.
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `social.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql`.
 - Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
@@ -180,7 +180,16 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - "Te falta poco" (`casiLista()`, cuadro `#casi` arriba en Retos): racha que se acaba hoy, evento que acaba hoy, 1 reto de hoy para el sobre de plata, página del álbum a ≤3 cromos (o que ya se puede completar pegando), pase/nivel cerca, suerte ≤30. Aviso flotante (`casiAviso`) como mucho 1 al día (`kurcar-casi`), solo con lo importante.
 - Economía (`sim5.js`): jugador normal 17,2 → 18,1 cromos/día; álbum sin Leyendas ~4 semanas antes.
 - Pendiente: los mismos avisos en el móvil (push) cuando la app está cerrada ("tu racha se acaba hoy"): necesita que Supabase mande avisos a una hora fija (pg_cron + pg_net llamando a `kurcar-avisos`). Antes, Pedro tiene que instalar `avisos.sql` y la función.
-- Fase 3: actividad de amigos, regalos, liga semanal (Supabase).
+
+## "Que enganche", fase 3 (14-12-2026): liga, amigos y regalos
+- SQL: `supabase/social.sql` (re-ejecutable; después de `clasificacion.sql`). HAY QUE PEGARLO EN SUPABASE; sin él, la app dice "aún no está activada en el servidor" y lo demás sigue igual.
+- Amigos de verdad = los dos se han añadido (`kurcar_son_amigos`). `kurcar_amigos_lista()` da los tuyos y quién te ha añadido (botón "Añadir").
+- Actividad (`kurcar_actividad`, 15 días): la app apunta con `actApuntar(tipo,dato)` cazas, épicas/legendarias de sobre, páginas del álbum, niveles y premios de racha (máx. 40/día, datos limpiados: solo marca, modelo, rareza; nunca el lugar). La base de datos apunta sola las victorias en línea (trigger en `kurcar_resultados`) y los ascensos de liga. Solo la ven los amigos de verdad (`kurcar_actividad_amigos`).
+- Regalos (`kurcar_regalar(apodo,carta_id)`): 1 al día (índice único `de,dia`), solo a amigos de verdad, solo repetidos de sobre del catálogo (te queda otro), datos oficiales. Al abrir, `soAvisos()` → `kurcar_regalos_nuevos()` enseña "¡X te ha regalado un cromo!". Aviso push tipo `regalo` (añadido a `avisos.sql` y a la función `kurcar-avisos`: hay que volver a pegar/desplegar ambos).
+- Liga semanal (`kurcar_liga`, `kurcar_liga_hist`): divisiones Bronce, Plata, Oro, Diamante, Leyenda; grupos de hasta 20 por la XP ganada en la semana (trigger en `kurcar_niveles`; la primera sincronización no cuenta). El primero que entra la semana siguiente cierra el grupo (`kurcar_liga_cerrar`): sube el 30 % de arriba con ≥500 XP, baja el 30 % de abajo (grupos de 4+) y quien no llegue a 100 XP. Premio en el cliente (`ligaPremio`, `LIGA_PREMIO`, marca `liga:<semana>`, con ≥500 XP): 1.º plata/oro/oro/diamante/diamante según división, 2.º-3.º bronce/plata/plata/oro/oro.
+- Cliente: objeto `SO`, `soCargar`/`soPintar`/`soLobby` (cuadros `#liga` y `#social` en Batalla), `ligaResultados()`.
+- Límite conocido: la XP la cuenta el móvil (máx. 3000/día), así que la liga se puede inflar hasta ese tope.
+- Probado en Postgres local (`social-test.sql` del scratchpad) y en el navegador con Supabase simulado (`social.js`).
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).

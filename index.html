@@ -151,6 +151,10 @@ button.spec:hover{outline:2px solid var(--code)}
 .suerte{margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--table-2);display:grid;gap:6px}.su-cab{display:flex;justify-content:space-between;align-items:baseline}.suerte .p{height:8px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden}.suerte .p i{display:block;height:100%;background:linear-gradient(90deg,#3fbf7a,#ffd23f)}.suerte small{font-size:.8rem;opacity:.85}
 .casi{display:grid;gap:8px;margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid #ff7a1a;background:rgba(255,122,26,.08)}.casi:empty{display:none}.casi-i{display:flex;gap:10px;align-items:flex-start}.casi-i>span:first-child{font-size:1.3rem;line-height:1.2}.casi-i small{display:block;font-size:.8rem;opacity:.85}
 .finde{margin:14px 0;padding:12px 14px;border-radius:10px;background:linear-gradient(120deg,rgba(255,122,26,.16),rgba(255,210,63,.1));border:1px solid #ff7a1a;display:grid;gap:8px}.finde:empty{display:none}.finde.prox{opacity:.9}.finde>small,.finde.prox small{font-size:.82rem;opacity:.9}.fi-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fi-cab small{font-weight:700;color:#ff7a1a;white-space:nowrap}.finde .tasks{margin:0}
+.lg-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lg-cab b{font-size:1.1rem}.lg-cab small{font-weight:700;color:#ff7a1a}.lg-list li.sube{box-shadow:inset 4px 0 0 #22a06b}.lg-list li.baja{box-shadow:inset 4px 0 0 #e0245e}
+.so-am{list-style:none;margin:0;padding:0;display:grid;gap:6px}.so-am li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.so-am small{opacity:.7;font-size:.78rem}.so-am .btn{margin-left:auto}
+.so-reg{display:grid;gap:6px;padding:10px;border:1px dashed var(--line);border-radius:8px}.so-reg select{font:inherit;font-size:.9rem;padding:8px;border-radius:4px;border:1px solid var(--line);background:var(--table);color:var(--fg);min-width:0;flex:1;width:100%}
+.so-feed{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:340px;overflow:auto}.so-feed li{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}.so-feed li>span:first-child{font-size:1.15rem;line-height:1.2}.so-feed small{display:block;opacity:.65;font-size:.75rem}.so-feed small[class^="r-"]{display:inline;opacity:1;font-weight:700}
 .cazadia{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px dashed #ff7a1a;background:rgba(255,122,26,.07);text-align:left}.cazadia:empty{display:none}.cd-ico{font-size:1.5rem}.cazadia small{display:block;font-size:.8rem;opacity:.85}
 .rc-sig,.rc-com{display:block;margin-top:4px;opacity:.85;font-size:.8rem}
 .streak{display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:14px 16px}
@@ -1739,9 +1743,17 @@ body.mom-open{overflow:hidden}
         <p class="label" style="margin:0">Jugar en línea con un amigo</p>
         <div id="ol-box"></div>
       </div>
+      <div class="pvp" id="liga">
+        <p class="label" style="margin:0">Liga semanal</p>
+        <div id="liga-box"></div>
+      </div>
       <div class="pvp" id="clasif">
         <p class="label" style="margin:0">Clasificación</p>
         <div id="cl-box"></div>
+      </div>
+      <div class="pvp" id="social">
+        <p class="label" style="margin:0">Amigos</p>
+        <div id="soc-box"></div>
       </div>
       <p class="tag" id="deckinfo"></p>
     </div>
@@ -2400,7 +2412,7 @@ async function initStore(){
   pintarCuenta();render();
   cargaTerminada=true;
   if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500);setTimeout(()=>Avisos.repasar(),5000)}
-  if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()})}else if(!$("#mk").hidden)drawMk();
+  if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()});setTimeout(()=>{try{soAvisos()}catch(_){}},2500)}else if(!$("#mk").hidden)drawMk();
   grantDaily();grantPromos();try{rachaComodin()}catch(_){}setTimeout(casiAviso,7000);setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
 
@@ -2449,7 +2461,7 @@ function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
-  try{olLobby()}catch(_){}try{clLobby()}catch(_){}
+  try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
@@ -2486,7 +2498,7 @@ async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(
   /* premios de cada temporada: página completa y álbum entero (una vez cada uno) */
   const premios=[];meta.claimed=meta.claimed||{};const dar=(clave,kind,txt)=>{meta.claimed[clave]=Date.now();meta.packs=[...(meta.packs||[]),{id:clave.replace(/:/g,"-")+"-"+Date.now().toString(36),kind}];premios.push(txt)};
   for(const t of albTemps()){const A=albumLista(t),T=TEMP_HOY>1?` (temporada ${t})`:"";if(!A.total)continue;
-    A.secc.forEach(s=>{if(!meta.claimed[albClave(t,s.id)]&&s.cars.every(c=>pg[c.k])){const kind=ALB_PREMIO[s.id]||ALB_PAGINA;dar(albClave(t,s.id),kind,`Página «${s.nom}»${T} completa: ${sobreDe(kind).n.toLowerCase()}`)}});
+    A.secc.forEach(s=>{if(!meta.claimed[albClave(t,s.id)]&&s.cars.every(c=>pg[c.k])){const kind=ALB_PREMIO[s.id]||ALB_PAGINA;actApuntar("album",{pagina:s.nom});dar(albClave(t,s.id),kind,`Página «${s.nom}»${T} completa: ${sobreDe(kind).n.toLowerCase()}`)}});
     /* sin contar Leyendas: un sobre legendario (un legendario seguro) */
     if(!meta.claimed[albClave(t,"casi")]&&A.secc.filter(s=>s.id!=="leyendas").every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"casi"),"legendario",`¡Álbum${T} completo salvo las Leyendas! ${sobreDe("legendario").n}: un legendario seguro`);
     if(!meta.claimed[albClave(t,"todo")]&&A.secc.every(s=>s.cars.every(c=>pg[c.k])))dar(albClave(t,"todo"),ALB_TODO,`¡ÁLBUM${T.toUpperCase()} COMPLETO! ${sobreDe(ALB_TODO).n}`)}
@@ -2787,7 +2799,7 @@ function terminarCaza(res){
   const c=res.c,same=res.same;historiaDeFondo(c);
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
     const xpC=XP.caza*(esMarcaDia(c)?2:1);ganarXP(xpC);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${xpC} XP${xpC>XP.caza?", doble por ser el coche del día":""}).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
-  $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");marcarDia();showReveal(c,"¡Coche cazado!");
+  $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");marcarDia();actApuntar("caza",actCarta(c));showReveal(c,"¡Coche cazado!");
 }
 $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
@@ -3199,7 +3211,7 @@ async function subirXP(){if(!cuenta||typeof sb==="undefined"||!sb||typeof meta?.
 function avisoFlotante(tit,txt){let el=$("#nv-aviso");if(!el){el=document.createElement("div");el.id="nv-aviso";el.setAttribute("role","status");document.body.appendChild(el)}
   el.innerHTML=`<b>${esc(tit)}</b><span>${esc(txt)}</span>`;el.classList.remove("ver");void el.offsetWidth;el.classList.add("ver");try{buzz([30,40,30])}catch(_){}
   clearTimeout(avisoFlotante.t);avisoFlotante.t=setTimeout(()=>el.classList.remove("ver"),5000)}
-function avisoNivel(n){Sonido.play("nivel");avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNivel(n)).n.toLowerCase()}. Lo tienes en Retos.`)}
+function avisoNivel(n){Sonido.play("nivel");actApuntar("nivel",{n});avisoFlotante(`¡Nivel ${n}!`,`Premio: ${sobreDe(premioNivel(n)).n.toLowerCase()}. Lo tienes en Retos.`)}
 let xpSubido=false;
 function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
   const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(sobreDe(premioNivel(v.n+1)).n.toLowerCase())}. Ganas XP cazando, abriendo sobres, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
@@ -3269,6 +3281,7 @@ function rachaComodin(){if(!meta)return;rachaIni();const ok=new Set([...meta.dia
 function marcarDia(){if(!meta)return;rachaIni();const hoy=todayKey();if(meta.dias.includes(hoy))return;
   meta.dias=[...meta.dias,hoy].slice(-60);const n=rachaJuego(),kind=rachaPremio(n);let txt=n>1?`¡${n} días seguidos jugando! Vuelve mañana para seguir.`:"Primer día de tu racha. Vuelve mañana para seguir sumando.";
   if(kind){meta.packs=[...(meta.packs||[]),{id:"racha-"+hoy+"-"+n,kind}];txt=`¡${n} días seguidos! Premio: ${sobreDe(kind).n.toLowerCase()}`}
+  if(kind)actApuntar("racha",{n});
   if(RACHA_COMODIN.has(n)||(n>30&&n%30===0)){if(meta.comodin.n<COMODIN_MAX){meta.comodin.n++;txt+=" y un comodín 🛡"}}
   Sonido.play("racha");setTimeout(()=>avisoFlotante(`🔥 Racha: ${n} ${n===1?"día":"días"}`,txt+(kind?". Lo tienes en Retos.":"")),600);
   saveMeta().catch(()=>{});try{render()}catch(_){}}
@@ -3470,6 +3483,7 @@ async function openPack(pack){
   const r=rollPack(pack.kind,pack.tier,pack);
   let n=mine.filter(c=>c.premio).length;const t=Date.now();
   const cards=r.cards.map((b,i)=>({...b,id:"p"+(t+i).toString(36)+i,t:t+i,premio:true,code:"P"+(++n)}));
+  cards.filter(c=>c.rareza==="epica"||c.rareza==="legendaria").forEach(c=>actApuntar("sobre",actCarta(c)));
   const pieces=MODO_CARRERAS&&typeof grantPiece==="function"?grantPiece(pack.kind==="mejorado"?2:1):[];
   PK={tier:r.tier,cards,i:-1,kind:pack.kind,pieces};
   showPackUI();
@@ -4310,6 +4324,86 @@ function clPintar(){const box=$("#cl-box");if(!box)return;let h;
       try{const {data,error}=await sb.rpc("kurcar_amigo_anadir",{apodo:v});if(error)throw error;CL.msg=`${data||v} ya está en tus amigos.`}catch(e){CL.msg=clError(e)}clCargar()};
     add.onclick=ir;$("#cl-apodo").onkeydown=e=>{if(e.key==="Enter")ir()}}}
 function clLobby(){clPintar();if(mkActivo()&&(MK.apodo||!MK.cargado)&&!CL.carga&&(CL.de!==CL.vista||Date.now()-CL.hecho>60000))clCargar()}
+/* ===== FASE 3 "QUE ENGANCHE" (14-12-2026, supabase/social.sql): liga semanal, actividad de amigos y regalos =====
+   Amigos de verdad = os habéis añadido los dos (en Clasificación → Amigos o aquí). Solo entre ellos se ve la actividad
+   y se puede regalar 1 cromo repetido al día. La liga: grupos de hasta 20 de tu división por la XP de la semana. */
+const LIGA_DIV=["","Bronce","Plata","Oro","Diamante","Leyenda"],LIGA_ICO=["","🥉","🥈","🥇","💎","👑"];
+/* premio al acabar la semana (con 500 XP o más): 1.º y 2.º-3.º según la división */
+const LIGA_PREMIO={1:[null,"plata","oro","oro","diamante","diamante"],2:[null,"bronce","plata","plata","oro","oro"]};
+const ligaPremio=h=>h.xp>=500&&h.puesto<=3?LIGA_PREMIO[h.puesto===1?1:2][h.division]:null;
+const SO={liga:null,act:null,amigos:null,hoy:false,err:"",msg:"",carga:false,hecho:0,html:"",avisado:false};
+function soError(e){const t=String((e&&(e.message||e.code))||e||"")+" "+String(e&&e.code||"");
+  if(/no_amigos/.test(t))return "Solo puedes regalar a amigos que también te hayan añadido a ti.";
+  if(/ya_hoy/.test(t))return "Ya has hecho tu regalo de hoy. Mañana puedes hacer otro.";
+  if(/no_repetida/.test(t))return "Solo se regalan cromos repetidos (siempre te queda uno).";
+  if(/no_regalable|no_es_tuya/.test(t))return "Ese cromo no se puede regalar.";
+  if(/no_existe/.test(t))return "No hay ningún jugador con ese apodo.";
+  if(/eres_tu/.test(t))return "Ese apodo es el tuyo.";
+  if(/does not exist|PGRST202|404|schema cache/.test(t))return "Esta parte aún no está activada en el servidor.";
+  return "No se ha podido cargar. Prueba otra vez."}
+/* apuntar en la actividad (lo ven tus amigos de verdad). No molesta si falla. */
+function actApuntar(tipo,dato){try{if(!mkActivo())return;sb.rpc("kurcar_actividad_apuntar",{tipo,dato:dato||{}}).then(()=>{},()=>{})}catch(_){}}
+const actCarta=c=>({marca:c.marca,modelo:c.modelo,rareza:c.rareza});
+function haceRato(t){const s=Math.max(0,(Date.now()-Date.parse(t))/1000);return s<60?"ahora":s<3600?`hace ${Math.floor(s/60)} min`:s<86400?`hace ${Math.floor(s/3600)} h`:s<172800?"ayer":`hace ${Math.floor(s/86400)} días`}
+function actTexto(a){const d=a.dato||{},q=`<b>${esc(a.soy_yo?"Tú":a.apodo)}</b>`,coche=`${esc(d.marca||"")} ${esc(d.modelo||"")}`.trim(),rz=d.rareza?` <small class="r-${esc(d.rareza)}">${esc(RAR[d.rareza]||d.rareza)}</small>`:"";
+  switch(a.tipo){case "caza":return ["📸",`${q} ${a.soy_yo?"has":"ha"} cazado un ${coche}${rz}`];
+    case "sobre":return ["🎁",`${q} ${a.soy_yo?"has":"ha"} sacado un ${coche}${rz}`];
+    case "album":return ["📖",`${q} ${a.soy_yo?"has":"ha"} completado la página «${esc(d.pagina||"")}»`];
+    case "nivel":return ["⬆",`${q} ${a.soy_yo?"has":"ha"} subido al nivel ${+d.n||0}`];
+    case "racha":return ["🔥",`${q} ${a.soy_yo?"llevas":"lleva"} ${+d.n||0} días seguidos jugando`];
+    case "gana":return ["⚔",`${q} ${a.soy_yo?"has":"ha"} ganado a ${esc(d.rival||"un rival")} en línea`];
+    case "liga":return [LIGA_ICO[+d.n]||"🏆",`${q} ${a.soy_yo?"has":"ha"} subido a la división ${esc(LIGA_DIV[+d.n]||"")}`];}
+  return null}
+async function soCargar(){if(SO.carga||!mkActivo())return;SO.carga=true;
+  try{const [l,a,m,h]=await Promise.all([sb.rpc("kurcar_liga_ver"),sb.rpc("kurcar_actividad_amigos"),sb.rpc("kurcar_amigos_lista"),sb.rpc("kurcar_regalo_hoy")]);
+    for(const r of [l,a,m,h])if(r.error)throw r.error;
+    SO.liga=l.data;SO.act=a.data||[];SO.amigos=m.data||[];SO.hoy=!!h.data;SO.err="";ligaResultados()}
+  catch(e){SO.err=soError(e)}SO.carga=false;SO.hecho=Date.now();soPintar()}
+/* semanas de liga terminadas que aún no has visto: premio y aviso */
+async function ligaResultados(){const L=SO.liga;if(!L||!Array.isArray(L.pendientes)||!L.pendientes.length||!meta)return;const txt=[];
+  for(const h of L.pendientes){const k="liga:"+h.semana,kind=ligaPremio(h);
+    if(!meta.claimed[k]){meta.claimed[k]=Date.now();if(kind)meta.packs=[...(meta.packs||[]),{id:"liga-"+h.semana,kind}];
+      txt.push(`${h.puesto}.º de ${h.de} en ${LIGA_DIV[h.division]}${h.mov>0?` → ¡subes a ${LIGA_DIV[h.division+1]}!`:h.mov<0?` → bajas a ${LIGA_DIV[h.division-1]}.`:"."}${kind?` Premio: ${sobreDe(kind).n.toLowerCase()}.`:""}`)}
+    try{await sb.rpc("kurcar_liga_visto",{semana:h.semana})}catch(_){}}
+  L.pendientes=[];if(!txt.length)return;saveMeta().catch(()=>{});try{render()}catch(_){}
+  Sonido.play("premio");avisoFlotante("🏆 Liga de la semana pasada",txt.join(" "))}
+function soPintar(){const lb=$("#liga-box"),ab=$("#soc-box");if(!lb||!ab)return;let hl,ha;
+  if(!mkActivo()){hl=`<p class="ol-txt">Entra con tu cuenta para jugar la liga semanal.</p>`;ha=`<p class="ol-txt">Entra con tu cuenta para ver a tus amigos.</p>`}
+  else if(MK.cargado&&!MK.apodo){hl=ha=`<p class="ol-txt">Elige un <b>apodo</b> (aquí arriba, en «Jugar en línea») para la liga y los amigos.</p>`}
+  else if(SO.err){hl=ha=`<p class="ol-msg">${esc(SO.err)}</p>`}
+  else if(!SO.liga){hl=ha=`<p class="ol-msg">Cargando…</p>`}
+  else{const L=SO.liga,g=L.grupo||[],n=g.length,d=+L.division||1,fin=new Date(L.semana+"T00:00:00");fin.setDate(fin.getDate()+7);
+    hl=`<div class="lg-cab"><b>${LIGA_ICO[d]} División ${esc(LIGA_DIV[d])}</b><small>acaba en ${cuentaAtras(fin-Date.now())}</small></div>
+      <ol class="cl-list lg-list">${g.map((r,i)=>{const p=i+1,zona=d<5&&p<=L.sube&&r.xp>=500?"sube":d>1&&(p>n-L.baja||r.xp<100)?"baja":"";
+        return `<li class="${r.yo?"yo":""} ${zona}"><span class="cl-p">${p}</span><span class="cl-a">${esc(r.apodo)}${r.yo?" <small>(tú)</small>":""}</span><span class="cl-nv">Nv ${+r.nivel||1}</span><span class="cl-pt"><b>${+r.xp||0}</b> XP</span></li>`}).join("")}</ol>
+      <p class="tag cl-nota">Compites con la XP que ganas esta semana (cazando, retos, batallas, sobres). El domingo a medianoche ${d<5?`suben los ${L.sube>1?L.sube+" primeros":"primeros"} (con 500 XP o más)`:"se reparten premios"}${d>1?"; bajan los últimos y quien no llegue a 100 XP":""}. Premio con 500 XP o más: 1.º ${esc(sobreDe(LIGA_PREMIO[1][d]).n.toLowerCase())}; 2.º y 3.º ${esc(sobreDe(LIGA_PREMIO[2][d]).n.toLowerCase())}. Divisiones: ${LIGA_DIV.slice(1).join(", ")}.</p>`;
+    const am=SO.amigos||[],de=am.filter(a=>a.mio&&a.suyo),tr=tradables(),opc={};tr.forEach(c=>{const k=kOf(c);opc[k]=opc[k]||{c,n:0};opc[k].n++});
+    const regalo=de.length?(SO.hoy?`<p class="ol-msg">🎁 Ya has hecho tu regalo de hoy. Mañana puedes hacer otro.</p>`:Object.keys(opc).length?`<div class="so-reg"><span class="label">🎁 Regala 1 repetido al día</span><select id="so-carta">${Object.values(opc).sort((a,b)=>RANK[b.c.rareza]-RANK[a.c.rareza]||kOf(a.c).localeCompare(kOf(b.c),"es")).map(o=>`<option value="${esc(o.c.id)}">${esc(o.c.marca)} ${esc(o.c.modelo)} (${esc(RAR[o.c.rareza]||o.c.rareza)}) · te sobran ${o.n}</option>`).join("")}</select><div class="ol-row"><select id="so-para">${de.map(a=>`<option>${esc(a.apodo)}</option>`).join("")}</select><button class="btn" id="so-dar">Regalar</button></div></div>`:`<p class="ol-msg">🎁 Cuando tengas cromos repetidos podrás regalar uno al día a tus amigos.</p>`):"";
+    const lista=am.length?`<ul class="so-am">${am.map(a=>`<li><b>${esc(a.apodo)}</b>${a.mio&&a.suyo?`<small>amigos ✓</small>`:a.mio?`<small>esperando a que te añada</small>`:`<small>te ha añadido</small><button class="btn small" data-so-add="${esc(a.apodo)}">Añadir</button>`}</li>`).join("")}</ul>`:"";
+    const feed=(SO.act||[]).map(a=>{const t=actTexto(a);return t?`<li><span aria-hidden="true">${t[0]}</span><span>${t[1]}<small>${haceRato(a.creado)}</small></span></li>`:""}).join("");
+    ha=`${lista}<div class="ol-row"><input id="so-apodo" maxlength="20" autocomplete="off" placeholder="Apodo de tu amigo" style="letter-spacing:0;text-transform:none;width:auto;flex:1;font-size:1rem"><button class="btn" id="so-add">Añadir</button></div>
+      <p class="ol-msg" aria-live="polite">${esc(SO.msg||"")}</p>${regalo}
+      <span class="label">Actividad</span>${feed?`<ul class="so-feed">${feed}</ul>`:`<p class="ol-msg">${de.length?"Aún no hay nada esta semana.":"Cuando tú y un amigo os hayáis añadido los dos, aquí veréis lo que caza y saca cada uno."}</p>`}
+      <p class="tag cl-nota">Solo ves la actividad de los amigos que también te han añadido a ti, y ellos la tuya (nunca dónde cazas).</p>`}
+  const h=hl+"|"+ha;if(h===SO.html)return;SO.html=h;lb.innerHTML=hl;ab.innerHTML=ha;
+  const anadir=async v=>{v=(v||"").trim();if(!v)return;try{const {data,error}=await sb.rpc("kurcar_amigo_anadir",{apodo:v});if(error)throw error;SO.msg=`${data||v} ya está en tus amigos.`;CL.de=null}catch(e){SO.msg=soError(e)}soCargar()};
+  const add=$("#so-add");if(add){add.onclick=()=>{add.disabled=true;anadir($("#so-apodo").value)};$("#so-apodo").onkeydown=e=>{if(e.key==="Enter")anadir(e.target.value)}}
+  ab.querySelectorAll("[data-so-add]").forEach(b=>b.onclick=()=>{b.disabled=true;anadir(b.dataset.soAdd)});
+  const dar=$("#so-dar");if(dar)dar.onclick=async()=>{const id=$("#so-carta").value,para=$("#so-para").value,c=mine.find(x=>x.id===id);if(!c||!para)return;
+    if(!confirm(`¿Regalar tu ${c.marca} ${c.modelo} a ${para}? Te sigue quedando otro.`))return;dar.disabled=true;
+    try{const {data,error}=await sb.rpc("kurcar_regalar",{apodo:para,carta_id:id});if(error)throw error;
+      mine=mine.filter(x=>x.id!==id);try{await Almacen.borrarCarta(id)}catch(_){}SO.hoy=true;SO.msg=`🎁 ¡Has regalado tu ${c.marca} ${c.modelo} a ${para}!`;Sonido.play("premio");
+      if(data&&data.id)Avisos.avisar("regalo",data.id);try{render()}catch(_){}}
+    catch(e){SO.msg=soError(e)}soCargar()}}
+function soLobby(){soPintar();if(mkActivo()&&(MK.apodo||!MK.cargado)&&!SO.carga&&Date.now()-SO.hecho>60000)soCargar()}
+/* al abrir Kurcar: regalos que te han llegado y resultados de la liga */
+async function soAvisos(){if(!mkActivo()||SO.avisado)return;SO.avisado=true;
+  try{const {data,error}=await sb.rpc("kurcar_regalos_nuevos");if(error)throw error;const l=data||[];
+    for(const r of l){let c=mine.find(x=>x.id===r.carta_id);
+      if(!c){const {data:f}=await sb.from("cartas").select("datos").eq("id",r.carta_id).maybeSingle();const lc=f&&limpiaCarta(f.datos);if(lc&&lc.id===r.carta_id){mine.push(lc);c=lc}}
+      if(c)setTimeout(()=>{try{showReveal(c,`¡${r.de} te ha regalado un cromo!`)}catch(_){}},1200)}
+    if(l.length)try{render()}catch(_){}}catch(_){}
+  try{const {data,error}=await sb.rpc("kurcar_liga_ver");if(!error&&data){SO.liga=data;ligaResultados()}}catch(_){}}
 function olFin(){const p=OL.p,yo=olYo(),r=olTablero(p.historial.length);olParar();
   const gano=p.ganador?p.ganador===uid:null,R=esc(OL.rival);
   let t=p.fin==="abandono"?(gano?`<b>${R} ha abandonado la partida. ¡Ganas tú!</b>`:gano===false?"<b>Has abandonado la partida.</b>":"<b>Partida cancelada.</b>")

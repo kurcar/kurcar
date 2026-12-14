@@ -141,7 +141,7 @@ export async function atender(req: Request): Promise<Response> {
   try {
     if (d.accion === "clave") return responder({ ok: true, publica: (await llaves()).publica });
 
-    if (d.accion !== "partida" && d.accion !== "oferta") return responder({ ok: false, code: "accion" }, 400);
+    if (d.accion !== "partida" && d.accion !== "oferta" && d.accion !== "regalo") return responder({ ok: false, code: "accion" }, 400);
     if (!UUID.test(String(d.id || ""))) return responder({ ok: false, code: "id" }, 400);
     const yo = await quienEs(req);
     if (!yo) return responder({ ok: false, code: "sin_cuenta" }, 401);

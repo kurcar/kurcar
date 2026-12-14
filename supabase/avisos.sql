@@ -88,7 +88,7 @@ grant execute on function public.kurcar_push_guardar(text, text, text), public.k
 
 -- ¿A quién hay que avisar, y qué le decimos? Devuelve null si no hay que avisar a nadie.
 --   quien = el jugador que acaba de mover (comprobado por la función)
---   tipo  = 'partida' | 'oferta';  ref = id de la partida o de la oferta
+--   tipo  = 'partida' | 'oferta' | 'regalo';  ref = id de la partida, la oferta o el regalo
 create or replace function public.kurcar_aviso_preparar(quien uuid, tipo text, ref uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -144,6 +144,14 @@ begin
     clave := 'o:' || o.id;
     titulo := '¡Cambio hecho!';
     texto := apodo || ' ha aceptado tu oferta del mercadillo. Ya tienes tu carta nueva.';
+  elsif tipo = 'regalo' and to_regclass('public.kurcar_regalos') is not null then
+    -- regalo de un amigo (supabase/social.sql)
+    execute 'select para from public.kurcar_regalos where id = $1 and de = $2' into otro using ref, quien;
+    if otro is null then return null; end if;
+    etiqueta := 'regalo-' || ref;
+    clave := 'r:' || ref;
+    titulo := '🎁 ¡Tienes un regalo!';
+    texto := apodo || ' te ha regalado un cromo. Abre Kurcar para verlo.';
   else
     return null;
   end if;
