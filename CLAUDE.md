@@ -165,6 +165,15 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - La tarea de cada noche añade 3 coches/noche (unos 135 por temporada) y los apunta en la temporada siguiente.
 - OJO carreras/tienda: se podrán vender sobres de temporadas antiguas a otro precio.
 
+## "Que enganche", fase 1 (14-12-2026, estudio de juegos adictivos pedido por Pedro)
+- Estudio en el chat: premio incierto, suspense, sonido/luz, colección a medias, racha, tiempo limitado, lo social. Líneas que NO cruzar (acordado): nada de sobres con dinero real, no trucar el "casi", no castigar por no entrar, pocos avisos, probabilidades siempre visibles.
+- Sonido: objeto `Sonido` + `SONIDOS` (todo con Web Audio, sin archivos). `Sonido.play(nombre,dato)`: rasgar, suspense({T,ms}), carta(rareza), paso(i), girar, duelo(w), victoria, derrota, empate, caza, pegar, premio, nivel, racha, clic (todos los botones). Botón altavoz `#son-b` en la cabecera (`kurcar-sonido`="no" = silencio). Muestra para escuchar: `muestra-sonidos.wav` (no se sube; se genera con `sonido.js` del scratchpad).
+- Walkout (`walkout(c,fin)`): épicas y legendarias se destapan por partes (bandera y país, marca, año) con tambor antes de la carta; tocar = saltar.
+- Racha de días JUGANDO (`rachaJuego`, `marcarDia`, `meta.dias`): cuenta si cazas, recoges un reto de hoy o terminas una batalla. Premios (`RACHA_PREMIOS`): 3 bronce, 7 plata, 14 oro, 30 diamante (y cada 30 más). Comodines (`meta.comodin={n,dias}`, máx. 2, empiezas con 1; +1 a los 7 y cada 30): `rachaComodin()` al abrir salva solo los días sueltos. La racha de CAZAR (`streak`) sigue para las medallas m11/m12.
+- Contador de suerte (`SUERTE_MAX=600`, `meta.suerte`): cada cromo de sobre con probabilidades suma 1 (los de cartas fijas y el "elige 1 de 5" no); al llegar, legendaria segura; cualquier legendaria lo pone a 0. Barra `.suerte` en Retos.
+- Simulación `sim4.js` (con racha, pase y suerte): normal ~17 cromos/día, ~1,6 legendarias/mes (antes 0,3), álbum sin Leyendas ~4 meses, Leyendas ~3 años; muy activo ~20/día, ~3,9 legendarias/mes.
+- Fase 2 pendiente: avisos de "te falta poco", coche del día para cazar, eventos de fin de semana. Fase 3: actividad de amigos, regalos, liga semanal (Supabase).
+
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
 - Herramienta: `herramientas/fotos-wikimedia.py` (busca candidatas, se miran a ojo, baja la elegida a 960x640 con autor y licencia). Wikimedia frena si se va rápido: `PAUSA=4`.

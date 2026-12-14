@@ -148,6 +148,7 @@ button.spec:hover{outline:2px solid var(--code)}
 .zone{display:grid;gap:4px;justify-items:center}
 .geo-op{display:flex;gap:8px;align-items:flex-start;justify-content:center;margin:8px auto 0;max-width:340px;font-size:.88rem;line-height:1.3;text-align:left;cursor:pointer}.geo-op input{margin-top:3px;width:18px;height:18px;flex:none}.geo-op small{display:block;opacity:.7}
 .zone select{font:inherit;font-weight:700;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--table-2);color:var(--fg);max-width:100%}
+.suerte{margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--table-2);display:grid;gap:6px}.su-cab{display:flex;justify-content:space-between;align-items:baseline}.suerte .p{height:8px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden}.suerte .p i{display:block;height:100%;background:linear-gradient(90deg,#3fbf7a,#ffd23f)}.suerte small{font-size:.8rem;opacity:.85}
 .rc-sig,.rc-com{display:block;margin-top:4px;opacity:.85;font-size:.8rem}
 .streak{display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:14px 16px}
 .streak b{font-family:var(--f-display);font-weight:900;font-stretch:115%;font-style:italic;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
@@ -3344,6 +3345,8 @@ const tempDe=c=>TEMP_COCHE[(c.marca+" "+c.modelo).trim()]||1;
 /* todos los coches con foto real; en los sobres solo los de temporadas ya empezadas */
 const PACKPOOL_TODO=[...STARTER,...PRIZES,...CATALOG].map(({id,code,...c})=>c).filter(c=>PHOTOS[(c.marca+" "+c.modelo).trim()]);
 const PACKPOOL=PACKPOOL_TODO.filter(c=>tempDe(c)<=TEMP_HOY);
+/* contador de suerte (14-12-2026, fase 1 "que enganche"): legendaria asegurada como mucho cada SUERTE_MAX cromos de sobre */
+const SUERTE_MAX=600;
 /* cuánto más sale un coche que aún no tienes frente a uno repetido (antes 6; bajado el 12-12-2026 para que el álbum cueste más) */
 const ALB_NUEVO=1;
 /* ===== TIPOS DE SOBRE =====
@@ -3374,6 +3377,9 @@ function rollPack(kind,tier,pack){
   let rz=S.fijo?S.fijo.slice():Array.from({length:(pack&&pack.cartas)||S.cartas},()=>wpick(S.odds));
   if(S.min&&!rz.some(r=>RANK[r]>=RANK[S.min]))rz[0]=S.min;
   if(tier&&RAR[tier])rz[0]=tier;
+  /* contador de suerte: cada cromo de un sobre normal suma 1; al llegar a SUERTE_MAX sin legendaria, la siguiente es legendaria segura */
+  if(pack&&meta){if(!S.fijo){for(let i=0;i<rz.length;i++){meta.suerte=(meta.suerte||0)+1;if(meta.suerte>=SUERTE_MAX&&rz[i]!=="legendaria"){rz[i]="legendaria";break}}}
+    if(rz.includes("legendaria"))meta.suerte=0}
   const used=new Set(),k=c=>c.marca+" "+c.modelo;
   const have={};mine.forEach(c=>{const kk=c.marca+" "+c.modelo;have[kk]=(have[kk]||0)+1});
   /* los coches que aún no tienes salen mucho más; los repetidos, cada vez menos */
@@ -3490,6 +3496,7 @@ function renderRetos(){
   const pk=meta.packs||[];
   $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Los sobres se ganan con los retos, las batallas, las medallas y al subir de nivel.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
+  {const v=Math.min(SUERTE_MAX,meta.suerte||0),q=SUERTE_MAX-v;$("#packs").insertAdjacentHTML("beforeend",`<div class="suerte" title="Cada cromo que abres en un sobre llena la barra. Si sale una legendaria, vuelve a empezar."><div class="su-cab"><b>🍀 Contador de suerte</b><small>${v} / ${SUERTE_MAX} cromos</small></div><div class="p"><i style="width:${v/SUERTE_MAX*100}%"></i></div><small>${q<=0?"¡Lleno! Tu próximo sobre trae una <b>legendaria segura</b>.":q<=60?`¡Casi! Te faltan <b>${q} cromos</b> para una legendaria segura.`:`Cada cromo que abres suma. Si llegas a ${SUERTE_MAX} sin que te toque una legendaria, la siguiente es segura.`}</small></div>`)}
   {const s=rachaJuego(),hoy=jugadoHoy(),sig=rachaSiguiente(s),cm=meta.comodin?meta.comodin.n:0;$("#streak").textContent=s;
   $("#streak-txt").innerHTML=(s?`🔥 ${s>1?"días seguidos":"día"} jugando. ${hoy?"Hoy ya has cumplido.":"<b>Caza, recoge un reto o termina una batalla hoy para no perderla.</b>"}`:"Sin racha todavía. Caza, recoge un reto o termina una batalla y empieza a sumar días.")
     +(sig?`<small class="rc-sig">A los ${sig[0]} días: ${esc(sobreDe(sig[1]).n.toLowerCase())}${RACHA_COMODIN.has(sig[0])?" y un comodín":""}.</small>`:"")
