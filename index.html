@@ -2301,7 +2301,8 @@ const MODO_CARRERAS=false;
 /* ---------- estado de la partida en memoria ---------- */
 let mine=[], meta={claimed:{},packs:[]}, db=null, uid=null;const openedPacks=new Set();
 /* uid: id del jugador en Supabase cuando ha entrado (lo usa el mercadillo). db: era la base de datos de claude.ai (matrículas); sigue en null */
-function metaCompleta(m){m=m||{};return {claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0},olp:m.olp||{d:"",n:0},xp:typeof m.xp==="number"?m.xp:undefined,nivelPremio:m.nivelPremio||0,album:m.album||{}}}
+/* 14-12-2026: se guarda TODO lo que haya en el progreso (antes solo una lista fija y se perdían la racha, los comodines, la suerte y el pase al recargar) */
+function metaCompleta(m){m=m||{};return {...m,claimed:m.claimed||{},packs:(m.packs||[]).filter(p=>p&&!openedPacks.has(p.id)),cs:m.cs||{},piloto:m.piloto||{km:0},taller:m.taller||{},car:m.car||{d:"",n:0},kit:m.kit||0,kit2:m.kit2||0,horas:m.horas||0,temporada:m.temporada||1,sem:m.sem||{k:"",gan:0,sob:0},bat:m.bat||{d:"",gan:0,sob:0},caz:m.caz||{d:"",n:0},olp:m.olp||{d:"",n:0},xp:typeof m.xp==="number"?m.xp:undefined,nivelPremio:m.nivelPremio||0,album:m.album||{}}}
 let avisadoFallo=false;
 function falloGuardar(e){console.error("Kurcar: no se pudo guardar",e);if(!avisadoFallo){avisadoFallo=true;try{setStatus(Almacen===AlmacenSupabase?"Ojo: no he podido guardar en la nube. Revisa tu conexión.":"Ojo: no he podido guardar tu colección en este navegador.","bad")}catch(_){}}}
 async function guardarCarta(c){try{await Almacen.guardarCarta(c)}catch(e){falloGuardar(e)}}
