@@ -15,11 +15,16 @@ def get(url, binary=False, tries=4):
         except Exception as e:
             err = e; time.sleep((45 if "429" in str(e) else 3) * (i + 1))
     raise err
-MALO = re.compile(r"interior|engine|motor|cockpit|dashboard|badge|logo|emblem|wheel|rear|heck|tail|detail|model|toy|scale|lego|1-24|1-43|1-18|seat_belt|steering|crash|wreck|damaged|svg|drawing|sketch|brochure|ad_|advert|poster|stamp|key|seats|trunk|boot|light|lamp|grille|museum_sign|plate", re.I)
+MALO = re.compile(r"interior|engine|motor|cockpit|dashboard|badge|logo|emblem|wheel|rear|heck|tail|detail|model|(?<![a-z])toys?(?![a-z])|scale|lego|1-24|1-43|1-18|seat_belt|steering|crash|wreck|damaged|svg|drawing|sketch|brochure|ad_|advert|poster|stamp|key|seats|trunk|boot|light|lamp|grille|museum_sign|plate", re.I)
 def buscar(q, n=6):
-    h = get(f"{BASE}/w/index.php?search={urllib.parse.quote(q + ' filetype:bitmap')}&ns6=1&fulltext=1&limit=40")
+    # 15-12-2026: "filetype:bitmap" a veces no devuelve nada en Commons; si pasa, se prueba con "filetype:jpg"
+    enlaces = []
+    for tipo in ("bitmap", "jpg"):
+        h = get(f"{BASE}/w/index.php?search={urllib.parse.quote(q + ' filetype:' + tipo)}&ns6=1&fulltext=1&limit=40")
+        enlaces = re.findall(r'href="/wiki/(File:[^"]+)"', h)
+        if enlaces: break
     vistos = []
-    for t in re.findall(r'href="/wiki/(File:[^"]+)"', h):
+    for t in enlaces:
         t = html.unescape(urllib.parse.unquote(t))
         if t in vistos or MALO.search(t) or not re.search(r"\.(jpe?g|png)$", t, re.I): continue
         vistos.append(t)
