@@ -2760,12 +2760,13 @@ async function cazarImagen(img,zona,t0,lugarP){
   const workCv=shrink(img,1800);
     const r=await sample.json(`Eres el motor de un juego de cartas de coches (tipo Top Trumps) en español.
 Mira la foto adjunta. Te mando dos imágenes: la PRIMERA es la foto entera; la SEGUNDA es un recorte ampliado del centro de esa misma foto, con más detalle, para que leas bien emblemas, letras del portón, llantas y detalles. Todas las cajas (placa, coche) se refieren SIEMPRE a la primera imagen. Responde SOLO con JSON con esta forma:
-{"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
+{"valida":bool,"motivo":string,"matricula":string,"placa":{"x":number,"y":number,"w":number,"h":number}|null,"placa_esquinas":[[number,number],[number,number],[number,number],[number,number]]|null,"coche":{"x":number,"y":number,"w":number,"h":number}|null,"marca":string,"modelo":string,"anio":number,"pais":string,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"rareza":"comun"|"rara"|"epica"|"legendaria","frase":string,"mito":0|1|2|3,"precio":number,"confianza":"alta"|"media"|"baja","pistas":string,"alternativas":[{"modelo":string,"anio":number,"cv":number,"cc":number,"cilindros":number,"velocidad":number,"aceleracion":number,"peso":number,"consumo":number,"precio":number}]}
 Reglas:
 - "valida" es false si no hay un coche real fotografiado en la calle o en un lugar físico: rechaza fotos de pantallas, monitores, revistas, pósters, juguetes, maquetas o capturas. En ese caso explica el motivo en "motivo" (una frase corta en español) y rellena lo demás con valores vacíos o 0.
 - matricula: el texto de la matrícula del coche principal de la foto, solo letras y números (ej. "2447NCM", "M1234AB"). Si no se ve o no se puede leer entera con seguridad, pon "" (cadena vacía); no te la inventes.
 - coche: la caja del coche principal entero, mismas unidades que placa.
 - placa: la caja de la placa de matrícula del coche principal en fracciones de la imagen (0 a 1, origen arriba a la izquierda; x,y = esquina superior izquierda; w,h = ancho y alto). Ajústala bien a la placa, que se va a tapar. null si no se ve.
+- placa_esquinas: las 4 esquinas de la placa como [x,y] en las mismas unidades que placa, en este orden: arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda. Si el coche está de lado, la placa se ve torcida: da las esquinas reales, no las de un rectángulo. null si no se ve.
 - Si es válida, identifica marca, modelo, generación y versión exacta (en "modelo" pon modelo + versión corta, ej. "León 1.5 TSI FR"). Hazlo como un perito de coches, usando TODAS las pistas de la foto:
   · Emblemas y letras del portón, aletas o parrilla (TDI, TSI, TFSI, dCi, HDi, BlueHDi, PureTech, e-TSI, Hybrid, 4MOTION, quattro, xDrive, GTI, GTD, FR, Cupra, RS, AMG, M, N Line, ST, GT Line, R-Line, S line...) y el número del modelo (320d, C 220 d, A3 35 TFSI...).
   · Detalles de acabado: llantas (diseño y tamaño), número y forma de salidas de escape (una oculta suele ser diésel o gasolina básica; dobles o cuádruples, versiones potentes), paragolpes deportivos, pinzas de freno pintadas, faros (halógenos, LED, matriz), retrovisores, techo, spoiler.
@@ -2780,17 +2781,17 @@ Reglas:
 - frase: una línea con gracia sobre el coche, en español de España, máximo 90 caracteres.
 - mito: cuánta historia o leyenda tiene ESE modelo y generación, como los iconos del FIFA: 0 coche normal sin historia especial (la mayoría de coches actuales: un Audi Q3, un León normal, un BMW Serie 3 de diario); 1 clásico con algo de culto o versión deportiva recordada; 2 mito reconocido por los aficionados (un Golf GTI I, un Escort RS, un 205 GTI); 3 icono absoluto de la historia del automóvil (2CV, Seat 600, Mini clásico, Audi Quattro, 911, Countach, F40...). Sé exigente: los 2 y 3 son pocos.`,{images:[big,zoom],modelTier:"default",cache:false});
     if(!r||!r.valida)return {mal:r?.motivo||"No he visto un coche de verdad en la foto."}
-    r.placa=cajaReal(r.placa,big.W,big.H,true);r.coche=cajaReal(r.coche,big.W,big.H,false);
+    r.placa=cajaReal(r.placa,big.W,big.H,true);r.coche=cajaReal(r.coche,big.W,big.H,false);r.placaEsq=esqFrac(r.placa_esquinas,big.W,big.H,r.placa);
     const plate=normPlate(r.matricula);
     if(plate.length<5)return {mal:"No leo la matrícula. Haz la foto de frente o por detrás, que se vea la placa entera."}
     /* si la caja de la matrícula no tiene sentido, se le pregunta a Google solo por la matrícula (rápido) */
     if(!r.placa){try{const r2=await sample.json(`En esta foto hay un coche. Localiza la placa de matrícula del coche principal.
-Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null} en fracciones de la imagen (0 a 1, origen arriba a la izquierda; x,y = esquina superior izquierda; w,h = ancho y alto de la placa). Ajusta la caja al borde de la placa. null si no se ve.`,{images:[big],modelTier:"default",cache:false});
-      r.placa=cajaReal(r2&&r2.placa,big.W,big.H,true)}catch(_){}}
+Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null,"placa_esquinas":[[x,y],[x,y],[x,y],[x,y]]|null} en fracciones de la imagen (0 a 1, origen arriba a la izquierda; x,y = esquina superior izquierda; w,h = ancho y alto de la placa). Ajusta la caja al borde de la placa. placa_esquinas: sus 4 esquinas reales (arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda). null si no se ve.`,{images:[big],modelTier:"default",cache:false});
+      r.placa=cajaReal(r2&&r2.placa,big.W,big.H,true);r.placaEsq=esqFrac(r2&&r2.placa_esquinas,big.W,big.H,r.placa)}catch(_){}}
     const h=await plateHash(plate);
     const own=mine.find(c=>c.h===h);
     if(own){
-      if(!(await hidePlate(workCv,r.placa)))return {mal:"Este coche ya es tuyo, y en esta foto no localizo bien la matrícula para cambiarla."}
+      if(!(await hidePlate(workCv,r.placa,r.placaEsq)))return {mal:"Este coche ya es tuyo, y en esta foto no localizo bien la matrícula para cambiarla."}
       own.foto=toJpeg(cropCar(workCv,r.coche));own.pf=2;render();
       await guardarCarta(own);
       return {own,msg:`Este coche ya era tuyo: he cambiado la foto de la carta ${own.code}.`};
@@ -2802,7 +2803,7 @@ Responde SOLO JSON: {"placa":{"x":number,"y":number,"w":number,"h":number}|null}
       if(por.length>=LIMITE_CAZAS)return {mal:LIMITE_CAZAS===1?"Este coche ya lo ha cazado otro jugador. Toca buscar otro.":`Este coche ya lo han cazado ${por.length} jugadores, el máximo. Busca otro.`}
     }
     if(!reg){const q=await matriculaReservar(h);if(q==="otro")return {mal:"Este coche ya lo ha cazado otro jugador. Toca buscar otro."}}
-    if(!(await hidePlate(workCv,r.placa)))return {mal:"He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca."}
+    if(!(await hidePlate(workCv,r.placa,r.placaEsq)))return {mal:"He leído la matrícula pero no sé dónde taparla. Prueba con otra foto un poco más cerca."}
     const thumb=toJpeg(cropCar(workCv,r.coche));
     const same=mine.filter(c=>(c.marca+c.modelo).toLowerCase()===(r.marca+r.modelo).toLowerCase()).length;
     /* sitio de la caza (si el jugador lo ha permitido): como mucho se esperan 3 s más */
@@ -5524,38 +5525,142 @@ function inpaintPlate(cv,box){const ctx=cv.getContext("2d",{willReadFrequently:t
   const o=ctx.getImageData(x0,y0,w,h),od=o.data,cp=new Uint8ClampedArray(od);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let c=0;c<3;c++)od[i+c]=(cp[i+c]*6+cp[i-4+c]+cp[i+4+c]+cp[i-w*4+c]+cp[i+w*4+c])/10}
   ctx.putImageData(o,x0,y0);return true}
-/* Tapa la matrícula: afina la caja que da Claude buscando la placa clara y la borra */
-async function hidePlate(cv,box){if(!cajaSensata(box,true))return false;const W=cv.width,H=cv.height;
-  let b={x:box.x*W,y:box.y*H,w:box.w*W,h:box.h*H},placa={...b},ang=0,quad=null;
-  try{const ctx=cv.getContext("2d",{willReadFrequently:true});const p=refinePlate(ctx,W,H,b);if(p&&p.bb){const r={x:p.rx+p.bb.x0,y:p.ry+p.bb.y0,w:p.bb.x1-p.bb.x0+1,h:p.bb.y1-p.bb.y0+1};
-    /* usa la caja afinada solo si es razonable y contiene la de Claude en buena parte */
-    if(r.w>b.w*.6&&r.w<b.w*1.7&&r.h<b.h*2.2){const x0=Math.min(r.x,b.x),y0=Math.min(r.y,b.y),x1=Math.max(r.x+r.w,b.x+b.w),y1=Math.max(r.y+r.h,b.y+b.h);b={x:x0,y:y0,w:x1-x0,h:y1-y0};placa=r;ang=p.ang||0;
-      quad=esquinasPlaca(p);if(quad){const xs=quad.map(q=>q[0]),ys=quad.map(q=>q[1]),qx0=Math.min(...xs),qy0=Math.min(...ys),qx1=Math.max(...xs),qy1=Math.max(...ys);
-        /* con las esquinas, solo se borra la zona de la placa (si no, queda un borrón alrededor) */
-        b={x:qx0,y:qy0,w:qx1-qx0,h:qy1-qy0}}}}}catch(_){}
-  let tono=null;try{tono=blancoPlaca(cv.getContext("2d",{willReadFrequently:true}),W,H,quad?b:{x:box.x*W,y:box.y*H,w:box.w*W,h:box.h*H})}catch(_){}
-  /* con las esquinas, la placa KURCAR tapa entera la de verdad; sin ellas, primero se borra la matrícula (relleno suave) */
-  if(!quad&&!inpaintPlate(cv,b))return false;
+/* Tapa la matrícula (16-12-2026, Pedro: "en los Mercedes está mal cuadrada y sin sentido").
+   Se busca la placa de tres formas, de más fiable a menos, y cada forma se comprueba (cuadValido) antes de usarla:
+   1) la zona blanca de la placa (refinePlate + esquinasPlaca), con sus bordes ajustados con rectas;
+   2) las letras de la matrícula (placaPorLetras): sirve con coche blanco y placa sin marco, y vista de lado;
+   3) las 4 esquinas que da Google (esq, en fracciones de la foto).
+   Si nada cuadra, se borra la caja de Google y se pone una placa con forma de placa (no del tamaño de la caja). */
+async function hidePlate(cv,box,esq){if(!cajaSensata(box,true))return false;const W=cv.width,H=cv.height;
+  const b0={x:box.x*W,y:box.y*H,w:box.w*W,h:box.h*H};let b={...b0},placa={...b0},ang=0,quad=null,borrar=false;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  try{const p=refinePlate(ctx,W,H,b0);if(p&&p.bb){const r={x:p.rx+p.bb.x0,y:p.ry+p.bb.y0,w:p.bb.x1-p.bb.x0+1,h:p.bb.y1-p.bb.y0+1};
+    if(r.w>b0.w*.6&&r.w<b0.w*1.7&&r.h<b0.h*2.2){placa=r;ang=p.ang||0;const q=esquinasPlaca(p);if(q&&cuadValido(q,b0)){quad=q;hidePlate.metodo="blanco"}}}}catch(_){}
+  hidePlate.metodo="caja";if(quad)hidePlate.metodo="blanco";
+  if(!quad){try{const q=placaPorLetras(ctx,W,H,b0);if(q&&cuadValido(q,b0)){quad=q;hidePlate.metodo="letras"}}catch(_){}}
+  if(!quad&&Array.isArray(esq)&&esq.length===4){const q=esq.map(([x,y])=>[x*W,y*H]);if(cuadValido(q,b0)){quad=agrandaCuad(q,1.06,1.12);borrar=true;hidePlate.metodo="google"}}
+  if(quad){const xs=quad.map(q=>q[0]),ys=quad.map(q=>q[1]);b={x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
+  let tono=null;try{tono=blancoPlaca(ctx,W,H,quad?b:b0)}catch(_){}
+  /* con esquinas seguras, la placa KURCAR tapa entera la de verdad; si no, primero se borra la matrícula (relleno suave) */
+  if(!quad||borrar){if(!inpaintPlate(cv,quad?b:b0))return false}
+  if(!quad&&placa===b0||!quad&&placa.w/Math.max(1,placa.h)<2.2){
+    /* sin placa encontrada: una placa con proporción de placa (unas 4,7 veces más ancha que alta), dentro de la caja */
+    const pw=Math.min(b0.w,b0.h*5.2),ph=Math.min(b0.h,pw/4.2);placa={x:b0.x+(b0.w-pw)/2,y:b0.y+(b0.h-ph)/2,w:pw,h:ph}}
   try{await placaKurcar(cv,placa,ang,quad,tono)}catch(e){console.warn("Kurcar: placa",e)}
   return true}
-/* Las 4 esquinas de la matrícula real (la zona blanca que encontró refinePlate), con la franja azul de la
-   izquierda si la hay. Así la placa KURCAR se puede deformar para que case también vista de lado. */
-function esquinasPlaca(p){const {rx,ry,rw,lab,cid,bb,img}=p;let tl,tr,br,bl,sMin=1e9,sMax=-1e9,dMin=1e9,dMax=-1e9;
-  for(let y=bb.y0;y<=bb.y1;y++)for(let x=bb.x0;x<=bb.x1;x++){if(lab[y*rw+x]!==cid)continue;const s=x+y,d=x-y;
-    if(s<sMin){sMin=s;tl=[x,y]}if(s>sMax){sMax=s;br=[x,y]}if(d>dMax){dMax=d;tr=[x,y]}if(d<dMin){dMin=d;bl=[x,y]}}
-  if(!tl||!tr||!br||!bl)return null;
-  const len=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]),top=len(tl,tr),bot=len(bl,br),izq=len(tl,bl),der=len(tr,br);
-  if(top<8||bot<8||izq<3||der<3||top/bot>1.6||bot/top>1.6||izq/der>2||der/izq>2)return null;
-  const asp=(top+bot)/(izq+der);if(asp<1.8||asp>7.5)return null;
+/* ¿Tiene forma de matrícula? 4 esquinas [arriba-izq, arriba-der, abajo-der, abajo-izq] en píxeles, y la caja de Google.
+   Una placa vista de lado: arriba y abajo casi paralelos, lados casi verticales, de 2 a 7 veces más ancha que alta,
+   y en el sitio que dice Google (más o menos). */
+function cuadValido(q,box){if(!q||q.length!==4||q.some(p=>!p||!p.every(Number.isFinite)))return false;
+  const L=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]),[tl,tr,br,bl]=q,top=L(tl,tr),bot=L(bl,br),izq=L(tl,bl),der=L(tr,br);
+  if(top<8||bot<8||izq<3||der<3)return false;
+  if(top/bot>1.3||bot/top>1.3||izq/der>1.6||der/izq>1.6)return false;
+  const asp=(top+bot)/(izq+der);if(asp<2||asp>7)return false;
+  const an=(a,c)=>Math.atan2(c[1]-a[1],c[0]-a[0]),aT=an(tl,tr),aB=an(bl,br);
+  if(Math.abs(aT)>.45||Math.abs(aB)>.45||Math.abs(aT-aB)>.1)return false;
+  const vL=Math.atan2(bl[0]-tl[0],bl[1]-tl[1]),vR=Math.atan2(br[0]-tr[0],br[1]-tr[1]);
+  if(Math.abs(vL)>.4||Math.abs(vR)>.4||Math.abs(vL-vR)>.3)return false;
+  /* convexo y sin cruzarse */
+  let s=0;for(let i=0;i<4;i++){const a=q[i],c=q[(i+1)%4],d=q[(i+2)%4],z=(c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]);if(Math.abs(z)<1e-6)return false;s+=Math.sign(z)}
+  if(Math.abs(s)!==4)return false;
+  if(box){const cx=(tl[0]+tr[0]+br[0]+bl[0])/4,cy=(tl[1]+tr[1]+br[1]+bl[1])/4,w=(top+bot)/2;
+    if(cx<box.x-box.w*.35||cx>box.x+box.w*1.35||cy<box.y-box.h*.6||cy>box.y+box.h*1.6)return false;
+    if(w<box.w*.45||w>box.w*1.8)return false}
+  return true}
+function agrandaCuad(q,fx,fy){const cx=q.reduce((a,c)=>a+c[0],0)/4,cy=q.reduce((a,c)=>a+c[1],0)/4;return q.map(([x,y])=>[cx+(x-cx)*fx,cy+(y-cy)*fy])}
+/* recta y = a·x + c que mejor pasa por los puntos, quitando los que se desvían mucho (bultos, tornillos, marcos) */
+function rectaRobusta(P){if(P.length<3)return null;let pts=P;
+  for(let it=0;it<3;it++){const n=pts.length;let sx=0,sy=0,sxx=0,sxy=0;for(const [x,y] of pts){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
+    const den=n*sxx-sx*sx;if(Math.abs(den)<1e-9)return null;const a=(n*sxy-sx*sy)/den,c=(sy-a*sx)/n;
+    if(it===2)return {a,c};const res=pts.map(([x,y])=>Math.abs(y-(a*x+c))),lim=[...res].sort((u,v)=>u-v)[Math.floor(n*.75)]*1.5+.5;
+    const nx=pts.filter((p,i)=>res[i]<=lim);if(nx.length<3)return {a,c};pts=nx}
+  return null}
+/* Las 4 esquinas de la matrícula real (la zona blanca que encontró refinePlate): cada borde es una recta ajustada
+   a todo el contorno (antes se cogían 4 píxeles sueltos, y un bulto del marco torcía la placa), y se añade
+   la franja azul de la izquierda si la hay. */
+function esquinasPlaca(p){const {rx,ry,rw,lab,cid,bb,img}=p,on=(x,y)=>lab[y*rw+x]===cid,w=bb.x1-bb.x0+1,h=bb.y1-bb.y0+1;
+  const T=[],B=[],Lf=[],Rt=[];
+  for(let x=bb.x0+Math.round(w*.1);x<=bb.x1-Math.round(w*.1);x++){let a=-1,z=-1;for(let y=bb.y0;y<=bb.y1;y++)if(on(x,y)){if(a<0)a=y;z=y}if(a>=0){T.push([x,a]);B.push([x,z])}}
+  for(let y=bb.y0+Math.round(h*.2);y<=bb.y1-Math.round(h*.2);y++){let a=-1,z=-1;for(let x=bb.x0;x<=bb.x1;x++)if(on(x,y)){if(a<0)a=x;z=x}if(a>=0){Lf.push([y,a]);Rt.push([y,z])}}
+  const t=rectaRobusta(T),bo=rectaRobusta(B),l=rectaRobusta(Lf),r=rectaRobusta(Rt);if(!t||!bo||!l||!r)return null;
+  /* cruce de la recta horizontal y=a·x+c con la vertical x=a'·y+c' */
+  const X=(hz,vt)=>{const y=(hz.a*vt.c+hz.c)/(1-hz.a*vt.a);return [vt.a*y+vt.c,y]};
+  let q=[X(t,l),X(t,r),X(bo,r),X(bo,l)];
+  /* la zona blanca tiene que llenar el cuadrilátero (si no, la forma no es la de una placa) */
+  {const xs=q.map(c=>c[0]),ys=q.map(c=>c[1]);let dentro=0,tot=0;const ins=(x,y)=>{for(let i=0;i<4;i++){const a=q[i],c=q[(i+1)%4];if((c[0]-a[0])*(y-a[1])-(c[1]-a[1])*(x-a[0])<0)return false}return true};
+    for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<=Math.min(p.rh-1,Math.ceil(Math.max(...ys)));y++)for(let x=Math.max(0,Math.floor(Math.min(...xs)));x<=Math.min(rw-1,Math.ceil(Math.max(...xs)));x++){if(!ins(x,y))continue;tot++;if(on(x,y))dentro++}
+    if(!tot||dentro/tot<.45)return null}
+  const top=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),bot=Math.hypot(q[2][0]-q[3][0],q[2][1]-q[3][1]);
   /* franja azul a la izquierda: se mide en la fila del medio, hacia fuera */
-  const my=Math.round((tl[1]+bl[1])/2),mx=Math.round((tl[0]+bl[0])/2);let az=0;
-  for(let x=mx-1;x>=0&&mx-x<top*.2;x--){const q=(my*rw+x)*4,R=img[q],G=img[q+1],B=img[q+2];if(B>R+25&&B>G+5&&B-Math.min(R,G)>45&&B>60)az=mx-x;else if(mx-x-az>3)break}
-  let q=[tl,tr,br,bl].map(([x,y])=>[x+rx,y+ry]);
+  const my=Math.round((q[0][1]+q[3][1])/2),mx=Math.round((q[0][0]+q[3][0])/2);let az=0;
+  if(my>=0&&my<p.rh)for(let x=mx-1;x>=0&&mx-x<top*.2;x--){const k=(my*rw+x)*4,R=img[k],G=img[k+1],Bz=img[k+2];if(Bz>R+25&&Bz>G+5&&Bz-Math.min(R,G)>45&&Bz>60)az=mx-x;else if(mx-x-az>3)break}
+  q=q.map(([x,y])=>[x+rx,y+ry]);
   if(az>top*.03){const ux=(q[0][0]-q[1][0])/top,uy=(q[0][1]-q[1][1])/top,vx=(q[3][0]-q[2][0])/bot,vy=(q[3][1]-q[2][1])/bot;
     q[0]=[q[0][0]+ux*az,q[0][1]+uy*az];q[3]=[q[3][0]+vx*az,q[3][1]+vy*az]}
   /* un poco hacia fuera para cubrir el marco de la placa */
-  const cx=q.reduce((a,c)=>a+c[0],0)/4,cy=q.reduce((a,c)=>a+c[1],0)/4;
-  return q.map(([x,y])=>[cx+(x-cx)*1.04,cy+(y-cy)*1.1])}
+  return agrandaCuad(q,1.04,1.1)}
+/* La placa a partir de sus LETRAS: una fila de 4 a 9 manchas oscuras de la misma altura, alineadas.
+   Con la recta de arriba y la de abajo de las letras sale la inclinación (y la perspectiva), y con lo que ocupan
+   las letras, el ancho de la placa (en las europeas las letras ocupan ~3/4 del ancho y van tras la franja azul). */
+function placaPorLetras(ctx,W,H,b){
+  const rx=Math.max(0,Math.floor(b.x-b.w*.35)),ry=Math.max(0,Math.floor(b.y-b.h*.8)),rw=Math.min(W,Math.ceil(b.x+b.w*1.35))-rx,rh=Math.min(H,Math.ceil(b.y+b.h*1.8))-ry;
+  if(rw<20||rh<8)return null;const d=ctx.getImageData(rx,ry,rw,rh).data,n=rw*rh,lum=new Float32Array(n);
+  for(let i=0;i<n;i++)lum[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  /* media de alrededor (imagen integral) para comparar cada píxel con su entorno */
+  const I=new Float64Array((rw+1)*(rh+1));for(let y=0;y<rh;y++){let s=0;for(let x=0;x<rw;x++){s+=lum[y*rw+x];I[(y+1)*(rw+1)+x+1]=I[y*(rw+1)+x+1]+s}}
+  const R=Math.max(3,Math.round(Math.min(b.h,rh)*.6)),dark=new Uint8Array(n);
+  for(let y=0;y<rh;y++)for(let x=0;x<rw;x++){const x0=Math.max(0,x-R),x1=Math.min(rw,x+R+1),y0=Math.max(0,y-R),y1=Math.min(rh,y+R+1);
+    const m=(I[y1*(rw+1)+x1]-I[y0*(rw+1)+x1]-I[y1*(rw+1)+x0]+I[y0*(rw+1)+x0])/((x1-x0)*(y1-y0));
+    if(m>70&&lum[y*rw+x]<m-Math.max(22,m*.28))dark[y*rw+x]=1}
+  const lab=new Int32Array(n),C=[];let id=0;
+  for(let s0=0;s0<n;s0++){if(!dark[s0]||lab[s0])continue;id++;const st=[s0];lab[s0]=id;let x0=1e9,y0=1e9,x1=-1,y1=-1,cnt=0;
+    while(st.length){const q=st.pop(),x=q%rw,y=(q/rw)|0;cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const v of [x>0?q-1:-1,x<rw-1?q+1:-1,y>0?q-rw:-1,y<rh-1?q+rw:-1])if(v>=0&&dark[v]&&!lab[v]){lab[v]=id;st.push(v)}}
+    const w=x1-x0+1,hh=y1-y0+1;
+    if(hh>=Math.max(5,b.h*.2)&&hh<=b.h*1.4&&w<=hh*1.3&&hh/w<=9&&cnt/(w*hh)>.12&&cnt/(w*hh)<.95&&x0>0&&y0>0&&x1<rw-1&&y1<rh-1)
+      C.push({x0,y0,x1,y1,h:hh,cx:(x0+x1)/2,cy:(y0+y1)/2})}
+  if(C.length<4)return null;
+  /* en zonas con mucho detalle (rejillas, grava) puede haber cientos de manchas: se quedan las más cercanas a la caja */
+  if(C.length>120){const bx=b.x-rx+b.w/2,by=b.y-ry+b.h/2;C.sort((a,c)=>Math.hypot(a.cx-bx,a.cy-by)-Math.hypot(c.cx-bx,c.cy-by));C.length=120}
+  C.sort((a,c)=>a.cx-c.cx);
+  /* la mejor fila: para cada pareja de manchas, cuántas más caen en su misma recta con la misma altura */
+  let best=null;
+  for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const A=C[i],Bc=C[j],hm=(A.h+Bc.h)/2;if(Math.abs(A.h-Bc.h)>hm*.3)continue;
+    const dx=Bc.cx-A.cx,dy=Bc.cy-A.cy;if(dx<=0||dx>hm*8||Math.abs(dy/dx)>.45)continue;const sl=dy/dx;
+    let G=C.filter(c=>Math.abs(c.h-hm)<hm*.35&&Math.abs(c.cy-(A.cy+sl*(c.cx-A.cx)))<hm*.25);
+    /* seguidas: sin huecos de más de 2 letras */
+    let mejor=[],cur=[];for(const c of G){if(cur.length&&c.x0-cur[cur.length-1].x1>hm*1.6){if(cur.length>mejor.length)mejor=cur;cur=[]}cur.push(c)}if(cur.length>mejor.length)mejor=cur;
+    if(mejor.length>=4&&mejor.length<=10&&(!best||mejor.length>best.length))best=mejor}
+  if(!best)return null;
+  const t=rectaRobusta(best.map(c=>[c.cx,c.y0])),bo=rectaRobusta(best.map(c=>[c.cx,c.y1+1]));if(!t||!bo)return null;
+  const xl=best[0].x0,xr=best[best.length-1].x1+1,span=xr-xl,Wp=span/.78;
+  let left=xl-Wp*.16,right=xr+Wp*.06,marg=.25;
+  /* franja azul: si se ve a la izquierda de las letras, marca dónde empieza la placa */
+  {const yc=Math.round((t.a*xl+t.c+bo.a*xl+bo.c)/2),hgt=(bo.a*xl+bo.c)-(t.a*xl+t.c);let az=-1;
+    for(let x=Math.round(xl)-1;x>=Math.max(0,Math.round(xl-Wp*.22));x--){let blue=0,tot=0;for(let y=Math.round(yc-hgt*.3);y<=Math.round(yc+hgt*.3);y++){if(y<0||y>=rh)continue;const k=(y*rw+x)*4;tot++;if(d[k+2]>d[k]+25&&d[k+2]-Math.min(d[k],d[k+1])>40&&d[k+2]>55)blue++}
+      if(tot&&blue/tot>.5)az=x;else if(az>=0)break}
+    if(az>=0){left=az-Wp*.01;
+      /* la franja azul ocupa todo el alto de la placa: con ella se sabe cuánto margen hay por encima y por debajo de las letras */
+      const col=Math.min(rw-1,az+2),esAz=y=>{if(y<0||y>=rh)return false;const k=(y*rw+col)*4;return d[k+2]>d[k]+20&&d[k+2]-Math.min(d[k],d[k+1])>30&&d[k+2]>50};
+      let ya=yc,yz=yc;while(esAz(ya-1)&&yc-ya<hgt*2)ya--;while(esAz(yz+1)&&yz-yc<hgt*2)yz++;const hs=yz-ya+1;
+      if(esAz(yc)&&hs>hgt*1.1&&hs<hgt*2.2)marg=(hs/hgt-1)/2}}
+  const top=x=>{const y0=t.a*x+t.c,y1=bo.a*x+bo.c;return y0-(y1-y0)*marg},bot=x=>{const y0=t.a*x+t.c,y1=bo.a*x+bo.c;return y1+(y1-y0)*marg};
+  const q=[[left,top(left)],[right,top(right)],[right,bot(right)],[left,bot(left)]].map(([x,y])=>[x+rx,y+ry]);
+  return agrandaCuad(q,1.05,1.12)}
+/* Las esquinas que da Google: pueden venir como [x,y] o [y,x], en 0-1, 0-1000 o píxeles. Se elige la lectura que
+   mejor casa con su caja de la placa (box, en fracciones). Devuelve 4 esquinas en fracciones, ordenadas, o null. */
+function esqFrac(v,W,H,box){if(!Array.isArray(v)||v.length!==4||!box)return null;
+  const P=v.map(p=>Array.isArray(p)?[+p[0],+p[1]]:p&&typeof p==="object"?[+p.x,+p.y]:null);if(P.some(p=>!p||!p.every(Number.isFinite)))return null;
+  const m=Math.max(...P.flat());let mejor=null,iou0=.3;
+  for(const [sx,sy] of [[1,1],[100,100],[1000,1000],[W,H]])for(const inv of [false,true]){if(m>Math.max(sx,sy)*1.05)continue;
+    const Q=P.map(([a,c])=>inv?[c/sx,a/sy]:[a/sx,c/sy]),xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+    const ix=Math.max(0,Math.min(x1,box.x+box.w)-Math.max(x0,box.x)),iy=Math.max(0,Math.min(y1,box.y+box.h)-Math.max(y0,box.y)),I=ix*iy,U=(x1-x0)*(y1-y0)+box.w*box.h-I;
+    if(U>0&&I/U>iou0){iou0=I/U;mejor=Q}}
+  if(!mejor)return null;
+  /* orden: arriba-izq, arriba-der, abajo-der, abajo-izq */
+  const s=mejor.map(([x,y])=>x+y),df=mejor.map(([x,y])=>x-y),pick=(arr,f)=>mejor[arr.indexOf(f(...arr))];
+  const o=[pick(s,Math.min),pick(df,Math.max),pick(s,Math.max),pick(df,Math.min)];
+  return new Set(o).size===4?o:null}
 /* El color del "blanco" de la placa real (lo más claro de su caja), casi sin saturar: con él se tiñe la placa KURCAR
    para que tenga la misma luz que la foto (sombra, noche, luz amarilla de farola…). */
 function blancoPlaca(ctx,W,H,b){const x0=Math.max(0,b.x|0),y0=Math.max(0,b.y|0),w=Math.min(W-x0,Math.ceil(b.w)),h=Math.min(H-y0,Math.ceil(b.h));if(w<2||h<2)return null;
