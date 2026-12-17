@@ -63,6 +63,8 @@ if __name__ == "__main__":
                     try: open(f, "wb").write(miniatura(t, 330))
                     except Exception as e: print("ERR mini", t, e)
             print(clave, len(ts), flush=True)
+            # se guarda tras cada coche: si la búsqueda se corta, no se pierde lo ya encontrado
+            json.dump(res, open(f"{out}/candidatas.json", "w"), ensure_ascii=False, indent=1)
         json.dump(res, open(f"{out}/candidatas.json", "w"), ensure_ascii=False, indent=1)
     if modo == "info":   # wk.py info fotos.json candidatas.json elegidas.json: vuelve a leer autor y licencia
         fotos = json.load(open(sys.argv[2])); cand = json.load(open(sys.argv[3])); eleg = json.load(open(sys.argv[4]))
