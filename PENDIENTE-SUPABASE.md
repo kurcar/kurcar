@@ -8,11 +8,9 @@ Todos se pueden volver a ejecutar sin romper nada.
 
 ## En este orden
 
+(Hechos el 19-12-2026: social.sql, recuperar.sql, matriculas.sql y avisos.sql.)
+
 2. **`supabase/catalogo.sql`** (se actualiza cada noche con los coches nuevos): para que los coches nuevos se puedan cambiar en el mercadillo y regalar. Pegar siempre la versión más reciente.
-3. **`supabase/social.sql`** (14-12-2026): fase 3, la liga semanal, la actividad de amigos y los regalos.
-4. **`supabase/recuperar.sql`** (13-12-2026): el código de recuperación de contraseña.
-5. **`supabase/matriculas.sql`** (13-12-2026): para que un mismo coche no lo puedan cazar dos personas.
-6. **`supabase/avisos.sql`** (13-12-2026, actualizado el 14-12 con el aviso de regalos): los avisos en el móvil.
 
 ## Funciones (Edge Functions)
 
