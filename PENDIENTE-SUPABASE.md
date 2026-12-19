@@ -7,9 +7,11 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8.
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. Catálogo pegado el 19-12-2026 (hasta el Fiat Tipo 1.4).
 
 ## Pendiente
+
+Nada urgente. Lo que se repite:
 
 1. **`supabase/catalogo.sql`** (se actualiza cada noche con los coches nuevos): para que los coches nuevos se puedan cambiar
    en el mercadillo y regalar. Pegar siempre la versión más reciente (los lunes se le recuerda a Pedro).
