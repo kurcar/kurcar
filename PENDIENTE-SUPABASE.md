@@ -7,12 +7,10 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. Catálogo pegado el 19-12-2026 (hasta el Fiat Tipo 1.4).
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 19-12-2026 (hasta el Fiat Tipo 1.4).
 
 ## Pendiente
 
-1. **`supabase/garajes.sql`** (20-12-2026): ver el garaje de otro jugador desde la clasificación y el premio por invitar amigos.
-   Sin él, la app dice "aún no está activado en el servidor" en esas dos cosas y lo demás sigue igual.
 2. **Entrar con Google** (opcional, cuando haya un rato con el Mac; 20-30 min): crear la "llave" en Google Cloud
    (OAuth, tipo "Aplicación web", URI de redirección `https://lmmrcdyxepmllcaefira.supabase.co/auth/v1/callback`),
    pegar su ID y su secreto en Supabase → Authentication → Sign In / Providers → Google, y añadir
