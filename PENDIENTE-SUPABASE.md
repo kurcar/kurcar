@@ -7,11 +7,12 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 19-12-2026 (hasta el Fiat Tipo 1.4).
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 20-12-2026 (hasta el Nissan Note 1.5 dCi).
 
 ## Pendiente
 
-2. **Entrar con Google** (opcional, cuando haya un rato con el Mac; 20-30 min): crear la "llave" en Google Cloud
+1. **Entrar con Google** (opcional, aplazado por Pedro el 20-12-2026; 20-30 min con el Mac). Antes, decidir el email de contacto
+   que verán los jugadores (recomendado: un Gmail solo para Kurcar, que sirve también para la política de privacidad): crear la "llave" en Google Cloud
    (OAuth, tipo "Aplicación web", URI de redirección `https://lmmrcdyxepmllcaefira.supabase.co/auth/v1/callback`),
    pegar su ID y su secreto en Supabase → Authentication → Sign In / Providers → Google, y añadir
    `https://kurcar.github.io/kurcar/` en Authentication → URL Configuration → Redirect URLs. Después avisar a Claude
@@ -19,6 +20,6 @@ kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql 
 
 Lo que se repite:
 
-3. **`supabase/catalogo.sql`** (se actualiza cada noche con los coches nuevos): para que los coches nuevos se puedan cambiar
+2. **`supabase/catalogo.sql`** (se actualiza cada noche con los coches nuevos): para que los coches nuevos se puedan cambiar
    en el mercadillo y regalar. Pegar siempre la versión más reciente (los lunes se le recuerda a Pedro).
    Comprobar: `select exists(select 1 from public.kurcar_catalogo where clave = '<último coche añadido>');` → true.
