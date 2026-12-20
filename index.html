@@ -519,6 +519,18 @@ header .wrap{padding-block:0}
 .cl-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .cl-list li{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:6px;background:var(--tile)}
 .cl-list li.yo{outline:2px solid var(--code);outline-offset:-2px}
+.cl-list .cl-a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}
+#gar-dlg{border:1px solid var(--line);border-radius:12px;padding:16px;width:min(460px,calc(100vw - 24px));max-height:88vh;overflow:auto;background:var(--table-2);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#gar-dlg::backdrop{background:rgba(0,0,0,.55)}#gar-box{display:grid;gap:10px;margin-top:10px}
+.gar-num{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gar-num div{background:var(--tile);border-radius:8px;padding:8px 4px;text-align:center;display:grid}
+.gar-num b{font-family:var(--f-display);font-size:1.35rem;line-height:1.1}.gar-num span{font-size:.75rem;color:var(--muted)}
+.gar-rz{margin:0;font-size:.9rem}
+.gar-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gar-c{position:relative}.gar-c .mini{width:100%;pointer-events:none}
+.gar-tag{position:absolute;left:4px;bottom:4px;font-size:.68rem;background:rgba(0,0,0,.7);color:#fff;padding:1px 5px;border-radius:4px}
+.inv-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.inv-list li{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:6px;background:var(--tile);font-size:.92rem}
 .cl-list li.cl-gap{background:none;justify-content:center;padding:0;color:var(--muted)}
 .cl-p{font-family:var(--f-num);font-weight:700;text-align:center;width:2em;flex:none}
 .cl-a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
@@ -1510,6 +1522,12 @@ body.mom-open{overflow:hidden}
 .po-tag{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(1.25rem,6vw,1.6rem);line-height:1.12;letter-spacing:.06em;text-transform:uppercase}
 .po-tag em{font-style:normal;color:#ffc21a}
 .po-sub{margin:-6px 0 0;color:#a3a9b1;font-size:.95rem;max-width:30ch}
+.po-tres{list-style:none;margin:-4px 0 0;padding:0;display:grid;gap:6px;color:#d6dae0;font-size:.98rem;font-weight:600;text-align:left}
+.po-tres li{display:flex;gap:10px;align-items:center;margin:0 0 6px}.po-tres span{width:1.4em;text-align:center}
+.po-inv{margin:0;padding:8px 12px;border-radius:8px;background:rgba(255,194,26,.12);border:1px solid rgba(255,194,26,.4);color:#ffe08a;font-size:.92rem;max-width:34ch}
+.po-btn.google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border-color:#fff}
+.po-btn.google svg{width:20px;height:20px;flex:none}
+.po-btn.google[hidden]{display:none}
 .po-acc{display:grid;gap:10px;width:min(340px,100%)}
 .po-btn{font:inherit;font-family:var(--f-display);font-weight:800;font-size:1.08rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
   padding:15px 18px;border-radius:6px;border:2px solid #ffc21a;background:#ffc21a;color:#111214;box-shadow:0 6px 0 #a87e00;transition:transform .08s}
@@ -1533,6 +1551,7 @@ body.mom-open{overflow:hidden}
 #portada[data-estado="form"] [data-solo~="form"],#portada[data-estado="sinred"] [data-solo~="sinred"],#portada[data-estado="recuperar"] [data-solo~="recuperar"]{display:revert!important}
 #portada .po-acc[data-solo],#portada .po-form[data-solo]{}
 #portada[data-estado="inicio"] .po-acc[data-solo~="inicio"],#portada[data-estado="sinred"] .po-acc[data-solo~="sinred"],#portada[data-estado="form"] .po-form[data-solo~="form"],#portada[data-estado="recuperar"] .po-form[data-solo~="recuperar"]{display:grid!important}
+#portada .po-inv[hidden]{display:none!important}
 .po-priv{font-size:.78rem;color:#a3a9b1;margin:10px 0 0;text-align:center}.po-priv a{color:inherit}
 .cod-big{font-family:var(--f-num,monospace);font-size:1.5rem;font-weight:800;letter-spacing:.08em;text-align:center;background:#fff7d6;color:#1d1f22;border:2px dashed #e3a300;border-radius:10px;padding:12px 8px;margin:8px 0;user-select:all;-webkit-user-select:all}
 #portada[data-estado="cargando"] .po-carga{display:flex!important}
@@ -1545,11 +1564,13 @@ body.mom-open{overflow:hidden}
   <div class="po-plate" aria-hidden="true"><b>E</b><span>Caza · Colecciona · Cambia</span></div>
   <div class="po-fan" id="po-fan" aria-hidden="true"></div>
   <p class="po-tag">Caza coches por la calle.<br><em>Conviértelos en cartas.</em></p>
-  <p class="po-sub" data-solo="inicio sinred">Haz una foto a cualquier coche, consigue su carta y cámbiala con tus amigos.</p>
+  <ul class="po-tres" data-solo="inicio sinred"><li><span aria-hidden="true">📸</span>Haz una foto a un coche y es tuyo</li><li><span aria-hidden="true">📖</span>Completa el álbum de cromos</li><li><span aria-hidden="true">🏆</span>Gana a tus amigos en la liga</li></ul>
+  <p class="po-inv" id="po-inv" data-solo="inicio form" hidden></p>
   <div class="po-carga" data-solo="cargando" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#ffc21a" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#ffc21a"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7" stroke="#ffc21a" stroke-width="2"/></svg>Arrancando motores…</div>
   <div class="po-acc" data-solo="inicio">
     <button type="button" class="po-btn" id="po-crear">Crear cuenta</button>
     <button type="button" class="po-btn ghost" id="po-entrar">Ya tengo cuenta</button>
+    <button type="button" class="po-btn google" id="po-google" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h6a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-2 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V6.9H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 6.9l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4z"/></svg>Entrar con Google</button>
     <p class="po-priv"><a href="privacidad.html">Política de privacidad</a></p>
   </div>
   <form class="po-form" id="po-form" data-solo="form" novalidate>
@@ -1583,6 +1604,10 @@ body.mom-open{overflow:hidden}
 <header><div class="wrap" style="padding-bottom:0">
   <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="son-b" id="son-b" aria-pressed="true" aria-label="Quitar el sonido"></button><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
 </div></header>
+<dialog id="gar-dlg" aria-labelledby="gar-tit">
+  <div class="cd-head"><h2 id="gar-tit">Garaje</h2><button type="button" class="btn ghost small" id="gar-x" aria-label="Cerrar">✕</button></div>
+  <div id="gar-box"></div>
+</dialog>
 <dialog id="cod-dlg" aria-labelledby="cod-tit">
   <div class="cd-head"><h2 id="cod-tit">Tu código de recuperación</h2></div>
   <div id="cod-pide">
@@ -1758,6 +1783,10 @@ body.mom-open{overflow:hidden}
       <div class="pvp" id="social">
         <p class="label" style="margin:0">Amigos</p>
         <div id="soc-box"></div>
+      </div>
+      <div class="pvp" id="invitar">
+        <p class="label" style="margin:0">Invita a tus amigos</p>
+        <div id="inv-box"></div>
       </div>
       <p class="tag" id="deckinfo"></p>
     </div>
@@ -2346,6 +2375,14 @@ let Almacen=AlmacenNavegador;
    false = oculto (pestaña, horas de taller, piezas en sobres, estado de las cartas).
    El código sigue ahí: poner true para recuperarlo. */
 const MODO_CARRERAS=false;
+/* Entrar con Google (20-12-2026). Hace falta configurarlo antes en Google Cloud y en Supabase (Authentication → Providers → Google).
+   Mientras esté en false el botón no sale. */
+const GOOGLE_LOGIN=false;
+/* enlace de invitación (…/kurcar/?inv=APODO): se guarda en este móvil hasta que la cuenta nueva quede apuntada */
+const INV_KEY="kurcar-inv";
+(function invLeerEnlace(){try{const q=new URLSearchParams(location.search);if(!q.has("inv"))return;
+  const v=(q.get("inv")||"").replace(/[<>"`]/g,"").trim().slice(0,20);if(v.length>=2)localStorage.setItem(INV_KEY,v);
+  q.delete("inv");const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+location.hash)}catch(_){}})();
 {const t=document.getElementById("t-carreras");if(t)t.hidden=!MODO_CARRERAS}
 
 /* ---------- estado de la partida en memoria ---------- */
@@ -2414,6 +2451,8 @@ const Portada={
     try{const todas=[...STARTER,...PRIZES,...CATALOG],busca=k=>todas.find(c=>(c.marca+" "+c.modelo).trim()===k);
       const cs=["Seat 600 E","Lamborghini Countach 5000 QV","Toyota Supra 3.0 Turbo"].map(busca).filter(Boolean);
       $("#po-fan").innerHTML=cs.map(c=>`<div class="po-c">${miniHTML({...c,code:""})}</div>`).join("")}catch(e){console.warn("Kurcar: portada",e)}
+    const g=$("#po-google");if(g){g.hidden=!(GOOGLE_LOGIN&&sb);g.onclick=()=>entrarGoogle(Portada.aviso)}
+    invPortada();
     $("#po-crear").onclick=()=>Portada.form(true);$("#po-entrar").onclick=()=>Portada.form(false);
     $("#po-cambia").onclick=()=>Portada.form(!Portada.crear);$("#po-volver").onclick=()=>Portada.estado("inicio");
     $("#po-form").onsubmit=e=>{e.preventDefault();hacerCuenta(Portada.crear,$("#po-email").value,$("#po-pass").value,Portada.aviso,[$("#po-ok")])};
@@ -2423,12 +2462,15 @@ const Portada={
     $("#po-rec").onsubmit=e=>{e.preventDefault();recuperarCuenta()}}
 };
 
+/* Entrar con Google: Supabase lleva a la página de Google y vuelve aquí con la sesión hecha */
+async function entrarGoogle(aviso){try{const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
+  catch(e){console.warn("Kurcar: Google",e);if(aviso){Portada.form(false);aviso("No se ha podido entrar con Google. Prueba otra vez o entra con email.")}}}
 async function initStore(){
   Portada.montar();
   let r=null;
   /* lo que quede en este navegador de la temporada anterior se borra antes de nada (y no se sube a la cuenta) */
   try{await borrarTemporadaVieja(AlmacenNavegador,await cargarDelNavegador())}catch(e){console.warn("Kurcar: no pude preparar la temporada nueva",e)}
-  if(sb){try{const {data}=await sb.auth.getSession();const u=data?.session?.user;if(u)cuenta={id:u.id,email:u.email}}catch(e){console.warn("Kurcar: no pude leer la sesión",e)}}
+  if(sb){try{const {data}=await sb.auth.getSession();const u=data?.session?.user;if(u)cuenta={id:u.id,email:u.email,google:u.app_metadata?.provider==="google"}}catch(e){console.warn("Kurcar: no pude leer la sesión",e)}}
   /* sin sesión: se queda la portada para crear cuenta o entrar (al entrar, la página se recarga) */
   if(!cuenta&&sb){Portada.estado("inicio");pintarCuenta();return}
   if(!sb)Portada.estado("sinred");
@@ -2444,7 +2486,7 @@ async function initStore(){
   pintarCuenta();render();
   cargaTerminada=true;
   if(cuenta){Portada.ocultar();setTimeout(codigoOfrecer,2500);setTimeout(()=>Avisos.repasar(),5000)}
-  if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()});setTimeout(()=>{try{soAvisos()}catch(_){}},2500)}else if(!$("#mk").hidden)drawMk();
+  if(uid){mkAvisos().then(()=>{if(!$("#mk").hidden)drawMk()});setTimeout(()=>{try{soAvisos()}catch(_){}},2500);setTimeout(()=>{invAplicar().catch(()=>{}).finally(()=>invCargar().catch(()=>{}))},3500)}else if(!$("#mk").hidden)drawMk();
   grantDaily();grantPromos();try{rachaComodin()}catch(_){}setTimeout(casiAviso,7000);setTimeout(()=>{pintarPend();reintentarPendientes()},8000);repriceCaught().then(()=>fixOldPlates()).catch(()=>{});
 }
 
@@ -2493,7 +2535,7 @@ function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
-  try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}
+  try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}try{invLobby()}catch(_){}
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
@@ -4408,17 +4450,88 @@ function clPintar(){const box=$("#cl-box");if(!box)return;let h;
     if(CL.err)cuerpo=`<p class="ol-msg">${esc(CL.err)}</p>`;
     else if(!CL.filas||CL.de!==CL.vista)cuerpo=`<p class="ol-msg">Cargando…</p>`;
     else{const f=CL.filas;cuerpo=`<ol class="cl-list">${f.map((r,i)=>{const pu=+r.puesto,salto=i>0&&pu>+f[i-1].puesto+1;
-        return `${salto?'<li class="cl-gap" aria-hidden="true">…</li>':""}<li class="${r.soy_yo?"yo":""}"><span class="cl-p">${pu<=3?["🥇","🥈","🥉"][pu-1]:pu}</span><span class="cl-a">${esc(r.apodo)}${r.soy_yo?" <small>(tú)</small>":""}</span><span class="cl-nv">Nv ${+r.nivel||1}</span><span class="cl-pt"><b>${+r.puntos||0}</b> pts</span>${CL.vista==="amigos"&&!r.soy_yo?`<button class="cl-x" data-q="${esc(r.apodo)}" aria-label="Quitar a ${esc(r.apodo)} de tus amigos">✕</button>`:""}</li>`}).join("")}</ol>`
+        return `${salto?'<li class="cl-gap" aria-hidden="true">…</li>':""}<li class="${r.soy_yo?"yo":""}"><span class="cl-p">${pu<=3?["🥇","🥈","🥉"][pu-1]:pu}</span><button type="button" class="cl-a" data-g="${esc(r.apodo)}" aria-label="Ver el garaje de ${esc(r.apodo)}">${esc(r.apodo)}${r.soy_yo?" <small>(tú)</small>":""}</button><span class="cl-nv">Nv ${+r.nivel||1}</span><span class="cl-pt"><b>${+r.puntos||0}</b> pts</span>${CL.vista==="amigos"&&!r.soy_yo?`<button class="cl-x" data-q="${esc(r.apodo)}" aria-label="Quitar a ${esc(r.apodo)} de tus amigos">✕</button>`:""}</li>`}).join("")}</ol>`
       +(CL.vista==="amigos"&&f.length<=1?`<p class="ol-msg">Aún no tienes amigos apuntados. Escribe su apodo aquí abajo.</p>`:"")}
     const am=CL.vista==="amigos"?`<div class="ol-row"><input id="cl-apodo" maxlength="20" autocomplete="off" placeholder="Apodo de tu amigo" style="letter-spacing:0;text-transform:none;width:auto;flex:1;font-size:1rem"><button class="btn" id="cl-add">Añadir</button></div><p class="ol-msg" aria-live="polite">${esc(CL.msg||"")}</p>`:"";
-    h=tabs+cuerpo+am+`<p class="tag cl-nota">Puntos de las partidas en línea: ganar amistosa 3, a muerte 4, extremo 5; empate 1. Contra el mismo rival solo cuentan 3 partidas al día. A igualdad de puntos, va delante quien tiene más nivel.</p>`}
+    h=tabs+cuerpo+am+`<p class="tag cl-nota">Toca un nombre para ver su garaje. Puntos de las partidas en línea: ganar amistosa 3, a muerte 4, extremo 5; empate 1. Contra el mismo rival solo cuentan 3 partidas al día. A igualdad de puntos, va delante quien tiene más nivel.</p>`}
   if(h===CL.html)return;CL.html=h;box.innerHTML=h;
   box.querySelectorAll("#cl-tabs button").forEach(b=>b.onclick=()=>{CL.vista=b.dataset.v;CL.msg="";clPintar();clCargar()});
+  box.querySelectorAll(".cl-a[data-g]").forEach(b=>b.onclick=()=>garAbrir(b.dataset.g));
   box.querySelectorAll(".cl-x").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {error}=await sb.rpc("kurcar_amigo_quitar",{apodo:b.dataset.q});if(error)throw error;CL.msg=""}catch(e){CL.msg=clError(e)}clCargar()});
   const add=$("#cl-add");if(add){const ir=async()=>{const v=$("#cl-apodo").value.trim();if(!v)return;add.disabled=true;
       try{const {data,error}=await sb.rpc("kurcar_amigo_anadir",{apodo:v});if(error)throw error;CL.msg=`${data||v} ya está en tus amigos.`}catch(e){CL.msg=clError(e)}clCargar()};
     add.onclick=ir;$("#cl-apodo").onkeydown=e=>{if(e.key==="Enter")ir()}}}
 function clLobby(){clPintar();if(mkActivo()&&(MK.apodo||!MK.cargado)&&!CL.carga&&(CL.de!==CL.vista||Date.now()-CL.hecho>60000))clCargar()}
+/* ===== GARAJE DE OTRO JUGADOR (20-12-2026, supabase/garajes.sql) =====
+   Desde la clasificación: nivel, racha, cazados, cromos, pegados en el álbum y sus 6 mejores coches.
+   Supabase no manda fotos de la calle ni el lugar de la caza: los coches salen con la foto del catálogo. */
+function garError(e){const t=String((e&&(e.message||e.code))||e||"")+" "+String(e&&e.code||"");
+  if(/no_existe/.test(t))return "Ese jugador ya no existe.";
+  if(/does not exist|PGRST202|404|schema cache/.test(t))return "Ver garajes aún no está activado en el servidor.";
+  return "No se ha podido abrir el garaje. Prueba otra vez."}
+function garHTML(g){const cs=(Array.isArray(g.coches)?g.coches:[]).map(x=>{const c={...(x&&typeof x.d==="object"?x.d:{})};
+    if(!RAR[c.rareza])c.rareza="comun";c.cazada=!!x.c;c.n=+x.n||1;return c}).filter(c=>c.marca);
+  const sobre=cs.filter(c=>!c.cazada),cuenta=r=>sobre.filter(c=>c.rareza===r).length;
+  const top=[...cs].sort((a,b)=>media(b)-media(a)||(b.precio||0)-(a.precio||0)).slice(0,6);
+  const num=(n,t)=>`<div><b>${+n||0}</b><span>${t}</span></div>`;
+  const rz=[["legendaria","👑","legendaria"],["epica","💜","épica"],["rara","🔷","rara"]].map(([r,i,t])=>cuenta(r)?`<span class="r-${r}">${i} ${cuenta(r)} ${t}${cuenta(r)>1?"s":""}</span>`:"").filter(Boolean).join(" · ");
+  return `<div class="gar-num">${num(g.nivel,"nivel")}${num(g.racha,g.racha==1?"día de racha":"días de racha")}${num(g.cazados,"cazados")}${num(g.cromos,"cromos")}${num(new Set(sobre.map(kOf)).size,"coches distintos")}${num(g.pegados,"pegados en el álbum")}</div>`
+    +(rz?`<p class="gar-rz">${rz}</p>`:"")
+    +(top.length?`<p class="label" style="margin:4px 0 0">${g.soy_yo?"Tus":"Sus"} mejores coches</p><div class="gar-top">${top.map(c=>`<div class="gar-c">${miniHTML(c,"","tabindex=\"-1\" aria-hidden=\"true\"")}${c.cazada?`<span class="gar-tag">📸 Cazado</span>`:""}</div>`).join("")}</div>`
+      :`<p class="ol-msg">${g.soy_yo?"Aún no tienes":"Aún no tiene"} coches en el garaje.</p>`)}
+async function garAbrir(apodo){const dlg=$("#gar-dlg"),box=$("#gar-box");if(!dlg||!sb)return;
+  $("#gar-tit").textContent=`Garaje de ${apodo}`;box.innerHTML=`<p class="ol-msg">Cargando…</p>`;
+  if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute("open","");
+  try{const {data,error}=await sb.rpc("kurcar_garaje",{apodo});if(error)throw error;if(!data)throw new Error("no_existe");
+    if(data.apodo)$("#gar-tit").textContent=data.soy_yo?"Tu garaje":`Garaje de ${data.apodo}`;box.innerHTML=garHTML(data)}
+  catch(e){console.warn("Kurcar: garaje",e);box.innerHTML=`<p class="ol-msg">${esc(garError(e))}</p>`}}
+(function montarGaraje(){const dlg=$("#gar-dlg");if(!dlg)return;$("#gar-x").onclick=()=>dlg.close();
+  dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()})})();
+
+/* ===== INVITAR AMIGOS (20-12-2026, supabase/garajes.sql) =====
+   Tu enlace lleva tu apodo. Quien se hace cuenta con él recibe un sobre de bronce al entrar; tú, otro sobre de bronce
+   cuando él haya cazado 3 coches (lo comprueba Supabase; máx. 5 al mes). */
+const INV={datos:null,err:"",carga:false,hecho:0,html:"",msg:""};
+const invLeido=()=>{try{return localStorage.getItem(INV_KEY)||""}catch(_){return ""}};
+const invOlvidar=()=>{try{localStorage.removeItem(INV_KEY)}catch(_){}};
+function invPortada(){const el=$("#po-inv"),v=invLeido();if(!el)return;el.hidden=!v;
+  if(v)el.innerHTML=`<b>${esc(v)}</b> te ha invitado: al crear tu cuenta te llevas un <b>sobre de regalo</b>.`}
+/* la cuenta nueva se apunta como invitada (solo vale si la cuenta tiene 2 días o menos) */
+async function invAplicar(){const v=invLeido();if(!v||!mkActivo()||!meta)return;
+  if(meta.claimed["inv:nuevo"]){invOlvidar();return}
+  try{const {data,error}=await sb.rpc("kurcar_invitado_por",{apodo:v});if(error)throw error;invOlvidar();
+    if(data==="ok"){meta.claimed["inv:nuevo"]=Date.now();meta.packs=[...(meta.packs||[]),{id:"inv-nuevo",kind:"bronce"}];
+      await saveMeta().catch(()=>{});try{render()}catch(_){}Sonido.play("premio");
+      avisoFlotante("¡Bienvenido a Kurcar!",`${v} te ha invitado: tienes un sobre de bronce de regalo en Retos.`)}}
+  catch(e){if(/no_existe|eres_tu/.test(String(e&&(e.message||e))))invOlvidar()}}
+function invPremios(ids){if(!meta||!Array.isArray(ids)||!ids.length)return;let n=0;
+  for(const id of ids){const k="inv:"+id;if(meta.claimed[k])continue;meta.claimed[k]=Date.now();meta.packs=[...(meta.packs||[]),{id:"inv-"+id,kind:"bronce"}];n++}
+  if(!n)return;saveMeta().catch(()=>{});try{render()}catch(_){}Sonido.play("premio");
+  avisoFlotante(n===1?"¡Premio por invitar!":`¡${n} premios por invitar!`,`${n===1?"Un amigo que invitaste ya ha cazado 3 coches: tienes un sobre de bronce":`Tus amigos ya han cazado 3 coches: tienes ${n} sobres de bronce`} en Retos.`)}
+async function invCargar(){if(INV.carga||!mkActivo())return;INV.carga=true;
+  try{const c=await sb.rpc("kurcar_invitaciones_cobrar");if(c.error)throw c.error;invPremios(c.data);
+    const v=await sb.rpc("kurcar_invitaciones_ver");if(v.error)throw v.error;INV.datos=v.data||{};INV.err=""}
+  catch(e){const t=String((e&&(e.message||e.code))||e||"")+" "+String(e&&e.code||"");
+    INV.err=/does not exist|PGRST202|404|schema cache/.test(t)?"Invitar amigos aún no está activado en el servidor.":"No se ha podido cargar. Prueba otra vez."}
+  INV.carga=false;INV.hecho=Date.now();invPintar()}
+const invEnlace=()=>location.origin+location.pathname+"?inv="+encodeURIComponent(MK.apodo||"");
+async function invCompartir(){const url=invEnlace(),texto="¡Juega conmigo a Kurcar! Caza coches por la calle y colecciona sus cromos. Con mi enlace te llevas un sobre de regalo:";
+  try{if(navigator.share){await navigator.share({title:"Kurcar",text:texto,url});return}}catch(e){if(e?.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(url);INV.msg="Enlace copiado. Pégalo donde quieras."}catch(_){INV.msg=""}
+  try{open("https://wa.me/?text="+encodeURIComponent(texto+" "+url),"_blank","noopener")}catch(_){}INV.html="";invPintar()}
+function invPintar(){const box=$("#inv-box");if(!box)return;let h;
+  if(!mkActivo())h=`<p class="ol-txt">Entra con tu cuenta para invitar a tus amigos.</p>`;
+  else if(MK.cargado&&!MK.apodo)h=`<p class="ol-txt">Elige un <b>apodo</b> (aquí arriba, en «Jugar en línea») para tener tu enlace de invitación.</p>`;
+  else{const d=INV.datos,l=d&&Array.isArray(d.lista)?d.lista:[];
+    h=`<p class="ol-txt">Por cada amigo que se haga cuenta con tu enlace y <b>cace 3 coches</b>, te llevas un <b>sobre de bronce</b>. Él se lleva otro nada más entrar.</p>
+      <div class="ol-row"><button class="btn" id="inv-comp">Compartir mi enlace</button></div>`
+      +(INV.msg?`<p class="ol-msg" aria-live="polite">${esc(INV.msg)}</p>`:"")
+      +(INV.err?`<p class="ol-msg">${esc(INV.err)}</p>`:!d?`<p class="ol-msg">Cargando…</p>`
+        :(l.length?`<ul class="inv-list">${l.map(x=>`<li><span>${esc(x.apodo||"Sin apodo aún")}</span><span>${x.cobrada?"✓ Premio cobrado":`${Math.min(3,+x.cazas||0)} de 3 coches cazados`}</span></li>`).join("")}</ul>`
+          :`<p class="ol-msg">Aún no se ha apuntado nadie con tu enlace.</p>`)
+        +`<p class="tag">Te ${+d.quedan===1?"queda":"quedan"} ${+d.quedan||0} ${+d.quedan===1?"premio":"premios"} por invitar este mes (máximo 5).</p>`)}
+  if(h===INV.html)return;INV.html=h;box.innerHTML=h;const b=$("#inv-comp");if(b)b.onclick=invCompartir}
+function invLobby(){invPintar();if(mkActivo()&&(MK.apodo||!MK.cargado)&&!INV.carga&&Date.now()-INV.hecho>60000)invCargar()}
 /* ===== FASE 3 "QUE ENGANCHE" (14-12-2026, supabase/social.sql): liga semanal, actividad de amigos y regalos =====
    Amigos de verdad = os habéis añadido los dos (en Clasificación → Amigos o aquí). Solo entre ellos se ve la actividad
    y se puede regalar 1 cromo repetido al día. La liga: grupos de hasta 20 de tu división por la XP de la semana. */
@@ -5857,7 +5970,7 @@ async function codigoCrear(){const dlg=$("#cod-dlg");
     try{localStorage.removeItem("kurcar-cod-luego")}catch(_){}
     const e=$("#cod-estado");if(e)e.textContent="Ya tienes código. Si lo pierdes, crea otro: el anterior dejará de valer."}
   catch(e){console.warn("Kurcar: código",e);avisoFlotante("No se ha podido crear el código",/does not exist|PGRST202|404/i.test(String(e&&(e.message||e.code)))?"La recuperación aún no está activada en el servidor.":"Prueba otra vez en un momento.")}}
-async function codigoOfrecer(){if(!cuenta||!sb)return;
+async function codigoOfrecer(){if(!cuenta||!sb||cuenta.google)return;
   try{const t=+localStorage.getItem("kurcar-cod-luego")||0;if(Date.now()-t<3*864e5)return}catch(_){}
   try{const {data,error}=await sb.rpc("kurcar_tengo_codigo");if(error||data)return}catch(_){return}
   const dlg=$("#cod-dlg");$("#cod-pide").hidden=false;$("#cod-muestra").hidden=true;if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute("open","")}

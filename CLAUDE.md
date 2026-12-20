@@ -99,7 +99,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
   - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
-  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `social.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql`.
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `social.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql` → `garajes.sql`.
 - Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
@@ -197,6 +197,17 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Cliente: objeto `SO`, `soCargar`/`soPintar`/`soLobby` (cuadros `#liga` y `#social` en Batalla), `ligaResultados()`.
 - Límite conocido: la XP la cuenta el móvil (máx. 3000/día), así que la liga se puede inflar hasta ese tope.
 - Probado en Postgres local (`social-test.sql` del scratchpad) y en el navegador con Supabase simulado (`social.js`).
+
+## Ideas de WAiNK: portada, garajes, invitar y Google (20-12-2026)
+- Estudio en el chat de "WAiNK In Public" (web de un fan de GTA 6, 15-12-2026: escanear coches reales, garaje con valor, clasificación). Pedro pidió todo menos el contador en vivo (opción B, aparcada).
+- Portada: tres frases cortas (`.po-tres`) en vez de `.po-sub`.
+- SQL: `supabase/garajes.sql` (re-ejecutable; después de `clasificacion.sql` y `matriculas.sql`). HAY QUE PEGARLO EN SUPABASE.
+- Garaje de otro (`kurcar_garaje(apodo)`): tocar un nombre en la clasificación abre `#gar-dlg` (`garAbrir`, `garHTML`): nivel, racha (calculada en Supabase con `dias` + `comodin.dias` del progreso), cazados, cromos, coches distintos, pegados en el álbum y sus 6 mejores por media. Supabase manda los coches con datos oficiales o limpios (`kurcar_oficial`/`kurcar_limpia`): NUNCA fotos de la calle ni lugar.
+- Invitar (`kurcar_invitaciones`, `kurcar_invitado_por`, `kurcar_invitaciones_ver`, `kurcar_invitaciones_cobrar`): enlace `…/kurcar/?inv=APODO` (se guarda en `localStorage` `kurcar-inv` y se quita de la dirección; aviso `#po-inv` en la portada). La cuenta nueva (≤2 días) se apunta y recibe 1 sobre de bronce (`meta.claimed["inv:nuevo"]`). Quien invita cobra 1 bronce por invitado con 3 matrículas reservadas y 3 cartas cazadas, máx. 5 al mes (marca `inv:<id>`). Cuadro `#invitar` en Batalla (`invPintar`, `invLobby`, `invCompartir`). OJO economía de carreras: son sobres gratis.
+- Límite conocido: con "Confirm email" apagado se pueden hacer cuentas falsas; el freno es tener que cazar 3 coches (matrícula + IA) y el máximo de 5 al mes.
+- Entrar con Google: `GOOGLE_LOGIN=false` (botón `#po-google`, `entrarGoogle`). Para encenderlo, Pedro tiene que configurar Google Cloud + Supabase (pasos en `PENDIENTE-SUPABASE.md`). A quien entra con Google no se le ofrece código de recuperación (`cuenta.google`).
+- Política de privacidad actualizada (garaje visible, invitaciones, Google).
+- Prueba: Postgres local (`/tmp/kt`) + `gar.js` del scratchpad (navegador con Supabase simulado).
 
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
