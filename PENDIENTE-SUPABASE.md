@@ -7,7 +7,7 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 20-12-2026 (hasta el Nissan Note 1.5 dCi).
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 21-12-2026 (hasta el Volkswagen Passat Variant 2.0 TDI).
 
 ## Pendiente
 
