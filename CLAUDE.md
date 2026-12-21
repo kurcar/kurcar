@@ -209,6 +209,10 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Política de privacidad actualizada (garaje visible, invitaciones, Google).
 - Prueba: Postgres local (`/tmp/kt`) + `gar.js` del scratchpad (navegador con Supabase simulado).
 
+## Derechos de autor (21-12-2026)
+- Pedro quería patentar la app: se le explicó que en España/Europa no se patentan programas ni reglas de juego; lo útil es registrar la marca "Kurcar" en la OEPM (o EUIPO) y consultar a un agente de la propiedad industrial. Pendiente de que él lo haga.
+- `LICENSE`: "© 2026 Kurcar. Todos los derechos reservados" (no se puede copiar ni reutilizar), con excepciones: fotos de Wikimedia (su licencia), supabase-js (MIT), fuentes de Google (OFL). Aviso también en la portada, el diálogo de cuenta y `privacidad.html`. No poner el nombre de Pedro sin preguntarle.
+
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
 - Herramienta: `herramientas/fotos-wikimedia.py` (busca candidatas, se miran a ojo, baja la elegida a 960x640 con autor y licencia). Wikimedia frena si se va rápido: `PAUSA=4`.

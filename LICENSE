@@ -1,0 +1,20 @@
+© 2026 Kurcar. Todos los derechos reservados.
+
+Kurcar (el juego, su nombre, su código, sus textos, sus diseños, sus iconos
+y sus sonidos) es propiedad de su titular. Que el código se pueda ver en este
+repositorio NO da permiso para copiarlo, modificarlo, publicarlo, venderlo ni
+usarlo para crear otro juego o aplicación, en todo o en parte, sin permiso
+previo y por escrito del titular.
+
+Excepciones (no son propiedad de Kurcar y siguen con su propia licencia):
+- Las fotos de coches de la carpeta photos/ son de Wikimedia Commons. Cada una
+  conserva la licencia y el autor indicados en el juego (al ampliar la carta).
+- vendor/supabase-js-*.js es la librería Supabase JS, con licencia MIT.
+- Los tipos de letra de Google Fonts (Archivo, Barlow, Saira Stencil One…)
+  tienen licencia SIL Open Font License.
+
+----
+
+© 2026 Kurcar. All rights reserved. Viewing this source code does not grant
+any licence to copy, modify, distribute or reuse it. Third-party materials
+listed above keep their own licences.
