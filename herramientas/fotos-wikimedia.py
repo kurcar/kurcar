@@ -20,7 +20,11 @@ def buscar(q, n=6):
     # 15-12-2026: "filetype:bitmap" a veces no devuelve nada en Commons; si pasa, se prueba con "filetype:jpg"
     enlaces = []
     for tipo in ("bitmap", "jpg"):
-        h = get(f"{BASE}/w/index.php?search={urllib.parse.quote(q + ' filetype:' + tipo)}&ns6=1&fulltext=1&limit=40")
+        for intento in range(5):
+            h = get(f"{BASE}/w/index.php?search={urllib.parse.quote(q + ' filetype:' + tipo)}&ns6=1&fulltext=1&limit=40")
+            # 24-12-2026: si Commons dice "Search is currently too busy" (con código 200), esperar y repetir
+            if "too busy" not in h: break
+            time.sleep(30 * (intento + 1))
         enlaces = re.findall(r'href="/wiki/(File:[^"]+)"', h)
         if enlaces: break
     vistos = []
