@@ -11,6 +11,9 @@ kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql 
 
 ## Pendiente
 
+0. **`supabase/coronas.sql`** (27-12-2026, «Rey del barrio»): pegarlo entero y Run. Sin él, el cuadro 👑 de Cazar no sale
+   y todo lo demás sigue igual. Comprobar: `select public.kurcar_semana();` → la fecha del lunes de esta semana.
+
 1. **Entrar con Google** (opcional, aplazado por Pedro el 20-12-2026; 20-30 min con el Mac). Antes, decidir el email de contacto
    que verán los jugadores (recomendado: un Gmail solo para Kurcar, que sirve también para la política de privacidad): crear la "llave" en Google Cloud
    (OAuth, tipo "Aplicación web", URI de redirección `https://lmmrcdyxepmllcaefira.supabase.co/auth/v1/callback`),

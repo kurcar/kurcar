@@ -1570,6 +1570,8 @@ body.mom-open{overflow:hidden}
 #info-txt{font-size:.95rem;line-height:1.45;margin:10px 0 14px}#info-txt p{margin:0 0 10px}#info-txt ul,#info-txt ol{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
 #info-ok{width:100%}
 .lobby-cab{display:flex;align-items:center}
+.corona .cr-txt{flex:1;min-width:0}.corona .cr-btn{margin-top:6px}
+#info-txt .cr-list,.cr-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.cr-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.cr-list li.yo{border-color:var(--hz,#f5c400);font-weight:700}.cr-list small{display:block;opacity:.75;font-weight:400}
 @media (prefers-reduced-motion:reduce){#info-dlg[open]{animation:none}}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
@@ -1710,6 +1712,7 @@ body.mom-open{overflow:hidden}
     <div class="hunt">
       <div class="today" id="today-bar"></div>
       <div class="cazadia" id="cazadia"></div>
+      <div class="cazadia corona" id="coronas" hidden></div>
       <label class="vf" id="shoot">
         <span class="vf-c tl"></span><span class="vf-c tr"></span><span class="vf-c bl"></span><span class="vf-c br"></span><span class="vf-scan"></span>
         <span class="vf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span>
@@ -1729,6 +1732,7 @@ body.mom-open{overflow:hidden}
           <li>Cada coche se caza una sola vez y se reconoce por su matrícula. Si ya lo ha cazado alguien, no vale. Si vuelves a fotografiar uno tuyo, se cambia la foto de su carta.</li>
           <li>La matrícula tiene que verse en la foto. En la carta sale en blanco, y la matrícula no se guarda: solo una huella cifrada para saber que ese coche ya está cazado.</li>
           <li>Cuanto más raro el coche, más rara la carta: común, rara, épica o legendaria.</li>
+          <li>La foto tiene que ser <b>de ese momento</b>, hecha con la cámara. No valen fotos de la galería ni capturas.</li>
         </ul>
       </details>
     </div>
@@ -2577,7 +2581,7 @@ function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   if(typeof renderRetos==="function"){renderRetos();renderToday();const n=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length+(meta.packs||[]).length;const bd=$("#badge");bd.hidden=!n;bd.textContent=n}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
-  try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}try{invLobby()}catch(_){}
+  try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}try{invLobby()}catch(_){}try{crLobby()}catch(_){}
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
@@ -2664,6 +2668,8 @@ const AYUDA={
  nivel:()=>{const v=nivelDe(meta?meta.xp:0);return {t:"Nivel",h:`<p>Al subir al nivel ${v.n+1}: <b>${esc(premioNivelTxt(v.n+1))}</b>.</p><p>Ganas XP cazando, en batallas (más en línea y cuanto más arriesgas) y con los retos.</p>`}},
  pase:()=>({t:"Pase de temporada",h:`<p>Gratis. Subes escalones con la misma experiencia que te sube de nivel.</p><p>Cada escalón da 1 cromo; cada 5, sobre de bronce; cada 10, de plata; y el último, <b>un sobre legendario</b>.</p><p>Empieza de cero cada temporada.</p>`}),
  suerte:()=>({t:"Contador de suerte",h:`<p>Cada cromo que abres en un sobre suma 1. Si llegas a ${SUERTE_MAX} sin que te toque una legendaria, la siguiente es <b>segura</b>.</p><p>Si te sale una legendaria antes, vuelve a empezar.</p>`}),
+ corona:()=>({t:"Rey del barrio",h:`<p>Cada semana (de lunes a domingo), en cada zona de caza manda quien haya cazado el <b>coche más raro</b>. Si empatan en rareza, el de más caballos; y si no, el que lo cazó antes.</p><p>Para quitarle la corona a alguien, caza en su zona un coche más raro.</p><p>Si el domingo por la noche eres rey de alguna zona, te llevas un <b>sobre de bronce</b>.</p><p>La zona es la que eliges en «Zona de caza» (o la que pone sola la ubicación). Los demás solo ven tu apodo y el coche, nunca la foto ni el sitio exacto.</p>`}),
+ coronas:()=>{const R=(CR.datos&&CR.datos.reyes)||[];return {t:"👑 Reyes de esta semana",h:R.length?`<ul class="cr-list">${R.map(r=>`<li class="${r.yo?"yo":""}"><span>${esc(r.zona)}<small>${esc(r.marca)} ${esc(r.modelo)} · ${esc(crRar(r.rareza))}</small></span><span>${r.yo?"Tú":esc(r.apodo)}<small>${+r.jugadores||1} ${+r.jugadores===1?"cazador":"cazadores"}</small></span></li>`).join("")}</ul>`:"<p>Aún no hay reyes esta semana.</p>"}},
  racha:()=>({t:"Racha",h:`<p>Cuenta los días seguidos que juegas: cazar, recoger un reto o terminar una batalla.</p><p>Premios: ${Object.entries(RACHA_PREMIOS).map(([d,k])=>`${d} días, ${esc(sobreDe(k).n.toLowerCase())}`).join("; ")} (y cada 30 más).</p><p>🛡 Los comodines salvan tu racha si un día no juegas. Se ganan a los 7 y a los 30 días.</p>`})};
 function ayuda(id){const f=AYUDA[id],dlg=$("#info-dlg");if(!f||!dlg)return;const a=f();$("#info-tit").textContent=a.t;$("#info-txt").innerHTML=a.h;
   if(!dlg.open){try{dlg.showModal()}catch(_){dlg.setAttribute("open","")}}}
@@ -2944,10 +2950,24 @@ function terminarCaza(res){
     const ready=dailyTasks().filter(x=>x.done&&!x.claimed).length+medalList().filter(x=>x.done&&!x.claimed).length;
     const xpC=XP.caza*(esMarcaDia(c)?2:1);ganarXP(xpC);setStatus(`¡Cazada! Carta ${c.code} al garaje (+${xpC} XP${xpC>XP.caza?", doble por ser el coche del día":""}).`+(same?` Es tu ${same+1}.º ${c.marca} ${c.modelo.split(" ")[0]}.`:"")+(ready?` Tienes ${ready} sobre${ready>1?"s":""} esperando en Retos.`:"")+(iaUltimoTiempo?` (Google ha tardado ${iaUltimoTiempo} s.)`:""),"ok");
   $("#fresh").innerHTML="";stopBusy();Sonido.play("caza");marcarDia();actApuntar("caza",actCarta(c));showReveal(c,"¡Coche cazado!");
+  setTimeout(()=>coronaApuntar(c),2500);
 }
+/* Solo fotos del momento (27-12-2026, idea de CarDex): el botón abre la cámara, y además se mira la hora de la foto
+   (la del archivo y la que guarda la cámara dentro, EXIF). Si es de hace más de 10 minutos, no vale (galería, capturas, fotos de internet). */
+const FOTO_MAX_MIN=10;
+async function exifFecha(file){try{const b=new DataView(await file.slice(0,262144).arrayBuffer());if(b.getUint16(0)!==0xFFD8)return 0;
+  let o=2;while(o+4<b.byteLength){const m=b.getUint16(o),len=b.getUint16(o+2);if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){const T=o+10,le=b.getUint16(T)===0x4949;
+      const u16=x=>b.getUint16(T+x,le),u32=x=>b.getUint32(T+x,le);
+      const ifd=(off,tag)=>{const n=u16(off);for(let i=0;i<n;i++){const e=off+2+i*12;if(u16(e)===tag)return e}return -1};
+      const leeFecha=e=>{const at=u32(e+8);let s="";for(let i=0;i<19;i++)s+=String.fromCharCode(b.getUint8(T+at+i));const k=s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);return k?new Date(+k[1],k[2]-1,+k[3],+k[4],+k[5],+k[6]).getTime():0};
+      const i0=u32(4),ex=ifd(i0,0x8769);if(ex>=0){const d=ifd(u32(ex+8),0x9003);if(d>=0)return leeFecha(d)}const d0=ifd(i0,0x0132);return d0>=0?leeFecha(d0):0}
+    if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(_){}return 0}
+async function fotoDeAhora(file){const ahora=Date.now(),lim=ahora-FOTO_MAX_MIN*60000;
+  if(file.lastModified&&file.lastModified<lim)return false;const ex=await exifFecha(file);if(ex&&ex<lim-5*60000)return false;return true}
 $("#photo").onchange=async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file)return;
   $("#fresh").innerHTML="";
+  if(!(await fotoDeAhora(file))){setStatus("Esa foto no es de ahora. Para cazar, haz la foto en el momento con la cámara (no valen fotos de la galería ni capturas). No has gastado ninguna foto.","bad");return}
   const sample=await obtenerIA();
   if(sample&&!cazasQuedan()){setStatus(`Ya has hecho las ${CAZAS_DIA} fotos de caza de hoy. Mañana más.`,"bad");return}
   if(!sample){setStatus(sb?"Para cazar coches tienes que entrar en tu cuenta: botón «Entrar», arriba.":"Ahora mismo no puedo reconocer coches. Revisa tu internet.","bad");return}
@@ -4602,6 +4622,36 @@ async function garAbrir(apodo){const dlg=$("#gar-dlg"),box=$("#gar-box");if(!dlg
 (function montarGaraje(){const dlg=$("#gar-dlg");if(!dlg)return;$("#gar-x").onclick=()=>dlg.close();
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()})})();
 
+/* ===== REY DEL BARRIO (27-12-2026, supabase/coronas.sql; idea de CarDex) =====
+   Cada semana, en cada zona de caza, manda quien ha cazado el coche más raro (empate: más CV; si no, el primero).
+   Ser rey de alguna zona al acabar la semana = 1 sobre de bronce (una vez por semana, marca "corona:<lunes>"). */
+const CR={datos:null,carga:false,hecho:0,off:false};
+const crZona=()=>{const z=$("#zona");return z?z.value:""};
+async function coronaApuntar(c){if(!mkActivo()||!c||!c.id||CR.off)return;
+  try{const {data,error}=await sb.rpc("kurcar_corona_apuntar",{carta:c.id});if(error)throw error;
+    if(data&&data.nuevo){Sonido.play("premio");
+      avisoFlotante(`👑 ¡Rey de ${data.zona}!`,data.destronado?`Le has quitado la corona a ${data.destronado}. Defiéndela hasta el domingo.`:"Tienes el coche más raro cazado aquí esta semana. Defiéndela hasta el domingo.")}
+    CR.hecho=0;crCargar()}
+  catch(e){if(/does not exist|PGRST202|404|schema cache/.test(String((e&&(e.message||e.code))||e)))CR.off=true}}
+async function crCargar(){if(CR.carga||CR.off||!mkActivo()||!meta)return;CR.carga=true;
+  try{const {data,error}=await sb.rpc("kurcar_coronas_ver");if(error)throw error;CR.datos=data||{};
+    const ps=data&&data.pasada,k=ps&&"corona:"+ps.semana;
+    if(ps&&Array.isArray(ps.zonas)&&ps.zonas.length&&!meta.claimed[k]){meta.claimed[k]=Date.now();meta.packs=[...(meta.packs||[]),{id:"corona-"+ps.semana,kind:"bronce"}];
+      saveMeta().catch(()=>{});try{render()}catch(_){}Sonido.play("premio");
+      avisoFlotante("👑 ¡Premio de rey del barrio!",`La semana pasada fuiste rey de ${ps.zonas.slice(0,3).join(", ")}${ps.zonas.length>3?"…":""}. Tienes un sobre de bronce en Retos.`)}}
+  catch(e){if(/does not exist|PGRST202|404|schema cache/.test(String((e&&(e.message||e.code))||e)))CR.off=true}
+  CR.carga=false;CR.hecho=Date.now();crPintar()}
+const crRar=r=>(RAR[r]||"Común").toLowerCase();
+function crPintar(){const el=$("#coronas");if(!el)return;if(CR.off||!mkActivo()||!CR.datos){el.hidden=true;return}el.hidden=false;
+  const R=Array.isArray(CR.datos.reyes)?CR.datos.reyes:[],z=crZona(),r=R.find(x=>x.zona===z),mias=R.filter(x=>x.yo).length;
+  const linea=!z?"":r?(r.yo?`<b>¡${esc(z)} es tuya!</b> Con tu ${esc(r.marca)} ${esc(r.modelo)} (${esc(crRar(r.rareza))}).`
+      :`En ${esc(z)} manda <b>${esc(r.apodo)}</b> con un ${esc(r.marca)} ${esc(r.modelo)} (${esc(crRar(r.rareza))}). Caza uno más raro para quitársela.`)
+    :`Nadie ha cazado aún en ${esc(z)} esta semana: <b>la corona es del primero</b>.`;
+  el.innerHTML=`<span class="cd-ico" aria-hidden="true">👑</span><span class="cr-txt"><b>Rey del barrio${mias?` · tienes ${mias} ${mias===1?"corona":"coronas"}`:""}<button type="button" class="ib" data-ayuda="corona" aria-label="¿Qué es el rey del barrio?">i</button></b><small>${linea}</small>${R.length?`<button type="button" class="btn ghost small cr-btn" id="cr-todas">Ver las ${R.length} ${R.length===1?"zona":"zonas"} con rey</button>`:""}</span>`;
+  const b=$("#cr-todas");if(b)b.onclick=()=>ayuda("coronas")}
+function crLobby(){crPintar();if(mkActivo()&&!CR.carga&&!CR.off&&Date.now()-CR.hecho>60000)crCargar()}
+try{$("#zona").addEventListener("change",crPintar)}catch(_){}
+
 /* ===== INVITAR AMIGOS (20-12-2026, supabase/garajes.sql) =====
    Tu enlace lleva tu apodo. Quien se hace cuenta con él recibe un sobre de bronce al entrar; tú, otro sobre de bronce
    cuando él haya cazado 3 coches (lo comprueba Supabase; máx. 5 al mes). */
@@ -4674,6 +4724,7 @@ function actTexto(a){const d=a.dato||{},q=`<b>${esc(a.soy_yo?"Tú":a.apodo)}</b>
     case "nivel":return ["⬆",`${q} ${a.soy_yo?"has":"ha"} subido al nivel ${+d.n||0}`];
     case "racha":return ["🔥",`${q} ${a.soy_yo?"llevas":"lleva"} ${+d.n||0} días seguidos jugando`];
     case "gana":return ["⚔",`${q} ${a.soy_yo?"has":"ha"} ganado a ${esc(d.rival||"un rival")} en línea`];
+    case "corona":return ["👑",`${q} ${a.soy_yo?"eres":"es"} rey de ${esc(d.zona||"una zona")}${d.de?` (se la ha quitado a ${esc(d.de)})`:""}`];
     case "liga":return [LIGA_ICO[+d.n]||"🏆",`${q} ${a.soy_yo?"has":"ha"} subido a la división ${esc(LIGA_DIV[+d.n]||"")}`];}
   return null}
 async function soCargar(){if(SO.carga||!mkActivo())return;SO.carga=true;

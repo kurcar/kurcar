@@ -99,7 +99,7 @@ Todo el guardado de cartas y progreso pasa por la variable `Almacen` en `index.h
 - Seguridad (05-12-2026): las cartas que llegan de internet NO son de fiar (cada jugador puede escribir lo que quiera en sus cartas de la nube). En el cliente, `limpiaCarta()` limpia las cartas de la nube y del mercadillo, y `picOf()` solo acepta fotos de `photos/` o `data:image` (`fotoSegura`). En Supabase, `kurcar_limpia()` deja solo los datos normales de la carta al publicar/aceptar. Al pintar HTML, usar siempre `esc()` con datos de cartas.
 - Catálogo oficial (05-12-2026): en el mercadillo solo se cambian cartas del catálogo (STARTER + PRIZES + CATALOG), y Supabase pone siempre sus datos oficiales (`kurcar_oficial()`, tabla `kurcar_catalogo`). En el cliente, `OFICIALES` filtra `tradables()`.
   - **Al añadir coches nuevos al juego**: ejecutar `node herramientas/generar-catalogo.js` y pegar `supabase/catalogo.sql` en Supabase. Si no, los coches nuevos no se podrán cambiar (no se rompe nada más).
-  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `social.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql` → `garajes.sql`.
+  - Orden si se monta desde cero: `esquema.sql` → `catalogo.sql` → `intercambios.sql` → `enlinea.sql` → `clasificacion.sql` → `social.sql` → `recuperar.sql` → `matriculas.sql` → `avisos.sql` → `garajes.sql` → `coronas.sql`.
 - Límite conocido: el juego confía en el cliente para los sobres. Un tramposo puede darse copias de cartas REALES (con datos oficiales) y cambiarlas, pero ya no puede inventarse cartas ni trucar sus datos. Arreglarlo del todo = abrir los sobres en el servidor (cambio grande, pedir OK a Pedro).
 - Pruebas: en este Mac, Chrome headless sirve, pero para esperar a la nube usar tiempo real (la página envía el informe por POST a un servidor local), no `--virtual-time-budget`.
 
@@ -168,6 +168,13 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - La primera vez que se entra en Álbum, Batalla o Retos sale sola su ayuda (`ayudaPrimera`, marca `kurcar-ayuda-<pestaña>` en localStorage).
 - Batalla: "Cómo se juega" plegado (`details.rulesbox`); modo con frase corta (`STAKE_TXT`; la larga en `STAKE_LARGO`); categoría solo "Si ganas: …" (detalle en `catAyuda`). Álbum: sin párrafo `alb-nota` (fecha de fin y coches que esperan en `albAyuda`). Retos: nivel, pase y suerte sin texto debajo.
 - Al añadir una explicación nueva: mejor en `AYUDA` con su ⓘ que un párrafo a la vista.
+
+## Rey del barrio y solo fotos del momento (27-12-2026, ideas de CarDex aprobadas por Pedro)
+- SQL: `supabase/coronas.sql` (re-ejecutable; después de `esquema.sql` e `intercambios.sql`). HAY QUE PEGARLO EN SUPABASE. Tabla `kurcar_coronas` (semana, zona, jugador: su mejor coche). `kurcar_corona_apuntar(carta)` lee la carta de la nube (tuya, cazada con `h`, de esta semana, hora de Madrid) y la apunta; puntos = rareza×10000 + CV; empate: el primero. Si eres rey nuevo, lo apunta en `kurcar_actividad` (tipo `corona`). `kurcar_coronas_ver()`: reyes de la semana por zona, los tuyos y las zonas que ganaste la semana pasada.
+- Zona = `c.zona` (distrito de Madrid); si es "Fuera de Madrid" y hay `lugar`, el pueblo (`kurcar_zona_de`).
+- Cliente: objeto `CR`, `coronaApuntar(c)` (2,5 s después de cazar; aviso «👑 ¡Rey de X!»), `crCargar`/`crPintar`/`crLobby`, cuadro `#coronas` en Cazar (sigue a la zona elegida), lista en la hoja de ayuda (`AYUDA.coronas`). Premio: rey de alguna zona la semana pasada = 1 sobre de bronce (marca `corona:<lunes>`). OJO economía de carreras: sobre gratis.
+- Límite conocido: la rareza la pone la IA en el móvil y la zona la elige el jugador; se puede trucar como la XP.
+- Solo fotos del momento: `fotoDeAhora(file)` rechaza la foto si el archivo (`lastModified`) o la hora de la cámara (EXIF, `exifFecha`) tiene más de `FOTO_MAX_MIN=10` minutos. No gasta foto del día. Las cazas pendientes no pasan por aquí.
 
 ## Temporadas del álbum y pase de temporada (13-12-2026, idea de Pedro)
 - Cada temporada dura 45 días (`TEMP_INICIO="2026-12-13"`, `TEMP_DIAS`). Temporada 1: 13-12-2026 → 26-01-2027; la 2 empieza el 27-01-2027. `TEMP_HOY`, `tempFin(t)`, `tempQuedan()`.
