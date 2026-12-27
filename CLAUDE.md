@@ -216,6 +216,8 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 ## Fotos de coches (06-12-2026)
 - 128 coches con foto (los que salen en sobres = `PACKPOOL`, solo los que tienen foto). Quedan ~50 del catálogo sin foto (no salen en sobres).
 - Herramienta: `herramientas/fotos-wikimedia.py` (busca candidatas, se miran a ojo, baja la elegida a 960x640 con autor y licencia). Wikimedia frena si se va rápido: `PAUSA=4`.
+- Desde ~20-12-2026 Wikimedia frena mucho (error 429 y "Search is currently too busy"): la herramienta espera y repite sola (24-12-2026), pero cada coche puede tardar 10-30 min. Usar `PAUSA=10`-`15`, sin límite de tiempo corto, y no lanzar dos a la vez. Si el autor sale vacío, elegir otra foto.
+- OJO: si GitHub Pages se lanza segundos después de un push, a veces publica el commit anterior (pasó el 27-12-2026). Comprobar con `gh api repos/kurcar/kurcar/actions/runs` que el `head_sha` es el último.
 - Créditos: la lista del Garaje solo enseña los coches que tienes; el autor de cada foto sale al ampliar la carta (`creditoFoto`).
 
 ## Ideas y deseos de Pedro (hoja de ruta)
