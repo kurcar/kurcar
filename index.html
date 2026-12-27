@@ -1558,6 +1558,19 @@ body.mom-open{overflow:hidden}
 #portada[data-estado="form"] .po-fan,#portada[data-estado="form"] .po-tag{display:none}
 @media (max-height:640px){.po-fan{height:150px}.po-fan .po-c{width:100px;margin-left:-50px}.po-fan .po-c:nth-child(1){transform:translateX(-74px) rotate(-14deg)}.po-fan .po-c:nth-child(3){transform:translateX(74px) rotate(14deg)}}
 @media (prefers-reduced-motion:reduce){.po-fan .po-c,.po-carga svg{animation:none}#portada{transition:none}}
+/* Ayuda escondida tras ⓘ (27-12-2026, Pedro: "hay que leer demasiado") */
+.ib{display:inline-grid;place-items:center;width:22px;height:22px;min-width:22px;border-radius:50%;border:1.5px solid currentColor;background:none;color:inherit;opacity:.7;font:italic 700 13px/1 Georgia,serif;padding:0;margin:0 0 0 8px;vertical-align:middle;cursor:pointer;letter-spacing:0;text-transform:none}
+.ib:hover,.ib:focus-visible{opacity:1}
+#info-dlg{position:fixed;inset:auto 0 0 0;margin:0 auto;width:min(560px,100vw);max-width:100vw;max-height:82vh;overflow:auto;border:0;border-top:3px solid var(--hz,#f5c400);border-radius:16px 16px 0 0;padding:0;background:var(--table-2);color:var(--fg);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#info-dlg[open]{animation:infoSube .22s ease-out}
+@keyframes infoSube{from{transform:translateY(100%)}to{transform:none}}
+#info-dlg::backdrop{background:rgba(0,0,0,.55)}
+.info-in{padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.info-in h2{margin:0;font-size:1.15rem}
+#info-txt{font-size:.95rem;line-height:1.45;margin:10px 0 14px}#info-txt p{margin:0 0 10px}#info-txt ul,#info-txt ol{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
+#info-ok{width:100%}
+.lobby-cab{display:flex;align-items:center}
+@media (prefers-reduced-motion:reduce){#info-dlg[open]{animation:none}}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -1604,6 +1617,10 @@ body.mom-open{overflow:hidden}
 <header><div class="wrap" style="padding-bottom:0">
   <div class="hrow"><h1>Kur<span>car</span></h1><div class="hr-r"><div class="count" id="count"></div><button type="button" class="son-b" id="son-b" aria-pressed="true" aria-label="Quitar el sonido"></button><button type="button" class="cta-btn" id="cuenta-btn" aria-label="Entrar en tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="cuenta-txt">Entrar</span><b class="nv-b" id="nv-b" hidden></b></button></div></div>
 </div></header>
+<dialog id="info-dlg" aria-labelledby="info-tit"><div class="info-in">
+  <div class="cd-head"><h2 id="info-tit"></h2><button type="button" class="btn ghost small" id="info-x" aria-label="Cerrar">✕</button></div>
+  <div id="info-txt"></div><button type="button" class="btn" id="info-ok">Entendido</button>
+</div></dialog>
 <dialog id="gar-dlg" aria-labelledby="gar-tit">
   <div class="cd-head"><h2 id="gar-tit">Garaje</h2><button type="button" class="btn ghost small" id="gar-x" aria-label="Cerrar">✕</button></div>
   <div id="gar-box"></div>
@@ -1745,25 +1762,25 @@ body.mom-open{overflow:hidden}
   <section id="album" hidden><div id="alb"></div></section>
   <section id="batalla" hidden>
     <div id="lobby" class="hunt">
-      <div class="rulebox">
-        <p class="label" style="margin:0">Cómo se juega</p>
-        <ol>
+      <details class="rulesbox">
+        <summary>Cómo se juega</summary>
+        <ol class="rules">
           <li>Cada batalla, eliges <b>5 cartas</b> de tu garaje.</li>
           <li>El que ataca elige una carta en secreto, una característica y si gana <b>más</b> o <b>menos</b>.</li>
           <li>El otro, sabiendo el reto, elige la carta de sus 5 con la que cree que gana. Se destapan.</li>
           <li>Os vais turnando el ataque. Cada carta se juega una vez: 5 duelos por batalla.</li>
           <li>La segunda batalla se juega con otras 5 cartas y empieza atacando el otro. <b>Gana quien llegue a 2 batallas.</b></li>
         </ol>
-      </div>
+      </details>
       <div class="stakes">
-        <p class="label" style="margin:0">Modo de juego</p>
+        <p class="label lobby-cab" style="margin:0">Modo de juego<button type="button" class="ib" data-ayuda="modo" aria-label="¿Qué es el modo de juego?">i</button></p>
         <div class="seg stk" role="group" aria-label="Modo de juego" id="stake">
           <button data-s="normal" aria-pressed="true">Amistoso</button><button data-s="muerte" aria-pressed="false">A muerte</button><button data-s="extremo" aria-pressed="false">Extremo</button>
         </div>
         <p class="stake-txt" id="stake-txt"></p>
       </div>
       <div class="stakes catbox">
-        <p class="label" style="margin:0">Categoría</p>
+        <p class="label lobby-cab" style="margin:0">Categoría<button type="button" class="ib" data-ayuda="cat" aria-label="¿Qué son las categorías?">i</button></p>
         <div id="bcats"></div>
         <p class="stake-txt" id="bcat-txt"></p>
       </div>
@@ -2613,6 +2630,7 @@ async function albPegar(keys){if(!meta||!keys.length)return;const pg=albPegadas(
   if(premios.length)avisoFlotante("¡Premio del álbum!",premios.join(" · ")+". Lo tienes en Retos.");
   else avisoFlotante(hechas.length>1?`${hechas.length} cromos pegados`:"Cromo pegado",hechas.length>1?"Ya están en su sitio del álbum.":"Ya está en su sitio del álbum.")}
 const fechaCorta=k=>{const [y,m,d]=k.split("-").map(Number);return d+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][m-1]+(y!==new Date().getFullYear()?" de "+y:"")};
+let albAyuda="";
 function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;if(!AL.temp||AL.temp>TEMP_HOY)AL.temp=TEMP_HOY;const T=AL.temp;
   const A=albumLista(T),pg=albPegadas(),dis=albPegables(),hay=A.secc.flatMap(s=>s.cars).filter(c=>dis[c.k]);
   if(!AL.sec||!A.secc.some(s=>s.id===AL.sec))AL.sec=(A.secc.find(s=>s.cars.some(c=>dis[c.k]))||A.secc[0]).id;
@@ -2622,11 +2640,11 @@ function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;if(!AL.temp||AL
   const slot=c=>{if(pg[c.k]){const own=mine.find(x=>x.premio&&!x.h&&kOf(x)===c.k)||c;cromos.push(own);return `<div class="alb-slot pegado r-${esc(c.rareza)}${AL.anim&&AL.anim.has(c.k)?" cae":""}"><span class="alb-num">${c.num}</span>${miniHTML(own)}</div>`}
     if(dis[c.k])return `<button class="alb-slot libre r-${esc(c.rareza)}" data-pegar="${esc(c.k)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span><b class="alb-go">¡Pégalo!</b></button>`;
     return `<div class="alb-slot vacio r-${esc(c.rareza)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span></div>`};
-  box.innerHTML=`${temps}<div class="alb-tempo"><b>Temporada ${TEMP_HOY}</b> · ${q===1?"último día":`quedan ${q} días`} (hasta el ${fechaCorta(tempFin(TEMP_HOY))})${esperan?` · <span>${esperan===1?"1 coche nuevo espera":esperan+" coches nuevos esperan"} a la temporada ${TEMP_HOY+1}</span>`:""}</div>
-    <div class="alb-cab"><div><p class="label" style="margin:0">Álbum de la temporada ${T}</p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
+  albAyuda=`<p>Acaba el ${fechaCorta(tempFin(TEMP_HOY))}.${esperan?` ${esperan===1?"1 coche nuevo espera":esperan+" coches nuevos esperan"} a la temporada ${TEMP_HOY+1}.`:""}</p>`;
+  box.innerHTML=`${temps}<div class="alb-tempo"><b>Temporada ${TEMP_HOY}</b> · ${q===1?"último día":`quedan ${q} días`}</div>
+    <div class="alb-cab"><div><p class="label lobby-cab" style="margin:0">Álbum de la temporada ${T}<button type="button" class="ib" data-ayuda="album" aria-label="¿Cómo funciona el álbum?">i</button></p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
       ${hay.length?`<button class="btn small" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}</div>
     <div class="alb-barra"><i style="width:${Math.round(n/A.total*100)}%"></i></div>
-    <p class="alb-nota">Pega los cromos que te tocan en los sobres (los cazados no entran). Una vez pegado, se queda en tu álbum para siempre, y la carta la sigues pudiendo usar, cambiar y apostar. Cada página completa da un sobre de plata (Clásicos, de oro; Leyendas, de diamante) y el álbum entero, el sobre campeón. Cada temporada trae un álbum nuevo con los coches nuevos; los álbumes de antes se pueden seguir completando siempre.</p>
     <div class="alb-secc" role="tablist">${A.secc.map(x=>{const h=x.cars.filter(c=>pg[c.k]).length,d=x.cars.some(c=>dis[c.k]);return `<button role="tab" aria-selected="${x.id===AL.sec}" data-sec="${x.id}">${esc(x.nom)} <small>${h}/${x.cars.length}</small>${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>
     <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed[albClave(T,s.id)]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
       <div class="alb-grid">${s.cars.map(slot).join("")}</div></div>`;
@@ -2636,11 +2654,30 @@ function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;if(!AL.temp||AL
   box.querySelectorAll("[data-pegar]").forEach(b=>b.onclick=()=>{b.disabled=true;albPegar([b.dataset.pegar])});
   const t=$("#alb-todos");if(t)t.onclick=()=>{t.disabled=true;albPegar(hay.map(c=>c.k))};albAviso()}
 
+/* ---------- ayuda escondida tras ⓘ y aviso de la primera vez (27-12-2026) ---------- */
+const AYUDA={
+ album:()=>({t:"Cómo va el álbum",h:`<ul><li>Pega los cromos que te salen en los <b>sobres</b>. Los cazados no entran.</li><li>Lo pegado se queda <b>para siempre</b>, y la carta la sigues pudiendo usar, cambiar y apostar.</li><li>Cada <b>página completa</b> da un sobre de plata (Clásicos, de oro; Leyendas, de diamante). El álbum entero, el sobre campeón.</li><li>Cada temporada trae un álbum nuevo con coches nuevos. Los de antes se pueden seguir completando siempre.</li></ul>${albAyuda}`}),
+ batalla:()=>({t:"Cómo se juega",h:`<ol><li>Eliges <b>5 cartas</b> de tu garaje.</li><li>El que ataca elige una carta en secreto, una característica y si gana <b>más</b> o <b>menos</b>.</li><li>El otro elige su carta para defender. Se destapan.</li><li>Os turnáis: 5 duelos por batalla. <b>Gana quien llegue a 2 batallas.</b></li></ol><p>Antes de jugar eliges el <b>modo</b> (si te juegas cartas) y la <b>categoría</b>. Toca la <b>i</b> de cada uno para saber más.</p>`}),
+ retos:()=>({t:"Retos y premios",h:`<ul><li><b>Retos:</b> cada uno da cromos y XP. Los de hoy cambian a medianoche; los de la semana, el lunes.</li><li><b>Nivel:</b> sube con la XP y cada nivel da premio.</li><li><b>Pase de temporada:</b> escalones con premio, gratis.</li><li><b>Racha:</b> juega cada día para ganar sobres.</li><li><b>Contador de suerte:</b> si abres muchos cromos sin legendaria, te toca una segura.</li></ul><p>Toca la <b>i</b> de cada cuadro para saber más.</p>`}),
+ modo:()=>({t:"Modo de juego",h:`<p>${STAKE_LARGO.normal}</p><p>${STAKE_LARGO.muerte}</p><p>${STAKE_LARGO.extremo}</p>`}),
+ cat:()=>({t:"Categorías",h:catAyuda}),
+ nivel:()=>{const v=nivelDe(meta?meta.xp:0);return {t:"Nivel",h:`<p>Al subir al nivel ${v.n+1}: <b>${esc(premioNivelTxt(v.n+1))}</b>.</p><p>Ganas XP cazando, en batallas (más en línea y cuanto más arriesgas) y con los retos.</p>`}},
+ pase:()=>({t:"Pase de temporada",h:`<p>Gratis. Subes escalones con la misma experiencia que te sube de nivel.</p><p>Cada escalón da 1 cromo; cada 5, sobre de bronce; cada 10, de plata; y el último, <b>un sobre legendario</b>.</p><p>Empieza de cero cada temporada.</p>`}),
+ suerte:()=>({t:"Contador de suerte",h:`<p>Cada cromo que abres en un sobre suma 1. Si llegas a ${SUERTE_MAX} sin que te toque una legendaria, la siguiente es <b>segura</b>.</p><p>Si te sale una legendaria antes, vuelve a empezar.</p>`}),
+ racha:()=>({t:"Racha",h:`<p>Cuenta los días seguidos que juegas: cazar, recoger un reto o terminar una batalla.</p><p>Premios: ${Object.entries(RACHA_PREMIOS).map(([d,k])=>`${d} días, ${esc(sobreDe(k).n.toLowerCase())}`).join("; ")} (y cada 30 más).</p><p>🛡 Los comodines salvan tu racha si un día no juegas. Se ganan a los 7 y a los 30 días.</p>`})};
+function ayuda(id){const f=AYUDA[id],dlg=$("#info-dlg");if(!f||!dlg)return;const a=f();$("#info-tit").textContent=a.t;$("#info-txt").innerHTML=a.h;
+  if(!dlg.open){try{dlg.showModal()}catch(_){dlg.setAttribute("open","")}}}
+(function montarAyuda(){const dlg=$("#info-dlg");if(!dlg)return;const cerrar=()=>dlg.close();$("#info-x").onclick=cerrar;$("#info-ok").onclick=cerrar;
+  dlg.addEventListener("click",e=>{if(e.target===dlg)cerrar()}); /* tocar fuera cierra */
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-ayuda]");if(!b)return;e.preventDefault();e.stopPropagation();ayuda(b.dataset.ayuda)})})();
+/* la primera vez que se entra en Álbum, Batalla o Retos sale su ayuda; luego ya no */
+function ayudaPrimera(tab){if(!AYUDA[tab]||!meta)return;const k="kurcar-ayuda-"+tab;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(_){return}setTimeout(()=>ayuda(tab),350)}
+
 /* ---------- pestañas ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
   ["garaje","cazar","retos","carreras","batalla","album"].forEach(t=>$("#"+t).hidden=t!==b.dataset.tab);if(b.dataset.tab==="album")pintarAlbum();if(b.dataset.tab==="carreras"&&typeof renderCarreras==="function"){ensureKit();if(RC.view!=="race")renderCarreras(true)}
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);ayudaPrimera(b.dataset.tab);
 });
 
 /* ---------- cazar ---------- */
@@ -3363,7 +3400,7 @@ function avisoFlotante(tit,txt){let el=$("#nv-aviso");if(!el){el=document.create
 function avisoNivel(n){Sonido.play("nivel");actApuntar("nivel",{n});avisoFlotante(`¡Nivel ${n}!`,`Premio: ${premioNivelTxt(n)}. Lo tienes en Retos.`)}
 let xpSubido=false;
 function pintarNivel(){if(!meta)return;iniXP();const v=nivelDe(meta.xp),b=$("#nv-b");if(b){b.hidden=false;b.textContent=v.n;b.title="Nivel "+v.n}
-  const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}</span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div><small>Al subir: ${esc(premioNivelTxt(v.n+1))}. Ganas XP cazando, en batallas (más en línea y cuanto más arriesgas) y con los retos.</small></div>`;
+  const el=$("#nivel");if(el)el.innerHTML=`<b class="nv-n"><small>Nivel</small>${v.n}</b><div class="nv-d"><span><b>${v.dentro}</b> / ${v.falta} XP para el nivel ${v.n+1}<button type="button" class="ib" data-ayuda="nivel" aria-label="¿Cómo se sube de nivel?">i</button></span><div class="p"><i style="width:${v.dentro/v.falta*100}%"></i></div></div>`;
   try{pintarPase()}catch(_){}
   if(!xpSubido&&cuenta){xpSubido=true;setTimeout(subirXP,3000)}}
 /* ===== PASE DE TEMPORADA (13-12-2026, gratis) =====
@@ -3381,11 +3418,11 @@ function paseRevisar(){const v=paseVer();if(!v||v.esc<=v.hecho)return;const dado
   avisoFlotante(`Pase de temporada: escalón ${u}`,`Premio: ${dados.length>1?dados.length+" premios":pasePremioTxt(u)}. Lo tienes en Retos.`)}
 function pintarPase(){const el=$("#pase"),v=paseVer();if(!el||!v)return;const q=tempQuedan();
   const sig=v.esc<PASE_ESC?`Siguiente (${v.esc+1}): <b>${esc(pasePremioTxt(v.esc+1))}</b> · ${v.dentro} / ${PASE_XP} XP`:"¡Pase completo! Has conseguido todos los premios de esta temporada.";
-  el.innerHTML=`<div class="pase-cab"><b>Pase de temporada ${v.t}</b><small>${q===1?"último día":`quedan ${q} días`}</small></div>
+  el.innerHTML=`<div class="pase-cab"><b>Pase de temporada ${v.t}<button type="button" class="ib" data-ayuda="pase" aria-label="¿Qué es el pase?">i</button></b><small>${q===1?"último día":`quedan ${q} días`}</small></div>
     <div class="pase-esc">Escalón <b>${v.esc}</b> / ${PASE_ESC}</div><div class="p"><i style="width:${v.esc>=PASE_ESC?100:v.dentro/PASE_XP*100}%"></i></div>
     <small class="pase-sig">${sig}</small>
     <div class="pase-fila">${Array.from({length:PASE_ESC},(_,i)=>{const n=i+1,p=pasePremio(n);return `<span class="pase-e${n<=v.esc?" ok":""}${p.cartas===1?"":" gordo"}" style="--sc:${sobreDe(p.kind).c}" title="Escalón ${n}: ${esc(pasePremioTxt(n))}">${n%5===0||n===1?n:""}</span>`}).join("")}</div>
-    <small>Gratis. Subes escalones con la misma experiencia que te sube de nivel. Cada escalón da 1 cromo; cada 5, sobre de bronce; cada 10, de plata; y el último, <b>un sobre legendario</b>. Empieza de cero cada temporada.</small>`;
+`;
 }
 /* retos difíciles de la semana (sobre diamante) y la hazaña (sobre campeón) */
 function hardTasks(){const s=semana(),k=s.k,dias=new Set(caught().filter(c=>c.t&&weekKey(new Date(c.t))===k).map(c=>dayKey(c.t))).size;
@@ -3782,13 +3819,13 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div><p class="tag" style="margin:0;text-align:left;grid-column:1/-1">Los sobres se ganan con los retos, las batallas, las medallas y al subir de nivel.</p>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
+  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
-  {const v=Math.min(SUERTE_MAX,meta.suerte||0),q=SUERTE_MAX-v;$("#packs").insertAdjacentHTML("beforeend",`<div class="suerte" title="Cada cromo que abres en un sobre llena la barra. Si sale una legendaria, vuelve a empezar."><div class="su-cab"><b>🍀 Contador de suerte</b><small>${v} / ${SUERTE_MAX} cromos</small></div><div class="p"><i style="width:${v/SUERTE_MAX*100}%"></i></div><small>${q<=0?"¡Lleno! Tu próximo sobre trae una <b>legendaria segura</b>.":q<=60?`¡Casi! Te faltan <b>${q} cromos</b> para una legendaria segura.`:`Cada cromo que abres suma. Si llegas a ${SUERTE_MAX} sin que te toque una legendaria, la siguiente es segura.`}</small></div>`)}
+  {const v=Math.min(SUERTE_MAX,meta.suerte||0),q=SUERTE_MAX-v;$("#packs").insertAdjacentHTML("beforeend",`<div class="suerte" title="Cada cromo que abres en un sobre llena la barra. Si sale una legendaria, vuelve a empezar."><div class="su-cab"><b>🍀 Contador de suerte<button type="button" class="ib" data-ayuda="suerte" aria-label="¿Qué es el contador de suerte?">i</button></b><small>${v} / ${SUERTE_MAX} cromos</small></div><div class="p"><i style="width:${v/SUERTE_MAX*100}%"></i></div>${q<=0?"<small>¡Lleno! Tu próximo sobre trae una <b>legendaria segura</b>.</small>":q<=60?`<small>¡Casi! Te faltan <b>${q} cromos</b> para una legendaria segura.</small>`:""}</div>`)}
   {const s=rachaJuego(),hoy=jugadoHoy(),sig=rachaSiguiente(s),cm=meta.comodin?meta.comodin.n:0;$("#streak").textContent=s;
-  $("#streak-txt").innerHTML=(s?`🔥 ${s>1?"días seguidos":"día"} jugando. ${hoy?"Hoy ya has cumplido.":"<b>Caza, recoge un reto o termina una batalla hoy para no perderla.</b>"}`:"Sin racha todavía. Caza, recoge un reto o termina una batalla y empieza a sumar días.")
+  $("#streak-txt").innerHTML=(s?`🔥 ${s>1?"días seguidos":"día"} jugando. ${hoy?"Hoy ya has cumplido.":"<b>Caza, recoge un reto o termina una batalla hoy para no perderla.</b>"}`:"Sin racha todavía.")+`<button type="button" class="ib" data-ayuda="racha" aria-label="¿Cómo funciona la racha?">i</button>`
     +(sig?`<small class="rc-sig">A los ${sig[0]} días: ${esc(sobreDe(sig[1]).n.toLowerCase())}${RACHA_COMODIN.has(sig[0])?" y un comodín":""}.</small>`:"")
-    +`<small class="rc-com">${"🛡".repeat(cm)||"Sin comodines"} ${cm?`${cm===1?"comodín":"comodines"}: si un día no juegas, salva${cm===1?"":"n"} tu racha solo${cm===1?"":"s"}.`:"(se ganan a los 7 y a los 30 días)."}</small>`}
+    +(cm?`<small class="rc-com">${"🛡".repeat(cm)} ${cm} ${cm===1?"comodín":"comodines"}</small>`:"")}
   $("#today").textContent="se renuevan a medianoche";
   $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")
     +(()=>{const t=dailyTasks(),n=t.filter(x=>x.done).length,k="t:"+todayKey(),hecho=!!meta.claimed[k];
@@ -4274,13 +4311,16 @@ function battlePoolMine(ap){const st=ap||stakeMode;return (st!=="normal"?ownedCa
 function renderBattleCats(){const el=$("#bcats");if(!el)return;const mineP=battlePoolMine(),hoy=[CATS[0],...catsDelDia()];if(!hoy.some(k=>k.id===battleCat))battleCat="libre";
   el.innerHTML=catChips(battleCat,k=>mineP.filter(k.f).length,5,hoy);const k=catOf(battleCat),nv=nivelJugador(),sig=CATS.filter(x=>x.nv>nv).sort((a,b)=>a.nv-b.nv)[0];
   const pr=premioMaquina(stakeMode,battleCat),prT=pr.cartas===1?"1 cromo":sobreDe(pr.kind).n.toLowerCase();
-  $("#bcat-txt").innerHTML=(k.id==="libre"?"Sin restricciones: juegas con cualquier cromo. La máquina también.":`${esc(k.d)}. Tú y la máquina solo podéis usar cromos de esta categoría (dificultad ${estrellas(k)}).`)
-    +` <b>Si ganas: ${esc(prT)}.</b><br><small>Las categorías cambian cada día.${sig?` En el nivel ${sig.nv} se abre «${esc(sig.n)}».`:""}</small>`;
+  catAyuda=`<p><b>${esc(k.n)}:</b> ${k.id==="libre"?"sin restricciones: juegas con cualquier cromo. La máquina también.":`${esc(k.d)}. Tú y la máquina solo podéis usar cromos de esta categoría (dificultad ${estrellas(k)}).`}</p>`
+    +`<p>Si ganas: <b>${esc(prT)}</b>. Las de más estrellas dan mejor premio.</p><p>Las categorías cambian cada día.${sig?` En el nivel ${sig.nv} se abre «${esc(sig.n)}».`:""}</p>`;
+  $("#bcat-txt").innerHTML=`<b>Si ganas: ${esc(prT)}.</b>`;
   el.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{if(b.classList.contains("off")){const v=mineP.filter(catOf(b.dataset.cat).f).length;$("#bcat-txt").innerHTML=`<b>${esc(catOf(b.dataset.cat).n)}:</b> tienes ${v} cromos y hacen falta 5. Caza o abre sobres para desbloquearla.`;return}
     battleCat=b.dataset.cat;try{localStorage.setItem("cdc-bcat",battleCat)}catch(_){}renderBattleCats()})}
-const STAKE_TXT={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador.",
+const STAKE_TXT={normal:"Nadie pierde cartas.",muerte:"El que gana se queda 1 carta del otro.",extremo:"El que gana se queda TODAS las cartas del otro."};
+const STAKE_LARGO={normal:"Amistoso: nadie pierde cartas, solo se juega por el marcador.",
  muerte:"A muerte: juegas con tus propias cartas (cazadas y de sobre). Quien gane la partida elige una carta de las que ha jugado el perdedor y se la queda. Premio mejor que en amistoso.",
  extremo:"Extremo: juegas con tus propias cartas. Quien gane se queda TODAS las cartas con las que ha jugado el perdedor. Piénsatelo. El mejor premio."};
+let catAyuda="";
 function ownedCards(){return allCards().filter(c=>c._src!=="regalo")}
 document.querySelectorAll("#stake button").forEach(b=>b.onclick=()=>{stakeMode=b.dataset.s;document.querySelectorAll("#stake button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("#stake-txt").textContent=STAKE_TXT[stakeMode];$("#lobby").dataset.stake=stakeMode;renderBattleCats()});

@@ -163,6 +163,12 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Álbum: páginas por TIPO de coche (`albSeccion`): Compactos y utilitarios, Berlinas, Monovolúmenes y furgonetas, SUV, Todoterrenos y pickups, Eléctricos, Deportivos y GTI (deportivo/roadster o compacto/berlina no común con GTI/Cupra/RS/Turbo… o ≥150 CV, `ALB_GTI`), Clásicos (antes de 1980, cualquier tipo) y Leyendas (legendarias, cualquier tipo). Los híbridos van con su carrocería. Marcas de premio nuevas `alb:<id>`.
 - Carta abierta (`#sheet`): arriba solo "‹ Volver" y la lupa; abajo, fijos, ‹ / "Dar la vuelta" / ›. Tocar la carta = darle la vuelta (también en la ampliada; tocar fuera = cerrar). El botón "atrás" del móvil cierra la ampliada y luego la carta (`histPon`/`histQuita`, `popstate`).
 
+## Menos texto: ayuda tras ⓘ (27-12-2026, Pedro: "hay que leer demasiado")
+- Las explicaciones largas ya no están a la vista: botón ⓘ (`.ib`, `data-ayuda="<id>"`) que abre una hoja desde abajo (`#info-dlg`, `ayuda(id)`, textos en `AYUDA`). Ids: album, batalla, retos, modo, cat, nivel, pase, suerte, racha. Tocar fuera o "Entendido" cierra.
+- La primera vez que se entra en Álbum, Batalla o Retos sale sola su ayuda (`ayudaPrimera`, marca `kurcar-ayuda-<pestaña>` en localStorage).
+- Batalla: "Cómo se juega" plegado (`details.rulesbox`); modo con frase corta (`STAKE_TXT`; la larga en `STAKE_LARGO`); categoría solo "Si ganas: …" (detalle en `catAyuda`). Álbum: sin párrafo `alb-nota` (fecha de fin y coches que esperan en `albAyuda`). Retos: nivel, pase y suerte sin texto debajo.
+- Al añadir una explicación nueva: mejor en `AYUDA` con su ⓘ que un párrafo a la vista.
+
 ## Temporadas del álbum y pase de temporada (13-12-2026, idea de Pedro)
 - Cada temporada dura 45 días (`TEMP_INICIO="2026-12-13"`, `TEMP_DIAS`). Temporada 1: 13-12-2026 → 26-01-2027; la 2 empieza el 27-01-2027. `TEMP_HOY`, `tempFin(t)`, `tempQuedan()`.
 - Temporada 1 = los 181 coches con foto el 13-12-2026 (congelados en `herramientas/temporada1.txt`, no tocar). Cada coche nuevo, o viejo que consiga foto, va a la temporada SIGUIENTE: se apunta en `TEMP_COCHE` ("Marca Modelo": N). `node herramientas/temporadas.js` dice qué N poner y avisa si alguno se cuela ("SIN TEMPORADA").
