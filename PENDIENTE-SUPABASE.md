@@ -7,12 +7,9 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 21-12-2026 (hasta el Volkswagen Passat Variant 2.0 TDI).
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 28-12-2026 (hasta el Audi A3 1.9 TDI). coronas.sql pegado el 28-12-2026.
 
 ## Pendiente
-
-0. **`supabase/coronas.sql`** (27-12-2026, «Rey del barrio»): pegarlo entero y Run. Sin él, el cuadro 👑 de Cazar no sale
-   y todo lo demás sigue igual. Comprobar: `select public.kurcar_semana();` → la fecha del lunes de esta semana.
 
 1. **Entrar con Google** (opcional, aplazado por Pedro el 20-12-2026; 20-30 min con el Mac). Antes, decidir el email de contacto
    que verán los jugadores (recomendado: un Gmail solo para Kurcar, que sirve también para la política de privacidad): crear la "llave" en Google Cloud
