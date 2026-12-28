@@ -1704,6 +1704,29 @@ html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
 #retos .task .p{display:none}
 #retos .task .t{font-family:var(--f-ui);font-weight:700;font-size:.98rem;letter-spacing:0;text-transform:none}
 #retos .task .btn{width:auto;padding:9px 14px;font-size:.85rem}
+/* ===== Rediseño fase 4 (28-12-2026): Batalla con abanico contra la máquina ===== */
+.bt-arena{position:relative;display:flex;align-items:center;gap:6px;height:190px;margin:0 0 16px;padding:0 6px;border-radius:22px;
+  background:radial-gradient(70% 90% at 30% 60%,rgba(255,180,0,.12),transparent 70%),radial-gradient(60% 90% at 85% 50%,rgba(215,38,61,.18),transparent 70%),var(--table-2);border:1px solid var(--line);overflow:hidden}
+.bt-arena:empty{display:none}
+.bt-fan{position:relative;flex:1;height:100%}
+.bt-f{position:absolute;bottom:34px;left:50%;width:84px;margin-left:-42px;transform-origin:50% 120%;pointer-events:none}
+.bt-f .mini{width:100%;transform:none!important}.bt-f .mini .m-foot{display:none}.bt-f .mini .m-name{font-size:.62rem;-webkit-line-clamp:1}
+.bt-f.f0{transform:translateX(-58px) rotate(-16deg)}.bt-f.f1{transform:translateX(-29px) rotate(-8deg)}.bt-f.f2{transform:none;z-index:3}.bt-f.f3{transform:translateX(29px) rotate(8deg);z-index:2}.bt-f.f4{transform:translateX(58px) rotate(16deg);z-index:1}
+.bt-f.f2{z-index:5}.bt-f.f1,.bt-f.f3{z-index:4}
+.bt-vs{font:italic 900 2rem/1 var(--f-tit);color:#fff;text-shadow:0 0 18px rgba(255,180,0,.6);flex:none}
+.bt-cpu{flex:none;width:96px;text-align:center}
+.bt-q{width:78px;height:106px;margin:0 auto 6px;border-radius:10px;display:grid;place-items:center;font:44px Bungee,var(--f-tit);color:#fff;
+  background:repeating-linear-gradient(45deg,#d7263d 0 8px,#b01d31 8px 16px);box-shadow:0 0 0 4px #f4f1ea,0 4px 0 4px rgba(0,0,0,.4);transform:rotate(4deg)}
+.bt-cpu small{color:var(--muted);font-size:.75rem}
+.bt-go{width:100%;padding:18px;font:italic 900 1.5rem/1 var(--f-tit);letter-spacing:.04em;text-transform:uppercase}
+.bt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 16px}
+.bt-tiles button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:12px 6px;border-radius:16px;background:var(--table-2);border:1px solid var(--line)}
+.bt-tiles svg{width:24px;height:24px;fill:none;stroke:var(--hz);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bt-tiles b{display:block;font:800 1.15rem/1.1 var(--f-tit);color:#fff;margin-top:4px}.bt-tiles small{font-size:.72rem;color:var(--muted)}
+#lobby .row:has(.bt-go){display:block}
+#lobby>.g-hero,#lobby>.bt-arena{justify-self:stretch;max-width:none}#lobby .g-hero{text-align:left}
+.board{background:linear-gradient(135deg,#1a2130,#121720);border:1px solid var(--line);border-bottom:0}
+html .mini:has(.lens) .m-foot .fl{right:42px}html .mini .lens{top:8px;right:8px}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -1901,16 +1924,8 @@ html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
   <section id="album" hidden><div id="alb"></div></section>
   <section id="batalla" hidden>
     <div id="lobby" class="hunt">
-      <details class="rulesbox">
-        <summary>Cómo se juega</summary>
-        <ol class="rules">
-          <li>Cada batalla, eliges <b>5 cartas</b> de tu garaje.</li>
-          <li>El que ataca elige una carta en secreto, una característica y si gana <b>más</b> o <b>menos</b>.</li>
-          <li>El otro, sabiendo el reto, elige la carta de sus 5 con la que cree que gana. Se destapan.</li>
-          <li>Os vais turnando el ataque. Cada carta se juega una vez: 5 duelos por batalla.</li>
-          <li>La segunda batalla se juega con otras 5 cartas y empieza atacando el otro. <b>Gana quien llegue a 2 batallas.</b></li>
-        </ol>
-      </details>
+      <div class="g-hero"><h2 class="tit">Batalla</h2><p class="g-sub">Elige 5 cartas y gana 2 batallas de 3</p></div>
+      <div class="bt-arena" id="bt-arena" aria-hidden="true"></div>
       <div class="stakes">
         <p class="label lobby-cab" style="margin:0">Modo de juego<button type="button" class="ib" data-ayuda="modo" aria-label="¿Qué es el modo de juego?">i</button></p>
         <div class="seg stk" role="group" aria-label="Modo de juego" id="stake">
@@ -1923,7 +1938,18 @@ html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
         <div id="bcats"></div>
         <p class="stake-txt" id="bcat-txt"></p>
       </div>
-      <div class="row"><button class="btn" id="start">Jugar contra la máquina</button></div>
+      <div class="row"><button class="btn bt-go" id="start">Jugar contra la máquina</button></div>
+      <div class="bt-tiles"><button type="button" data-ir="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 5-5s5 2 5 5M11 19c0-3 2.5-5 5-5s5 2 5 5"/></svg><b>En línea</b><small>contra un amigo</small></button><button type="button" data-ir="liga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M8 20h8"/></svg><b>Liga</b><small>de la semana</small></button><button type="button" data-ir="clasif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V6h4v14M16 20v-5h4v5"/></svg><b>Ranking</b><small>clasificación</small></button></div>
+      <details class="rulesbox">
+        <summary>Cómo se juega</summary>
+        <ol class="rules">
+          <li>Cada batalla, eliges <b>5 cartas</b> de tu garaje.</li>
+          <li>El que ataca elige una carta en secreto, una característica y si gana <b>más</b> o <b>menos</b>.</li>
+          <li>El otro, sabiendo el reto, elige la carta de sus 5 con la que cree que gana. Se destapan.</li>
+          <li>Os vais turnando el ataque. Cada carta se juega una vez: 5 duelos por batalla.</li>
+          <li>La segunda batalla se juega con otras 5 cartas y empieza atacando el otro. <b>Gana quien llegue a 2 batallas.</b></li>
+        </ol>
+      </details>
       <div class="pvp" id="online">
         <p class="label" style="margin:0">Jugar en línea con un amigo</p>
         <div id="ol-box"></div>
@@ -2712,6 +2738,10 @@ async function saveMeta(){
 }
 
 /* ---------- garaje ---------- */
+/* Batalla (rediseño fase 4): tus 5 mejores en abanico contra la máquina; los cuadritos llevan a su recuadro */
+function pintarArena(){const el=$("#bt-arena");if(!el)return;const top=allCards().slice().sort((a,b)=>media(b)-media(a)).slice(0,5);
+  el.innerHTML=top.length?`<div class="bt-fan">${top.map((c,i)=>`<div class="bt-f f${i}">${miniHTML(c,"",'tabindex="-1"')}</div>`).join("")}</div><div class="bt-vs">VS</div><div class="bt-cpu"><div class="bt-q">?</div><small>La máquina</small></div>`:""}
+document.addEventListener("click",e=>{const b=e.target.closest(".bt-tiles [data-ir]");if(!b)return;const t=$("#"+b.dataset.ir);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});
 function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   renderMinis();try{pintarNivel()}catch(_){}try{renderCredits()}catch(_){}
   $("#count").innerHTML=`${MODO_CARRERAS?`<button class="hp hh" id="hh" title="Horas de taller" aria-label="${meta.horas||0} horas de taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a4 4 0 0 0-5 5L4 14l2 2 5-5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg>${meta.horas||0} h</button>`:""}<span class="hp">${caught().length} ${caught().length===1?"cazada":"cazadas"}</span>`;
@@ -2720,6 +2750,7 @@ function render(){try{albAviso()}catch(_){}try{pintarSonido()}catch(_){}
   if(typeof renderCarreras==="function")renderCarreras();try{renderMkBadge()}catch(_){}
   if(typeof renderBattleCats==="function"&&$("#lobby")&&!$("#lobby").hidden)renderBattleCats();
   try{olLobby()}catch(_){}try{clLobby()}catch(_){}try{soLobby()}catch(_){}try{invLobby()}catch(_){}try{crLobby()}catch(_){}
+  try{pintarArena()}catch(_){}
   $("#deckinfo").textContent=`Tienes ${mine.length} ${mine.length===1?"carta":"cartas"} en el garaje. Necesitas 5 por batalla.`;
 }
 
