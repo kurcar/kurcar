@@ -1749,6 +1749,30 @@ html .mini:has(.lens) .m-foot .fl{right:42px}html .mini .lens{top:8px;right:8px}
 .zone{justify-content:space-between;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--table-2)}
 .zone select{min-width:0}
 .geo-op{justify-content:flex-start;margin:0;max-width:none;padding:0 4px;color:var(--muted)}
+/* ===== Rediseño fase 6 (28-12-2026): Álbum de papel ===== */
+.alb-libro{margin-top:4px;border-radius:22px;overflow:hidden;background:#f3ead6;color:#1d1a16;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.alb-tapa{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:18px 18px 16px;background:#1b4e9b;color:#fff;
+  box-shadow:inset 0 -6px 0 #d7263d,inset 0 -10px 0 #ffc93c}
+.alb-tapa{padding-bottom:24px}
+.alb-tt b{display:block;font:2.3rem/1 "Alfa Slab One",var(--f-tit)}
+.alb-tt small{display:flex;align-items:center;font-size:.82rem;opacity:.85;margin-top:4px}.alb-tt .ib{color:#fff}
+.alb-libro .alb-tot{margin:0;font:1rem var(--f-ui);color:rgba(255,255,255,.75)}.alb-libro .alb-tot b{font:2.2rem/1 Bungee,var(--f-tit);color:#ffc93c}
+.alb-papel{padding:14px 12px 16px;background-image:radial-gradient(rgba(120,90,40,.07) 1px,transparent 1px);background-size:6px 6px}
+.alb-libro .alb-temps{margin:0 0 10px}.alb-libro .alb-temps button{border:2px solid #1d1a16;color:#1d1a16;font-weight:700}.alb-libro .alb-temps button[aria-selected="true"]{background:#1d1a16;color:#fff}
+.alb-libro .alb-barra{height:10px;border-radius:6px;background:#e2d5b8;box-shadow:inset 0 0 0 2px #1d1a16;margin:0 0 12px}.alb-libro .alb-barra i{background:#d7263d}
+.alb-todos{width:100%;margin:0 0 12px}
+html .alb-libro .alb-secc button{background:#fff;color:#1d1a16;border:2px solid #1d1a16;border-radius:999px;font-weight:700;box-shadow:0 2px 0 #1d1a16}
+html .alb-libro .alb-secc button[aria-selected="true"]{background:#1b4e9b;color:#fff;border-color:#1d1a16}
+.alb-libro .alb-dot{border-color:#fff}
+.alb-libro .alb-pag{margin-top:8px;border-radius:10px;background:#fffaf0;box-shadow:0 4px 0 rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.1)}
+.alb-libro .alb-pag h3{font:1.25rem/1.1 "Alfa Slab One",var(--f-tit);font-style:normal;text-transform:none;color:#d7263d}
+.alb-libro .alb-pag h3 small{font-size:.75rem;color:#6b5d40;font-family:var(--f-ui)}
+.alb-libro .alb-slot.vacio,.alb-libro .alb-slot.libre{border-radius:10px;border-color:#c9b991;background:rgba(255,255,255,.5)}
+.alb-libro .alb-slot.libre{border:2px solid #ffc93c;background:#fff6d6}
+.alb-libro .alb-num{font:1rem Bungee,var(--f-tit);color:#c9b991}
+.alb-libro .alb-slot.libre .alb-num{color:#d7263d}
+.alb-libro .alb-go{background:#d7263d;color:#fff;font:.68rem Bungee,var(--f-tit);border-radius:6px;padding:4px 8px}
+.alb-libro .alb-slot.pegado{box-shadow:none}.alb-libro .alb-slot.pegado .alb-num{background:none;color:#1d1a16;opacity:0}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -2837,13 +2861,13 @@ function pintarAlbum(){const box=$("#alb");if(!box||!meta)return;if(!AL.temp||AL
     if(dis[c.k])return `<button class="alb-slot libre r-${esc(c.rareza)}" data-pegar="${esc(c.k)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span><b class="alb-go">¡Pégalo!</b></button>`;
     return `<div class="alb-slot vacio r-${esc(c.rareza)}"><span class="alb-num">${c.num}</span><span class="alb-sil">${silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="alb-nom">${esc(c.marca)} ${esc(c.modelo)}</span></div>`};
   albAyuda=`<p>Acaba el ${fechaCorta(tempFin(TEMP_HOY))}.${esperan?` ${esperan===1?"1 coche nuevo espera":esperan+" coches nuevos esperan"} a la temporada ${TEMP_HOY+1}.`:""}</p>`;
-  box.innerHTML=`${temps}<div class="alb-tempo"><b>Temporada ${TEMP_HOY}</b> · ${q===1?"último día":`quedan ${q} días`}</div>
-    <div class="alb-cab"><div><p class="label lobby-cab" style="margin:0">Álbum de la temporada ${T}<button type="button" class="ib" data-ayuda="album" aria-label="¿Cómo funciona el álbum?">i</button></p><p class="alb-tot"><b>${n}</b> / ${A.total} pegados</p></div>
-      ${hay.length?`<button class="btn small" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}</div>
+  box.innerHTML=`<div class="alb-libro"><div class="alb-tapa"><div class="alb-tt"><b>Álbum</b><small>Temporada ${T}${T===TEMP_HOY?` · ${q===1?"último día":`quedan ${q} días`}`:""}<button type="button" class="ib" data-ayuda="album" aria-label="¿Cómo funciona el álbum?">i</button></small></div><p class="alb-tot"><b>${n}</b> / ${A.total}</p></div>
+    <div class="alb-papel">${temps}
     <div class="alb-barra"><i style="width:${Math.round(n/A.total*100)}%"></i></div>
+    ${hay.length?`<button class="btn alb-todos" id="alb-todos">Pegar ${hay.length===1?"el que tengo":`los ${hay.length} que tengo`}</button>`:""}
     <div class="alb-secc" role="tablist">${A.secc.map(x=>{const h=x.cars.filter(c=>pg[c.k]).length,d=x.cars.some(c=>dis[c.k]);return `<button role="tab" aria-selected="${x.id===AL.sec}" data-sec="${x.id}">${esc(x.nom)} <small>${h}/${x.cars.length}</small>${d?'<i class="alb-dot" aria-label="tienes cromos para pegar"></i>':""}</button>`}).join("")}</div>
-    <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas}/${s.cars.length}${meta.claimed&&meta.claimed[albClave(T,s.id)]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
-      <div class="alb-grid">${s.cars.map(slot).join("")}</div></div>`;
+    <div class="alb-pag"><h3>${esc(s.nom)} <small>${hechas} de ${s.cars.length}${meta.claimed&&meta.claimed[albClave(T,s.id)]?" · premio conseguido ✓":` · premio: ${sobreDe(ALB_PREMIO[s.id]||ALB_PAGINA).n.toLowerCase()}`}</small></h3>
+      <div class="alb-grid">${s.cars.map(slot).join("")}</div></div></div></div>`;
   AL.anim=null;addLens(box.querySelector(".alb-grid"),cromos);
   box.querySelectorAll("[data-temp]").forEach(b=>b.onclick=()=>{AL.temp=+b.dataset.temp;AL.sec=null;pintarAlbum()});
   box.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{AL.sec=b.dataset.sec;pintarAlbum();b.scrollIntoView?.({inline:"center",block:"nearest"})});
