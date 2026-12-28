@@ -1773,13 +1773,63 @@ html .alb-libro .alb-secc button[aria-selected="true"]{background:#1b4e9b;color:
 .alb-libro .alb-slot.libre .alb-num{color:#d7263d}
 .alb-libro .alb-go{background:#d7263d;color:#fff;font:.68rem Bungee,var(--f-tit);border-radius:6px;padding:4px 8px}
 .alb-libro .alb-slot.pegado{box-shadow:none}.alb-libro .alb-slot.pegado .alb-num{background:none;color:#1d1a16;opacity:0}
+/* ===== Portada nueva: 3 opciones para que elija Pedro (po-A noche, po-B quiosco, po-C sobre) ===== */
+.po-logo span{color:inherit}
+.po-tres svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.po-tres span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none}
+#portada.po-A::before,#portada.po-A::after,#portada.po-C::before,#portada.po-C::after{display:none}
+#portada.po-A,#portada.po-C{background:radial-gradient(120% 50% at 50% -10%,#1c2a44,transparent 70%),#0a0c10}
+#portada.po-C{background:radial-gradient(80% 45% at 50% 38%,rgba(215,38,61,.35),transparent 70%),radial-gradient(120% 50% at 50% -10%,#1c2a44,transparent 70%),#0a0c10}
+.po-A .po-logo,.po-C .po-logo{background:none;border:0;box-shadow:none;transform:none;padding:0;color:#fff;letter-spacing:0;text-shadow:0 10px 30px rgba(0,0,0,.6)}
+.po-A .po-logo{font:italic 900 clamp(3.6rem,18vw,6rem)/.9 var(--f-tit);text-transform:uppercase}
+.po-C .po-logo{font:clamp(3rem,15vw,4.8rem)/1 Bungee,var(--f-tit)}
+.po-A .po-logo span,.po-C .po-logo span{color:#ffb400}
+.po-A .po-plate,.po-C .po-plate{border:0;background:rgba(255,255,255,.07);color:#aeb5c0;border-radius:999px;box-shadow:none;font-family:var(--f-ui);font-size:.75rem}
+.po-A .po-plate b,.po-C .po-plate b{display:none}.po-A .po-plate span,.po-C .po-plate span{padding:6px 14px}
+.po-A .po-tag,.po-C .po-tag{font:italic 900 clamp(1.5rem,7vw,1.9rem)/1.05 var(--f-tit);letter-spacing:.01em}
+.po-A .po-tag em,.po-C .po-tag em{color:#ffb400}
+.po-A .po-tres span,.po-C .po-tres span{background:rgba(255,180,0,.12);color:#ffb400}
+.po-A .po-btn,.po-C .po-btn{border-radius:16px;font:700 1.08rem var(--f-ui);letter-spacing:.01em;text-transform:none;background:#ffb400;border-color:#ffb400;color:#16120a;box-shadow:0 10px 26px rgba(255,180,0,.3)}
+.po-A .po-btn:active,.po-C .po-btn:active{transform:translateY(2px);box-shadow:0 4px 12px rgba(255,180,0,.3)}
+.po-A .po-btn.ghost,.po-C .po-btn.ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.po-A .po-btn.google,.po-C .po-btn.google{background:#fff;color:#1f1f1f;border-color:#fff;box-shadow:none}
+.po-A .po-form,.po-C .po-form{border-radius:22px;background:#141820;border-color:#252b35}
+.po-A .po-form h2,.po-C .po-form h2{font:italic 900 1.7rem var(--f-tit);letter-spacing:0;color:#fff}
+.po-A .po-in,.po-C .po-in{border-radius:12px;border-color:#2c3340;background:#0d1016}
+/* C: el sobre del que salen las cartas */
+.po-C .po-fan{height:236px}
+.po-C .po-fan::before{content:"";position:absolute;left:50%;bottom:0;width:230px;height:128px;margin-left:-115px;z-index:5;
+  background:linear-gradient(90deg,#d7263d 0 30%,#ffc93c 30% 70%,#d7263d 70%);
+  -webkit-mask:linear-gradient(#000,#000) 0 10px/100% calc(100% - 10px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,#0000 0) top/14px 10px repeat-x;
+  mask:linear-gradient(#000,#000) 0 10px/100% calc(100% - 10px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,#0000 0) top/14px 10px repeat-x}
+.po-C .po-fan::after{content:"KURCAR";position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;width:110px;height:58px;border-radius:50%;display:grid;place-items:center;
+  background:#1d1a16;color:#fff;font:20px Bungee,var(--f-tit);letter-spacing:.02em}
+.po-C .po-fan .po-c{top:0}
+/* B: quiosco, papel y colores de cromo clásico */
+#portada.po-B{background:#f3ead6 radial-gradient(rgba(120,90,40,.09) 1px,transparent 1px) 0 0/6px 6px;color:#1d1a16}
+#portada.po-B::before{height:16px;background:linear-gradient(#1b4e9b 0 55%,#ffc93c 55% 78%,#d7263d 78%)}
+#portada.po-B::after{height:16px;background:linear-gradient(#d7263d 0 22%,#ffc93c 22% 45%,#1b4e9b 45%)}
+.po-B .po-logo{background:none;border:0;box-shadow:none;padding:0;font:clamp(3rem,15vw,5rem)/1 Bungee,var(--f-tit);letter-spacing:.02em;color:#1b4e9b;transform:rotate(-3deg);text-shadow:4px 4px 0 #ffc93c,7px 7px 0 #1d1a16}
+.po-B .po-logo span{color:#d7263d}
+.po-B .po-tag{font:clamp(1.3rem,6vw,1.6rem)/1.15 "Alfa Slab One",var(--f-tit);letter-spacing:0;text-transform:none;color:#1d1a16}
+.po-B .po-tag em{color:#d7263d}
+.po-B .po-tres{color:#3a3223}.po-B .po-tres span{background:#1b4e9b;color:#fff}
+.po-B .po-btn{background:#d7263d;border:2px solid #1d1a16;color:#fff;border-radius:12px;box-shadow:0 5px 0 #1d1a16;font:1.05rem Bungee,var(--f-tit);letter-spacing:.03em}
+.po-B .po-btn:active{box-shadow:0 2px 0 #1d1a16}
+.po-B .po-btn.ghost{background:#fff;color:#1d1a16}
+.po-B .po-btn.google{background:#fff;color:#1f1f1f}
+.po-B .po-form{background:#fffaf0;border:2px solid #1d1a16;color:#1d1a16;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.po-B .po-form h2{color:#d7263d;font:1.4rem "Alfa Slab One",var(--f-tit);letter-spacing:0;text-transform:none}
+.po-B .po-form label{color:#3a3223}.po-B .po-in{background:#fff;color:#111;border:2px solid #1d1a16}
+.po-B .po-link,.po-B .po-priv,.po-B .po-carga,.po-B .po-nota{color:#6b5d40}.po-B .po-msg{color:#b3261e}
+.po-B .po-inv{background:#fff6d6;border-color:#d7263d;color:#1d1a16}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
-  <h1 class="po-logo">Kurcar</h1>
+  <h1 class="po-logo">Kur<span>car</span></h1>
   <div class="po-plate" aria-hidden="true"><b>E</b><span>Caza · Colecciona · Cambia</span></div>
   <div class="po-fan" id="po-fan" aria-hidden="true"></div>
   <p class="po-tag">Caza coches por la calle.<br><em>Conviértelos en cartas.</em></p>
-  <ul class="po-tres" data-solo="inicio sinred"><li><span aria-hidden="true">📸</span>Haz una foto a un coche y es tuyo</li><li><span aria-hidden="true">📖</span>Completa el álbum de cromos</li><li><span aria-hidden="true">🏆</span>Gana a tus amigos en la liga</li></ul>
+  <ul class="po-tres" data-solo="inicio sinred"><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span>Haz una foto a un coche y es tuyo</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.8 6.4 4.5 3 5.2v13.3c3.4-.7 6.5-.4 9 1.3 2.5-1.7 5.6-2 9-1.3V5.2c-3.4-.7-6.5-.4-9 1.3z"/><path d="M12 6.5v13.3"/></svg></span>Completa el álbum de cromos</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M8 20h8"/></svg></span>Gana a tus amigos en la liga</li></ul>
   <p class="po-inv" id="po-inv" data-solo="inicio form" hidden></p>
   <div class="po-carga" data-solo="cargando" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#ffc21a" stroke-width="3"/><circle cx="12" cy="12" r="3" fill="#ffc21a"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7" stroke="#ffc21a" stroke-width="2"/></svg>Arrancando motores…</div>
   <div class="po-acc" data-solo="inicio">
