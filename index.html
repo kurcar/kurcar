@@ -1671,6 +1671,39 @@ html .mini .m-brand .bp{background:none;border:0;padding:0;box-shadow:none;heigh
 html .mini .m-brand .bp b{font:700 .58rem var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:#1d1a16;opacity:.6}
 html .mini .m-name{order:3;padding:1px 3px 2px;font-family:var(--f-ui);font-weight:800;font-stretch:100%;font-size:.8rem;letter-spacing:0;text-transform:none;color:#1d1a16;min-height:0}
 html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
+/* ===== Rediseño fase 3 (28-12-2026): Retos con sobres de papel, anillos y 3 cuadritos ===== */
+#packs .suerte,#retos .streak{display:none}
+.sb-hero{display:flex;align-items:center;gap:20px;padding:16px 18px;border-radius:22px;background:linear-gradient(135deg,#1a2130,#121720);border:1px solid var(--line);margin-bottom:10px}
+.sb-pila{position:relative;width:118px;height:160px;flex:none}
+.sb{position:absolute;inset:0;border-radius:6px;background:linear-gradient(90deg,#d7263d 0 30%,var(--sc,#ffc93c) 30% 70%,#d7263d 70%);
+  -webkit-mask:linear-gradient(#000,#000) 0 9px/100% calc(100% - 18px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,#0000 0) top/9px 9px repeat-x,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) bottom/9px 9px repeat-x;
+  mask:linear-gradient(#000,#000) 0 9px/100% calc(100% - 18px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,#0000 0) top/9px 9px repeat-x,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) bottom/9px 9px repeat-x}
+.sb.s2{transform:rotate(-8deg) translate(-8px,4px);filter:brightness(.6)}.sb.s3{transform:rotate(7deg) translate(10px,6px);filter:brightness(.45)}
+.sb.s1{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;text-align:center;isolation:isolate;box-shadow:inset 0 0 0 100px rgba(0,0,0,0)}
+.sb.s1::before{content:"";position:absolute;width:92px;height:92px;border-radius:50%;background:#1d1a16;z-index:-1;top:50%;left:50%;transform:translate(-50%,-58%)}
+.sb.s1::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 45%,transparent 55%);background-size:250% 100%;animation:shine 3.5s infinite;pointer-events:none}
+.sb-k{font:20px/1 Bungee,var(--f-tit)}.sb-k span{color:#ffc93c}
+.sb-t{font:800 .62rem var(--f-ui);letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:100px}
+.sb-n{font-size:.68rem;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.sb-tx{flex:1;min-width:0}.sb-tx b{display:block;font:italic 900 2.1rem/1 var(--f-tit);text-transform:uppercase;color:#fff}
+.sb-tx small{display:block;color:var(--muted);font-size:.85rem;margin:4px 0 14px}.sb-tx .btn{padding:13px 28px;width:auto}
+.sb-otros{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}.sb-otros::-webkit-scrollbar{display:none}
+.sb-chip{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--table-2);color:var(--fg);border-radius:999px;padding:8px 14px 8px 8px;font:600 .82rem var(--f-ui);cursor:pointer}
+.sb-chip i{width:16px;height:22px;border-radius:2px;background:linear-gradient(90deg,#d7263d 0 30%,var(--sc) 30% 70%,#d7263d 70%)}
+.rt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 18px}
+.rt-t{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:12px 6px;border-radius:16px;background:var(--table-2);border:1px solid var(--line)}
+.rt-t svg{width:22px;height:22px;fill:none;stroke:var(--hz);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rt-t b{display:block;font:800 1.7rem/1.1 var(--f-tit);color:#fff;margin-top:2px}.rt-t small{font-size:.72rem;color:var(--muted)}
+.rt-t.lleno{border-color:var(--hz);background:rgba(255,180,0,.08)}
+/* retos con anillo de progreso */
+#retos .task{position:relative;padding-left:66px;min-height:64px;align-content:center}
+#retos .task::before{content:"";position:absolute;left:12px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;
+  background:radial-gradient(closest-side,var(--table-2) 76%,transparent 78%),conic-gradient(var(--hz) calc(var(--v,0)*1%),rgba(255,255,255,.1) 0)}
+#retos .task.done::after{content:"✓";position:absolute;left:12px;top:50%;width:40px;margin-top:-11px;text-align:center;font-weight:900;color:var(--hz)}
+#retos .task.done{border-color:rgba(255,180,0,.45);background:rgba(255,180,0,.06)}
+#retos .task .p{display:none}
+#retos .task .t{font-family:var(--f-ui);font-weight:700;font-size:.98rem;letter-spacing:0;text-transform:none}
+#retos .task .btn{width:auto;padding:9px 14px;font-size:.85rem}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -1839,14 +1872,16 @@ html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
   </section>
 
   <section id="retos" hidden>
+    <div class="g-hero"><h2 class="tit">Retos</h2><p class="g-sub" id="rt-sub"></p></div>
+    <div id="packs"></div>
     <div class="casi" id="casi"></div>
+    <div class="rt-tiles" id="rt-tiles"></div>
+    <h2>Hoy <small id="today"></small></h2>
+    <div class="tasks" id="tasks"></div>
+    <div class="finde" id="finde"></div>
     <div class="nivel" id="nivel"></div>
     <div class="pase" id="pase"></div>
-    <div id="packs"></div>
     <div class="streak"><b id="streak">0</b><p id="streak-txt"></p></div>
-    <div class="finde" id="finde"></div>
-    <h2>Retos de hoy <small id="today"></small></h2>
-    <div class="tasks" id="tasks"></div>
     <h2>Retos de la semana <small>se renuevan el lunes · 1 cromo y XP cada uno</small></h2>
     <div class="tasks" id="wtasks"></div>
     <h2>Retos difíciles <small>se renuevan el lunes · sobre diamante</small></h2>
@@ -3948,14 +3983,24 @@ function fx(kind){
 }
 function renderRetos(){
   const pk=meta.packs||[];
-  $("#packs").innerHTML=pk.length?`<div class="packlist"><div><span class="label">Sobres sin abrir</span><b>${pk.length}</b></div>${pk.map(p=>`<button class="btn sobre-b" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}">${p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"))}</button>`).join("")}</div>`:"";
+  {const lbl=p=>p.kind==="eleccion"?"Elegir 1 de 5":(p.kind==="bienvenida"||p.kind==="promo"||p.kind==="categorias"?"🎁 ":p.kind==="diamante"?"💎 ":p.kind==="campeon"?"🏆 ":"")+(cromosDe(p)===1&&p.kind!=="legendario"?"Abrir 1 cromo":"Abrir "+sobreDe(p.kind).n.toLowerCase()+" · "+cromosDe(p)+(cromosDe(p)===1?" cromo":" cromos"));
+   const p0=pk[0],S0=p0&&sobreDe(p0.kind),n0=p0&&cromosDe(p0);
+   $("#packs").innerHTML=pk.length?`<div class="sb-hero"><div class="sb-pila">${pk.length>2?'<i class="sb s3"></i>':""}${pk.length>1?'<i class="sb s2"></i>':""}<div class="sb s1" style="--sc:${S0.c}"><span class="sb-k">KUR<span>CAR</span></span><span class="sb-t">${esc(S0.n)}</span><span class="sb-n">${n0} ${n0===1?"cromo":"cromos"}</span></div></div>
+     <div class="sb-tx"><b>${pk.length} ${pk.length===1?"sobre":"sobres"}</b><small>${pk.length===1?"esperando a que lo abras":"esperando a que los abras"}</small><button class="btn" data-pack="${esc(p0.id)}">${p0.kind==="eleccion"?"Elegir":"Abrir"}</button></div></div>`
+     +(pk.length>1?`<div class="sb-otros">${pk.slice(1).map(p=>`<button class="sb-chip" style="--sc:${sobreDe(p.kind).c}" data-pack="${esc(p.id)}"><i></i>${lbl(p)}</button>`).join("")}</div>`:""):"";}
   $("#packs").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{b.disabled=true;openPack((meta.packs||[]).find(p=>p.id===b.dataset.pack))});
   {const v=Math.min(SUERTE_MAX,meta.suerte||0),q=SUERTE_MAX-v;$("#packs").insertAdjacentHTML("beforeend",`<div class="suerte" title="Cada cromo que abres en un sobre llena la barra. Si sale una legendaria, vuelve a empezar."><div class="su-cab"><b>🍀 Contador de suerte<button type="button" class="ib" data-ayuda="suerte" aria-label="¿Qué es el contador de suerte?">i</button></b><small>${v} / ${SUERTE_MAX} cromos</small></div><div class="p"><i style="width:${v/SUERTE_MAX*100}%"></i></div>${q<=0?"<small>¡Lleno! Tu próximo sobre trae una <b>legendaria segura</b>.</small>":q<=60?`<small>¡Casi! Te faltan <b>${q} cromos</b> para una legendaria segura.</small>`:""}</div>`)}
   {const s=rachaJuego(),hoy=jugadoHoy(),sig=rachaSiguiente(s),cm=meta.comodin?meta.comodin.n:0;$("#streak").textContent=s;
   $("#streak-txt").innerHTML=(s?`🔥 ${s>1?"días seguidos":"día"} jugando. ${hoy?"Hoy ya has cumplido.":"<b>Caza, recoge un reto o termina una batalla hoy para no perderla.</b>"}`:"Sin racha todavía.")+`<button type="button" class="ib" data-ayuda="racha" aria-label="¿Cómo funciona la racha?">i</button>`
     +(sig?`<small class="rc-sig">A los ${sig[0]} días: ${esc(sobreDe(sig[1]).n.toLowerCase())}${RACHA_COMODIN.has(sig[0])?" y un comodín":""}.</small>`:"")
     +(cm?`<small class="rc-com">${"🛡".repeat(cm)} ${cm} ${cm===1?"comodín":"comodines"}</small>`:"")}
-  $("#today").textContent="se renuevan a medianoche";
+  {const s=rachaJuego(),v=paseVer(),su=Math.min(SUERTE_MAX,meta.suerte||0),cm=meta.comodin?meta.comodin.n:0,ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+   $("#rt-tiles").innerHTML=`<button class="rt-t" data-ayuda="racha">${ic('<path d="M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z"/>')}<b>${s}</b><small>${s===1?"día de racha":"días de racha"}${cm?` · 🛡${cm}`:""}</small></button>`
+    +(v?`<button class="rt-t" data-ayuda="pase">${ic('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>')}<b>${v.esc}/${PASE_ESC}</b><small>pase</small></button>`:"")
+    +`<button class="rt-t${su>=SUERTE_MAX?" lleno":""}" data-ayuda="suerte">${ic('<circle cx="9" cy="9" r="3"/><circle cx="15" cy="9" r="3"/><circle cx="12" cy="14" r="3"/><path d="M12 16v5"/>')}<b>${su}</b><small>${su>=SUERTE_MAX?"¡legendaria segura!":"suerte de "+SUERTE_MAX}</small></button>`;
+   const ms=new Date();ms.setHours(24,0,0,0);const m=Math.max(0,Math.round((ms-Date.now())/60000));
+   $("#rt-sub").textContent=`Los de hoy se renuevan en ${Math.floor(m/60)} h ${m%60} min`}
+  $("#today").textContent="";
   $("#tasks").innerHTML=dailyTasks().map(r=>`<div class="task${r.done?" done":""}"><span class="t">${r.txt}${r.dif?' <small class="dif">difícil</small>':""}</span>${r.claimed?`<span class="n">Recogido</span>`:r.done?`<button class="btn" data-claim="${r.key}">Recoger 1 cromo · +${r.dif?XP.retoDificil:XP.retoFacil} XP</button>`:`<span class="n">${r.v}/${r.goal}</span>`}<div class="p"><i style="width:${r.v/r.goal*100}%"></i></div></div>`).join("")
     +(()=>{const t=dailyTasks(),n=t.filter(x=>x.done).length,k="t:"+todayKey(),hecho=!!meta.claimed[k];
       return `<div class="task bonus${n===t.length?" done":""}"><span class="t">Completa los ${t.length} retos de hoy <small class="dif">extra</small></span>${hecho?`<span class="n">Sobre abierto</span>`:n===t.length?`<button class="btn" data-claim="${k}">2 cromos de plata · +${XP.retoTodos} XP</button>`:`<span class="n">${n}/${t.length}</span>`}<div class="p"><i style="width:${n/t.length*100}%"></i></div></div>`})();
@@ -3968,6 +4013,7 @@ function renderRetos(){
   const ms=medalList();$("#n-medals").textContent=`${ms.filter(m=>m.done).length} de ${ms.length}`;
   $("#medals").innerHTML=ms.map(m=>`<div class="medal${m.done?" got":""}"><span class="ico" style="--p:${Math.round(m.v/m.goal*100)}"><span>${FLAGS[m.ico]?flagSVG(m.ico):m.ico}</span></span><span class="t">${m.t}</span><span class="d">${m.d} · ${m.v}/${m.goal}</span>${m.done&&!m.claimed?`<button class="btn" data-claim="${m.key}">Abrir ${esc(sobreDe(sobrePorReto(m.key)).n.toLowerCase())}</button>`:""}</div>`).join("");
   document.querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{b.disabled=true;claim(b.dataset.claim)});
+  document.querySelectorAll("#retos .task").forEach(t=>{const i=t.querySelector(".p i");t.style.setProperty("--v",i?parseFloat(i.style.width)||0:0)});
   const a=caught(),cnt=(f)=>{const m={};a.forEach(c=>{const k=f(c);if(k)m[k]=(m[k]||0)+1});return m};
   const p=cnt(c=>c.pais);$("#al-pais").innerHTML=Object.keys(PAISES).map(k=>`<span class="chip${p[k]?"":" off"}">${PAISES[k]} <b>${p[k]||0}</b></span>`).join("");
   const e=cnt(c=>c.anio?Math.floor(c.anio/10)*10:null);$("#al-epoca").innerHTML=[1950,1960,1970,1980,1990,2000,2010,2020].map(d=>`<span class="chip${e[d]?"":" off"}">Años ${String(d).slice(2)} <b>${e[d]||0}</b></span>`).join("");
