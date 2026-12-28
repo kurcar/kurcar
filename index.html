@@ -1796,6 +1796,16 @@ html .alb-libro .alb-secc button[aria-selected="true"]{background:#1b4e9b;color:
 .po-A .po-in{border-radius:12px;border-color:#2c3340;background:#0d1016}
 #nv-aviso{background:rgba(20,24,32,.95);color:#fff;border:1px solid rgba(255,180,0,.5);border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #nv-aviso b,#nv-aviso strong{color:#ffb400}
+/* portada compacta para que quepa entera en el móvil (28-12-2026) */
+#portada.po-A{gap:10px;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.po-A .po-logo{font-size:clamp(3rem,15vw,4.6rem)}
+.po-A .po-fan{height:150px;margin-top:0}.po-A .po-fan .po-c{width:104px;margin-left:-52px;top:6px}
+.po-A .po-fan .po-c:nth-child(1){transform:translateX(-82px) rotate(-14deg)}.po-A .po-fan .po-c:nth-child(3){transform:translateX(82px) rotate(14deg)}
+.po-A .po-tag{font-size:clamp(1.3rem,6vw,1.6rem)}
+.po-A .po-tres{gap:2px;margin:0;font-size:.9rem}.po-A .po-tres li{margin:0}.po-A .po-tres span{width:30px;height:30px}.po-A .po-tres svg{width:18px;height:18px}
+.po-A .po-btn{padding:13px 18px}
+.po-A .po-acc{gap:8px}.po-A .po-priv{margin-top:4px}
+@media (max-height:640px){.po-A .po-tres{display:none}.po-A .po-fan{height:128px}.po-A .po-fan .po-c{width:90px;margin-left:-45px}}
 </style>
 <div id="portada" class="po-A" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kur<span>car</span></h1>
