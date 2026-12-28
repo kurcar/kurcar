@@ -13,7 +13,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://nominatim.openstreetmap.org https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,800;1,900&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Bungee&family=Alfa+Slab+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ia-fallo{display:block;margin-top:6px;font-size:.7rem;opacity:.75;word-break:break-word;font-weight:400}
 .cd-borrar{margin-top:16px;border-top:1px solid rgba(127,127,127,.25);padding-top:10px}.cd-borrar summary{cursor:pointer;font-size:.8rem;opacity:.8}.btn.peligro{background:#b42318;border-color:#b42318;color:#fff}
 .instalar{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border-radius:10px;background:var(--tape-k,#111);color:#f2f2f2;border:1px solid var(--hz,#ffc21a)}
@@ -1627,6 +1627,50 @@ select{border:1px solid var(--line)!important;border-radius:10px!important;backg
 .alb-secc button{border:1px solid var(--line);border-radius:999px;background:var(--soft);padding:7px 12px}.alb-secc button[aria-selected="true"]{background:#fff;color:#0a0c10;border-color:#fff}
 .mk-open{border:1px solid var(--line);border-radius:var(--r);background:var(--table-2);color:var(--fg);padding:14px}
 .mk-open span{font-family:var(--f-ui);font-weight:700;letter-spacing:.02em;text-transform:none}.mk-open svg{stroke:var(--hz)}.mk-open b{color:var(--muted)}
+/* ===== Rediseño fase 2 (28-12-2026): Garaje con "la joya" y cromos ===== */
+h2.tit{display:block;margin:6px 0 0;font-family:var(--f-tit);font-style:italic;font-weight:900;font-size:2.6rem;line-height:.95;letter-spacing:0;text-transform:uppercase;color:#fff}
+.g-hero{margin:4px 0 14px}.g-sub{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+#joya h2{margin:0 0 8px}
+.joya{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;width:100%;height:230px;border-radius:18px;padding:7px;margin-bottom:16px;
+  background:linear-gradient(135deg,#e8ecf1,#aab4c0);box-shadow:0 6px 0 rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.35)}
+.joya.r-rara{background:linear-gradient(135deg,#bfe6ff,#3ba3f0)}.joya.r-epica{background:linear-gradient(135deg,#e2c6ff,#9b4dff)}
+.joya.r-legendaria{background:linear-gradient(135deg,#ffe28a,#f5b700 30%,#fff3c4 50%,#e0a000);box-shadow:0 6px 0 rgba(0,0,0,.35),0 18px 50px rgba(255,180,0,.25)}
+.jy-ph{position:absolute;inset:7px;border-radius:12px;overflow:hidden;background:#1a1f29;display:grid;place-items:center}
+.jy-ph img{width:100%;height:100%;object-fit:cover;object-position:center 60%;display:block}.jy-ph svg{width:80%}
+.jy-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))}
+.jy-sh{position:absolute;inset:7px;border-radius:12px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.2) 45%,transparent 55%);background-size:250% 100%;animation:shine 4s infinite;pointer-events:none}
+.jy-top,.jy-bot{position:absolute;z-index:2;left:18px;right:18px;display:flex;align-items:center;gap:10px}
+.jy-top{top:16px;justify-content:space-between}
+.jy-me{width:62px;height:62px;border-radius:50%;background:#d7263d;color:#fff;display:grid;place-items:center;align-content:center;font:26px/0.9 Bungee,var(--f-tit);box-shadow:0 0 0 3px #fff}
+.jy-me small{font-size:7px;letter-spacing:.08em;text-transform:uppercase}
+.jy-rz{background:#fff;color:#1d1a16;font:12px Bungee,var(--f-tit);padding:6px 10px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.25);text-transform:uppercase}
+.jy-bot{bottom:18px;color:#fff}.jy-bot .fl{width:24px;height:16px;flex:none;border-radius:2px;overflow:hidden;box-shadow:0 0 0 2px #fff}.jy-bot .fl svg{display:block;width:100%;height:100%}
+.jy-n{flex:1;min-width:0}.jy-n small{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.jy-n b{display:block;font:1.6rem/1.05 "Alfa Slab One",var(--f-tit);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jy-cv{font:1.5rem/0.9 Bungee,var(--f-tit);color:#ffc93c;text-align:right}.jy-cv small{display:block;font-size:.6rem}
+/* cromo: marco de papel o de color según rareza, media en chapa redonda, nombre debajo */
+html .minis{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
+html .mini{background:#f4f1ea!important;color:#1d1a16;border:0!important;border-radius:10px;padding:5px;box-shadow:0 4px 0 rgba(0,0,0,.4)!important;transform:rotate(-1deg)}
+html .mini:nth-child(2n){transform:rotate(.8deg)}html .mini:nth-child(3n){transform:rotate(-.4deg)}
+html .mini:hover{transform:translateY(-2px)}
+html .mini.rara{background:linear-gradient(135deg,#bfe6ff,#3ba3f0)!important}
+html .mini.epica{background:linear-gradient(135deg,#e2c6ff,#9b4dff)!important}
+html .mini.legendaria{background:linear-gradient(135deg,#ffe28a,#f5b700,#fff0b3,#e0a000)!important;box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 16px rgba(255,190,40,.35)!important}
+html .mini.legendaria::after,html .mini.epica::after{display:block;border-radius:10px}
+html .mini .m-pic{order:1;border-radius:7px;aspect-ratio:4/3.3}html .mini .m-pic::after{display:none}
+html .mini .m-top{position:absolute;top:9px;left:9px;z-index:3;padding:0}
+html .mini .m-ovr{width:36px;height:36px;border-radius:50%;background:#ffc93c;color:#1d1a16;display:grid;place-items:center;align-content:center;padding:0;gap:0;
+  font:15px/0.9 Bungee,var(--f-tit);box-shadow:0 0 0 2px #fff}
+html .mini .m-ovr small{display:block;font:5px/1 var(--f-ui);font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:1}
+html .mini .m-ovr.ico{background:linear-gradient(135deg,#f6e7b8,#d4a020)}
+html .mini .m-foot{order:4;padding:0 3px 1px;color:#1d1a16;opacity:.65;font-size:.64rem}
+html .mini .m-foot .fl{position:absolute;top:12px;right:10px;z-index:3;width:20px;height:13px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 2px #fff}
+html .mini .m-foot .fl svg{display:block;width:100%;height:100%}
+html .mini .m-brand{order:2;padding:5px 3px 0;display:block}
+html .mini .m-brand .bp{background:none;border:0;padding:0;box-shadow:none;height:auto}html .mini .m-brand .bp i{display:none}
+html .mini .m-brand .bp b{font:700 .58rem var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:#1d1a16;opacity:.6}
+html .mini .m-name{order:3;padding:1px 3px 2px;font-family:var(--f-ui);font-weight:800;font-stretch:100%;font-size:.8rem;letter-spacing:0;text-transform:none;color:#1d1a16;min-height:0}
+html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -1741,7 +1785,9 @@ select{border:1px solid var(--line)!important;border-radius:10px!important;backg
 <main class="wrap">
 <div class="instalar" id="instalar" hidden><span class="in-ico" aria-hidden="true"><img src="iconos/icono-192.png" alt=""></span><p id="instalar-txt"></p><button type="button" class="btn small" id="instalar-si" hidden>Instalar</button><button type="button" class="in-x" id="instalar-no" aria-label="No mostrar más">×</button></div>
   <section id="garaje">
-    <div class="gstats" id="gstats"></div>
+    <div class="g-hero"><h2 class="tit">Tu garaje</h2><p class="g-sub" id="g-sub"></p></div>
+    <div class="gstats" id="gstats" hidden></div>
+    <div id="joya"></div>
     <button class="mk-open" id="mk-open"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Mercadillo de cromos</span><b></b></button>
     <div class="gbar">
       <div class="seg" role="group" aria-label="Filtrar cartas" id="filt">
@@ -3955,13 +4001,13 @@ const mitoOf=c=>{const v=c.mito!=null?+c.mito:MITO[(c.marca+" "+c.modelo).trim()
 function mediaBase(c){const p=mediaParts(c);return Math.round(40+59*(.30*p.POT+.25*p.VEL+.25*p.ACE+.20*p.PES))}
 function media(c){const m=mitoOf(c);return Math.min(99,Math.max(MITO_MIN[m],mediaBase(c)+MITO_BONUS[m]))}
 const RANK={comun:0,rara:1,epica:2,legendaria:3};
-let filt="todas",sortBy="recientes",groupBy="pais",vmode="lista",pais="",view=[];
+let filt="todas",sortBy="recientes",groupBy="pais",vmode="cuadricula",pais="",view=[];
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-sortBy=ls("cdc-sort")||sortBy;filt=ls("cdc-filt")||filt;groupBy=ls("cdc-group")||groupBy;vmode=ls("cdc-vmode")||vmode;
+sortBy=ls("cdc-sort")||sortBy;filt=ls("cdc-filt")||filt;groupBy=ls("cdc-group")||groupBy;vmode=ls("kurcar-vmode")||vmode;
 $("#sort").value=sortBy;$("#group").value=groupBy;
 const segInit=(sel,attr,val,set)=>document.querySelectorAll(sel+" button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset[attr]===val);b.onclick=()=>{set(b.dataset[attr]);document.querySelectorAll(sel+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderMinis()}});
 segInit("#filt","f",filt,v=>{filt=v;ls("cdc-filt",v)});
-segInit("#vmode","v",vmode,v=>{vmode=v;ls("cdc-vmode",v)});
+segInit("#vmode","v",vmode,v=>{vmode=v;ls("kurcar-vmode",v)});
 $("#sort").onchange=e=>{sortBy=e.target.value;ls("cdc-sort",sortBy);renderMinis()};
 $("#group").onchange=e=>{groupBy=e.target.value;ls("cdc-group",groupBy);renderMinis()};
 /* banderas simplificadas, 3:2 */
@@ -4019,6 +4065,8 @@ function renderMinis(){
   view=groups.flatMap(g=>g.cards);let i=0;
   const best=all.reduce((m,c)=>Math.max(m,media(c)),0);
   $("#gstats").innerHTML=`<div><span>Cartas</span><b>${all.length}</b></div><div><span>Cazadas</span><b>${caught().length}</b></div><div><span>Países</span><b>${Object.keys(pc).length}</b></div><div><span>Mejor media</span><b>${best||"–"}</b></div>`;
+  $("#g-sub").textContent=`${all.length} ${all.length===1?"coche":"coches"} · ${Object.keys(pc).length} ${Object.keys(pc).length===1?"país":"países"} · ${caught().length} ${caught().length===1?"cazado":"cazados"}`;
+  pintarJoya();
   if(!a.length){$("#glist").innerHTML=`<div class="empty">${filt==="cazadas"?"Todavía no has cazado ninguna. Ve a <b>Cazar</b> y hazle una foto al primer coche que veas.":filt==="premios"?"Aún no tienes premios. Cumple retos y abre sobres.":"No hay cartas aquí."}</div>`;return}
   $("#glist").innerHTML=groups.map(g=>{
     const head=g.title?`<div class="grp-h">${groupBy==="marca"?plate(g.k,g.cards[0].pais,1):groupBy==="pais"?flagSVG(g.k):groupBy==="rareza"?`<span class="rdot" style="background:${RCOL[g.k]||"#9aa3ad"}"></span>`:""}<h3>${esc(g.title)}</h3><span class="cnt">${g.cards.length}</span></div>`:"";
@@ -4032,6 +4080,15 @@ function renderCredits(){const el=$("#credit-list");if(!el)return;
   el.innerHTML=mias.map(([k,v])=>`<li><b>${esc(k)}</b> · Foto: ${esc(v.a)} · ${esc(v.l)} · <a href="${esc(v.u)}" target="_blank" rel="noopener">ver en Wikimedia</a></li>`).join("")
     +(resto?`<li>Y ${resto} fotos más de coches que aún no tienes: sus autores salen al ampliar cada carta cuando la consigas.</li>`:"")
     +(typeof TRACKS!=="undefined"&&MODO_CARRERAS?TRACKS.map(t=>`<li><b>Trazado: ${esc(t.n)}</b> · ${esc(t.cr.a||"Wikimedia Commons")} · ${esc(t.cr.l)} · <a href="${esc(t.cr.u)}" target="_blank" rel="noopener">ver fuente</a></li>`).join(""):"")}
+/* la joya de tu garaje: la carta de más media de lo que estás viendo (rediseño fase 2) */
+function pintarJoya(){const el=$("#joya");if(!el)return;
+  let bi=-1;view.forEach((c,i)=>{if(bi<0||media(c)>media(view[bi]))bi=i});
+  if(bi<0){el.innerHTML="";return}const c=view[bi],p=picOf(c);
+  el.innerHTML=`<h2>La joya de tu garaje</h2><button class="joya r-${esc(c.rareza)}" data-i="${bi}" aria-label="${esc(c.marca+" "+c.modelo)}, media ${media(c)}">
+  <span class="jy-ph">${p?`<img src="${p}" alt="">`:silhouette(c.color,c.tipo,c.marca+c.modelo)}</span><span class="jy-sh"></span>
+  <span class="jy-top"><span class="jy-me">${media(c)}<small>media</small></span><span class="jy-rz">${esc(RAR[c.rareza]||"Común")}</span></span>
+  <span class="jy-bot">${flagSVG(c.pais)}<span class="jy-n"><small>${esc(c.marca)} · ${esc(c.anio||"")}</small><b>${esc(c.modelo)}</b></span><span class="jy-cv">${fmt("cv",c.cv)}<small>CV</small></span></span></button>`}
+$("#joya").onclick=e=>{const b=e.target.closest("[data-i]");if(b)openSheet(+b.dataset.i,b)};
 $("#glist").onclick=e=>{const b=e.target.closest("[data-i]");if(b)openSheet(+b.dataset.i,b)};
 
 let cur=-1,lastFocus=null;
