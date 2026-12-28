@@ -176,6 +176,13 @@ Mientras no se sustituyan, esas partes no funcionarán al abrir la app en local.
 - Límite conocido: la rareza la pone la IA en el móvil y la zona la elige el jugador; se puede trucar como la XP.
 - Solo fotos del momento: `fotoDeAhora(file)` rechaza la foto si el archivo (`lastModified`) o la hora de la cámara (EXIF, `exifFecha`) tiene más de `FOTO_MAX_MIN=10` minutos. No gasta foto del día. Las cazas pendientes no pasan por aquí.
 
+## Rediseño visual DECIDIDO, pendiente de hacer (28-12-2026, Pedro: "parece hecho por IA rápido")
+- Problema visto: todo son cajas iguales con títulos en mayúsculas, amarillo en todas partes, sin protagonista por pantalla, cartas pequeñas (Garaje = lista tipo Excel), emojis mezclados con iconos, todo plano.
+- Elegido: MEZCLA. Base estilo A "Garaje de noche" (oscuro con brillo azulado arriba, títulos Barlow Condensed cursiva 900 en mayúsculas, amarillo #ffb400 SOLO en el botón principal de cada pantalla, barra de abajo flotante con la cámara redonda en el centro, iconos de línea propios sin emojis, retos con anillo de progreso, racha/pase/suerte en 3 cuadritos) + de estilo B "Cromo clásico" las CARTAS (cromo con marco de color por rareza, media en chapa redonda, nombre debajo, un poco torcidas), los SOBRES (papel con rayas rojas y amarillas y borde de sierra) y el ÁLBUM entero en papel (cabecera azul con franjas amarilla y roja, títulos Alfa Slab One, huecos numerados).
+- Cada pantalla con protagonista: Garaje = "La joya de tu garaje" (mejor carta en grande) + cuadrícula de cromos; Retos = sobres grandes arriba con botón Abrir; Batalla = tus 5 cartas en abanico contra la máquina + JUGAR grande + 3 recuadros (En línea, Liga, Rey).
+- Maqueta: `herramientas/maqueta-diseno/` (`python3 m.py` → A y B; `python3 m2.py` → la mezcla; `node shot.js`/`shot2.js` sacan la imagen; necesita un enlace `photos` a la carpeta de fotos).
+- Plan por fases, enseñando capturas a Pedro en cada una: 1) común (cabecera, barra flotante, iconos, colores); 2) Garaje; 3) Retos y sobres; 4) Batalla; 5) Cazar; 6) Álbum. Solo cambia cómo se ve, no cómo funciona.
+
 ## Temporadas del álbum y pase de temporada (13-12-2026, idea de Pedro)
 - Cada temporada dura 45 días (`TEMP_INICIO="2026-12-13"`, `TEMP_DIAS`). Temporada 1: 13-12-2026 → 26-01-2027; la 2 empieza el 27-01-2027. `TEMP_HOY`, `tempFin(t)`, `tempQuedan()`.
 - Temporada 1 = los 181 coches con foto el 13-12-2026 (congelados en `herramientas/temporada1.txt`, no tocar). Cada coche nuevo, o viejo que consiga foto, va a la temporada SIGUIENTE: se apunta en `TEMP_COCHE` ("Marca Modelo": N). `node herramientas/temporadas.js` dice qué N poner y avisa si alguno se cuela ("SIN TEMPORADA").
