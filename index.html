@@ -12,7 +12,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://nominatim.openstreetmap.org https://lmmrcdyxepmllcaefira.supabase.co wss://lmmrcdyxepmllcaefira.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,800;1,900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Saira+Stencil+One&family=Abril+Fatface&family=Shrikhand&family=Audiowide&family=Exo+2:ital,wght@0,600;0,800;1,800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.ia-fallo{display:block;margin-top:6px;font-size:.7rem;opacity:.75;word-break:break-word;font-weight:400}
 .cd-borrar{margin-top:16px;border-top:1px solid rgba(127,127,127,.25);padding-top:10px}.cd-borrar summary{cursor:pointer;font-size:.8rem;opacity:.8}.btn.peligro{background:#b42318;border-color:#b42318;color:#fff}
@@ -1573,6 +1573,60 @@ body.mom-open{overflow:hidden}
 .corona .cr-txt{flex:1;min-width:0}.corona .cr-btn{margin-top:6px}
 #info-txt .cr-list,.cr-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.cr-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.cr-list li.yo{border-color:var(--hz,#f5c400);font-weight:700}.cr-list small{display:block;opacity:.75;font-weight:400}
 @media (prefers-reduced-motion:reduce){#info-dlg[open]{animation:none}}
+/* ===== Rediseño fase 1 (28-12-2026): "Garaje de noche". Común: colores, cabecera, barra flotante, cajas y botones. ===== */
+html:root:not(#z){
+  --table:#0a0c10; --table-2:#141820; --tile:#1a1f29; --fg:#f2f4f7; --muted:#8b93a1; --line:#252b35; --soft:#1c212b;
+  --code:#6f9eea; --go:#3fbf7a; --stop:#ff6b5e; --btn:#f2f4f7; --btn-ink:#0a0c10; --pp:#0a0c10; --pp-ink:#ffb400;
+  --hz:#ffb400; --hz-ink:#16120a; --tape-k:#0a0c10; --bar:rgba(20,24,32,.9); --bar-fg:#7f8796; --bar-line:#252b35;
+  --f-tit:"Barlow Condensed","Arial Narrow",Impact,sans-serif; --r:16px; color-scheme:dark}
+body{background:#0a0c10 radial-gradient(120% 420px at 50% -120px,#1c2a44 0%,rgba(10,12,16,0) 70%) no-repeat;background-attachment:fixed;background-size:auto}
+body::before{background:#0d1118}
+header{background:rgba(10,12,16,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:none;border-bottom:1px solid rgba(255,255,255,.05)}
+header::after{display:none}
+h1{background:none;padding:0;font-family:var(--f-tit);font-style:italic;font-weight:900;font-size:1.65rem;letter-spacing:.01em;color:#fff;line-height:1}
+h1 span{color:var(--hz);opacity:1;font-weight:900}
+.hp{border:0;border-radius:20px;background:var(--soft);color:var(--fg);padding:5px 12px;font-size:.9rem;letter-spacing:.04em;box-shadow:inset 0 0 0 1px var(--line)}
+.hp::before{display:none}
+/* barra de abajo flotante, cámara redonda en el centro */
+.tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;border-radius:24px;background:var(--bar);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 30px rgba(0,0,0,.55);padding:4px 4px 6px}
+.tabbar::before{display:none}
+.tabbar button{font-family:var(--f-ui);font-weight:600;font-size:.7rem;letter-spacing:.02em;text-transform:none;color:var(--bar-fg)}
+.tabbar button[aria-selected="true"]{color:#fff}
+.tabbar button[aria-selected="true"]::before{display:none}
+.tabbar button[aria-selected="true"] svg{stroke:var(--hz)}
+.tabbar .hot span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tabbar .hot svg,.tabbar .hot[aria-selected="true"] svg{width:62px;height:62px;padding:16px;margin-top:-26px;background:var(--hz);color:var(--hz-ink);stroke:var(--hz-ink);border-radius:50%;
+  box-shadow:0 0 0 5px #0a0c10,0 8px 22px rgba(255,180,0,.35)}
+.wrap{padding-block:0 calc(120px + env(safe-area-inset-bottom,0px))}
+/* rótulos */
+h2{font-family:var(--f-ui);font-weight:700;font-size:.78rem;letter-spacing:.16em;color:var(--muted);border-bottom:0;padding-bottom:0}
+h2::before{display:none}
+.label{font-family:var(--f-ui);font-weight:700;letter-spacing:.14em;color:var(--muted)}
+/* cajas: tarjetas suaves y redondeadas, sin bordes blancos */
+.gstats,.list,.task,.medal,.rulebox,#callbox,.pvp,.rulesbox,.credits,.packlist,#stakebox,.anal,.evc,.pz,.today span{border:1px solid var(--line);border-radius:var(--r);background:var(--table-2)}
+.mini,.flagbar button,.statbtns button{border:1px solid var(--line);border-radius:12px}
+/* botones: el amarillo es el principal */
+.btn{font-family:var(--f-ui);font-weight:700;font-size:1rem;letter-spacing:.02em;text-transform:none;border-radius:14px;box-shadow:0 6px 18px rgba(255,180,0,.18)}
+.btn.ghost{background:var(--soft);color:var(--fg);border:1px solid var(--line);box-shadow:none}
+.btn.ghost.light{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+/* selectores: blanco = elegido (el amarillo queda para el botón principal) */
+.seg{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:3px;gap:3px}
+.seg button{border-radius:9px;border:0!important;font-family:var(--f-ui);letter-spacing:.04em}
+.seg button[aria-pressed="true"]{background:#fff;color:#0a0c10}
+.flagbar button[aria-pressed="true"]{background:#fff;color:#0a0c10;border-color:#fff}
+.statbtns button[aria-pressed="true"]{background:#fff;color:#0a0c10;border-color:#fff}
+.grp-h .cnt{background:var(--soft);color:var(--fg);border-radius:10px}
+select{border:1px solid var(--line)!important;border-radius:10px!important;background-color:var(--soft)!important}
+.streak,.board,.pilot{border-radius:var(--r)}
+.pickbar{border-radius:var(--r);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#info-dlg{border-top:0;border-radius:22px 22px 0 0}
+.gstats div+div{border-left:1px solid var(--line)}
+.gstats div:last-child{background:rgba(255,180,0,.08)}.gstats div:last-child b{color:var(--hz)}
+.grp-h{border-bottom:1px solid var(--line)}
+.alb-secc button{border:1px solid var(--line);border-radius:999px;background:var(--soft);padding:7px 12px}.alb-secc button[aria-selected="true"]{background:#fff;color:#0a0c10;border-color:#fff}
+.mk-open{border:1px solid var(--line);border-radius:var(--r);background:var(--table-2);color:var(--fg);padding:14px}
+.mk-open span{font-family:var(--f-ui);font-weight:700;letter-spacing:.02em;text-transform:none}.mk-open svg{stroke:var(--hz)}.mk-open b{color:var(--muted)}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
