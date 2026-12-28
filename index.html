@@ -1727,6 +1727,28 @@ html .mini.sel{outline:3px solid var(--go);outline-offset:3px}
 #lobby>.g-hero,#lobby>.bt-arena{justify-self:stretch;max-width:none}#lobby .g-hero{text-align:left}
 .board{background:linear-gradient(135deg,#1a2130,#121720);border:1px solid var(--line);border-bottom:0}
 html .mini:has(.lens) .m-foot .fl{right:42px}html .mini .lens{top:8px;right:8px}
+/* ===== Rediseño fase 5 (28-12-2026): Cazar ===== */
+#cz-hunt{justify-items:stretch;text-align:left;gap:12px}
+#cz-hunt .g-hero{margin-bottom:0}.g-sub b{color:#fff}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.today span{display:grid;justify-items:center;text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:16px;background:var(--table-2);color:var(--muted);font-size:.72rem;line-height:1.2}
+.today b{display:block;font:800 1.6rem/1.1 var(--f-tit);color:#fff;margin:0}
+.cazadia{margin:0;border:1px solid var(--line);border-left:4px solid #ff8a1a;border-radius:16px;background:var(--table-2);padding:12px 14px}
+.cazadia.corona{border-left-color:var(--hz)}
+.cd-ico{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,138,26,.14);font-size:0}
+.corona .cd-ico{background:rgba(255,180,0,.14)}
+.cd-ico svg{width:22px;height:22px;fill:none;stroke:#ff8a1a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.corona .cd-ico svg{stroke:var(--hz)}
+.cazadia b{font-family:var(--f-ui)}.cazadia small{color:var(--muted)}
+.vf{width:100%;aspect-ratio:4/3.4;border-radius:24px;box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(0,0,0,.45);
+  background:radial-gradient(60% 50% at 50% 45%,rgba(255,180,0,.12),transparent 70%),linear-gradient(160deg,#1b2333,#0e1219)}
+.vf-c{border-color:var(--hz);width:34px;height:34px;border-width:4px}
+.vf-ico{width:88px;height:88px;background:var(--hz);color:var(--hz-ink);box-shadow:0 0 0 10px rgba(255,180,0,.15),0 10px 30px rgba(255,180,0,.35)}
+.vf-ico svg{width:40px;height:40px}
+.vf-t{font:italic 900 1.9rem/1 var(--f-tit);letter-spacing:.02em;text-transform:uppercase;margin-top:10px}
+.vf-s{font-size:.85rem;opacity:.65}
+.zone{justify-content:space-between;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--table-2)}
+.zone select{min-width:0}
+.geo-op{justify-content:flex-start;margin:0;max-width:none;padding:0 4px;color:var(--muted)}
 </style>
 <div id="portada" data-estado="cargando" role="dialog" aria-modal="true" aria-label="Bienvenida a Kurcar">
   <h1 class="po-logo">Kurcar</h1>
@@ -1865,7 +1887,8 @@ html .mini:has(.lens) .m-foot .fl{right:42px}html .mini .lens{top:8px;right:8px}
   </section>
 
   <section id="cazar" hidden>
-    <div class="hunt">
+    <div class="hunt" id="cz-hunt">
+      <div class="g-hero"><h2 class="tit">Cazar</h2><p class="g-sub" id="cz-sub"></p></div>
       <div class="today" id="today-bar"></div>
       <div class="cazadia" id="cazadia"></div>
       <div class="cazadia corona" id="coronas" hidden></div>
@@ -3254,7 +3277,8 @@ addEventListener("resize",()=>{if(!$("#rv").hidden)fitReveal()});
 $("#pk-done").onclick=closePack;$("#pk-skip").onclick=()=>{fx(null);$("#pk").classList.remove("go");showSummary()};
 function renderToday(){try{pintarCazaDia()}catch(_){}
   const t=caught().filter(c=>dayKey(c.t)===todayKey()).length,ts=dailyTasks(),done=ts.filter(x=>x.done).length;
-  $("#today-bar").innerHTML=`<span><b>${t}</b> hoy</span><span><b>${rachaJuego()}</b> ${rachaJuego()===1?"día":"días"} de racha 🔥</span><span><b>${done}/${ts.length}</b> retos</span><span title="Fotos de caza que te quedan hoy"><b>${cazasQuedan()}</b> de ${CAZAS_DIA} fotos</span>`;
+  $("#today-bar").innerHTML=`<span><b>${t}</b> ${t===1?"cazado hoy":"cazados hoy"}</span><span><b>${rachaJuego()}</b> ${rachaJuego()===1?"día de racha":"días de racha"}</span><span><b>${done}/${ts.length}</b> retos de hoy</span>`;
+  {const q=cazasQuedan(),z=$("#cz-sub");if(z)z.innerHTML=q?`Te quedan <b>${q} de ${CAZAS_DIA}</b> fotos hoy`:"Hoy ya no te quedan fotos. Mañana, más."}
 }
 
 /* ---------- zonas ---------- */
@@ -3675,7 +3699,7 @@ const normMarca=s=>{const m=String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,""
 function cocheDia(k=todayKey()){const i=x=>Math.floor(seeded("cazadia:"+x)()*MARCAS_CALLE.length);let n=i(k);if(n===i(diaAntes(k)))n=(n+1)%MARCAS_CALLE.length;return MARCAS_CALLE[n]}
 const esMarcaDia=c=>!!c&&normMarca(c.marca)===normMarca(cocheDia());
 function pintarCazaDia(){const el=$("#cazadia");if(!el||!meta)return;const m=cocheDia(),n=caught().filter(c=>dayKey(c.t)===todayKey()&&esMarcaDia(c)).length;
-  el.innerHTML=`<span class="cd-ico" aria-hidden="true">🎯</span><span><b>Coche del día: ${esc(m)}</b><small>Cazar un ${esc(m)} hoy da <b>doble XP</b> (+${XP.caza*2} en vez de +${XP.caza}).${n?` Hoy llevas ${n}.`:""}</small></span>`}
+  el.innerHTML=`<span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></span><span><b>Coche del día: ${esc(m)}</b><small>Cazar un ${esc(m)} hoy da <b>doble XP</b> (+${XP.caza*2} en vez de +${XP.caza}).${n?` Hoy llevas ${n}.`:""}</small></span>`}
 
 const EVENTOS=[
  {id:"alemanes",n:"Fin de semana alemán",de:"alemanes",f:c=>c.pais==="A"},
@@ -4844,7 +4868,7 @@ function crPintar(){const el=$("#coronas");if(!el)return;if(CR.off||!mkActivo()|
   const linea=!z?"":r?(r.yo?`<b>¡${esc(z)} es tuya!</b> Con tu ${esc(r.marca)} ${esc(r.modelo)} (${esc(crRar(r.rareza))}).`
       :`En ${esc(z)} manda <b>${esc(r.apodo)}</b> con un ${esc(r.marca)} ${esc(r.modelo)} (${esc(crRar(r.rareza))}). Caza uno más raro para quitársela.`)
     :`Nadie ha cazado aún en ${esc(z)} esta semana: <b>la corona es del primero</b>.`;
-  el.innerHTML=`<span class="cd-ico" aria-hidden="true">👑</span><span class="cr-txt"><b>Rey del barrio${mias?` · tienes ${mias} ${mias===1?"corona":"coronas"}`:""}<button type="button" class="ib" data-ayuda="corona" aria-label="¿Qué es el rey del barrio?">i</button></b><small>${linea}</small>${R.length?`<button type="button" class="btn ghost small cr-btn" id="cr-todas">Ver las ${R.length} ${R.length===1?"zona":"zonas"} con rey</button>`:""}</span>`;
+  el.innerHTML=`<span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/></svg></span><span class="cr-txt"><b>Rey del barrio${mias?` · tienes ${mias} ${mias===1?"corona":"coronas"}`:""}<button type="button" class="ib" data-ayuda="corona" aria-label="¿Qué es el rey del barrio?">i</button></b><small>${linea}</small>${R.length?`<button type="button" class="btn ghost small cr-btn" id="cr-todas">Ver las ${R.length} ${R.length===1?"zona":"zonas"} con rey</button>`:""}</span>`;
   const b=$("#cr-todas");if(b)b.onclick=()=>ayuda("coronas")}
 function crLobby(){crPintar();if(mkActivo()&&!CR.carga&&!CR.off&&Date.now()-CR.hecho>60000)crCargar()}
 try{$("#zona").addEventListener("change",crPintar)}catch(_){}
