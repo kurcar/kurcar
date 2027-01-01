@@ -7,14 +7,9 @@ Proyecto: "kurcar" en https://supabase.com/dashboard.
 Todos se pueden volver a ejecutar sin romper nada.
 
 Hecho el 19-12-2026: social.sql, recuperar.sql, matriculas.sql, avisos.sql, función kurcar-avisos (con "Verify JWT" apagado),
-kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 28-12-2026 (hasta el Audi A3 1.9 TDI). coronas.sql pegado el 28-12-2026.
+kurcar-ia actualizada (busca en Google) y contraseña mínima de 8. garajes.sql pegado el 20-12-2026. Catálogo pegado el 28-12-2026 (hasta el Audi A3 1.9 TDI). coronas.sql pegado el 28-12-2026. fotos.sql pegado el 01-01-2027 (kurcar_uso funciona).
 
 ## Pendiente
-
-0. **`supabase/fotos.sql`** (01-01-2027, IMPORTANTE para que aguante con muchos jugadores; 2 minutos): pegarlo entero
-   en el Editor SQL y darle a Run. Crea la "caja" de fotos de las cazas (Storage → bucket `cazas`) y sus reglas.
-   Mientras no esté, el juego sigue igual que antes (foto dentro de la carta). Comprobar: `select * from kurcar_uso();`
-   → sale una tabla con jugadores, tamaño de la base de datos y de las fotos.
 
 1. **Entrar con Google** (opcional, aplazado por Pedro el 20-12-2026; 20-30 min con el Mac). Antes, decidir el email de contacto
    que verán los jugadores (recomendado: un Gmail solo para Kurcar, que sirve también para la política de privacidad): crear la "llave" en Google Cloud
