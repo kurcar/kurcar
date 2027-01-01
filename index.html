@@ -2457,7 +2457,7 @@ function picOf(c){return esc(fotoSegura(c.foto)||(PHOTOS[pkey(c)]?PHOTOS[pkey(c)
 function limpiaCarta(c){
   const lim=v=>typeof v==="string"?v.replace(/[<>`]/g,"").replace(/"/g,"”"):Array.isArray(v)?v.map(lim):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[lim(k),lim(x)])):v;
   if(!c||typeof c!=="object"||Array.isArray(c))return {};
-  const foto=fotoSegura(c.foto),o=lim(c);delete o.foto;if(foto)o.foto=foto;return o}
+  const foto=fotoSegura(c.foto),fn=fnSeguro(c.fn),o=lim(c);delete o.foto;delete o.fn;if(foto)o.foto=foto;if(fn)o.fn=fn;return o}
 function revOf(c){if(c.reverso)return [c.reverso,Array.isArray(c.curiosidades)?c.curiosidades:[]];return REV[(c.marca+" "+c.modelo).trim()]||null}
 const ERAS=[["cl","Clásico"],["70","Años 70"],["80","Años 80"],["90","Años 90"],["00","Años 2000"],["ac","Actual"]];
 function eraOf(c){const y=+c.anio||0;return !y||y>=2010?ERAS[5]:y<1970?ERAS[0]:y<1980?ERAS[1]:y<1990?ERAS[2]:y<2000?ERAS[3]:ERAS[4]}
@@ -2652,6 +2652,58 @@ const iaGemini={async json(prompt,opts={}){
    que con Gemini no se hacen para no gastar los usos diarios del jugador. */
 async function obtenerIA(fondo){try{const s=await window.claude?.use?.("sample");if(s)return s}catch(_){}return (!fondo&&sb&&cuenta)?iaGemini:null}
 
+/* ---------- Fotos de las cazas en el almacén de archivos de Supabase (01-01-2027, para que aguante con muchos jugadores) ----------
+   Antes la foto (~150 KB) iba DENTRO de la carta de la nube y llenaba la base de datos gratis (500 MB) con unos pocos miles de cazas.
+   Ahora va al almacén de archivos (bucket "cazas", 1 GB gratis, supabase/fotos.sql) como "<id del jugador>/<id de la carta>.jpg"
+   y en la carta solo queda ese nombre (fn). Cada móvil guarda una copia (FotosCache) para no bajarla cada vez.
+   Si el almacén aún no está preparado en Supabase, todo sigue como antes (foto dentro de la carta). */
+const FN_RE=/^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.jpg$/;
+const fnSeguro=f=>typeof f==="string"&&FN_RE.test(f)?f:"";
+let fotoNubeOff=false;const fotoSubida=new Map(); /* id de carta -> huella de la foto ya subida */
+const huellaFoto=f=>f.length+":"+f.slice(-40);
+const FotosCache={db:null,
+  abrir(){if(this.db)return this.db;this.db=new Promise((ok,ko)=>{try{const r=indexedDB.open("kurcar-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});return this.db},
+  async op(modo,fn){const db=await this.abrir();return new Promise((ok,ko)=>{const t=db.transaction("f",modo),q=fn(t.objectStore("f"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)})},
+  async leer(k){try{return await this.op("readonly",s=>s.get(k))}catch(_){return null}},
+  async poner(k,v){try{await this.op("readwrite",s=>s.put(v,k))}catch(_){}},
+  async quitar(k){try{await this.op("readwrite",s=>s.delete(k))}catch(_){}}};
+function dataABlob(d){const m=/^data:(image\/[a-z]+);base64,(.*)$/.exec(d);const b=atob(m[2]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:m[1]})}
+const blobAData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+const fnDe=id=>cuenta&&/^[A-Za-z0-9_-]{1,64}$/.test(id)?`${cuenta.id}/${id}.jpg`:"";
+/* Sube la foto de una caza. Devuelve su nombre en el almacén, o "" si no se puede (y entonces va dentro de la carta, como antes). */
+async function subirFotoCaza(id,foto){
+  const fn=fnDe(id);if(fotoNubeOff||!fn||!/^data:image\/(jpeg|png|webp);base64,/.test(foto))return "";
+  const h=huellaFoto(foto);if(fotoSubida.get(id)===h)return fn;
+  try{const {error}=await sb.storage.from("cazas").upload(fn,dataABlob(foto),{upsert:true,contentType:foto.slice(5,foto.indexOf(";")),cacheControl:"31536000"});
+    if(error)throw error;fotoSubida.set(id,h);FotosCache.poner(fn,foto);return fn}
+  catch(e){console.warn("Kurcar: la foto se guarda dentro de la carta (almacén de fotos no disponible)",e);if(!/network|fetch/i.test(String(e?.message||e)))fotoNubeOff=true;return ""}}
+/* Después de cargar: baja las fotos que este móvil no tiene, copia a tu carpeta las que te han llegado de otro jugador
+   (partidas a extremo) y pasa al almacén las fotos antiguas que aún iban dentro de la carta (unas pocas cada vez). */
+async function fotosDeFondo(faltan,ajenas,viejas){
+  for(let i=0;i<40&&!mine.length;i++)await new Promise(r=>setTimeout(r,500)); /* espera a que la colección esté puesta */
+  let cambio=false;const pon=(id,foto,fn)=>{for(const c of [mine.find(x=>x.id===id)].filter(Boolean)){if(foto)c.foto=foto;if(fn)c.fn=fn}cambio=true};
+  for(const c of ajenas){if(fotoNubeOff)break;const fn=fnDe(c.id);if(!fn)continue;
+    try{const {error}=await sb.storage.from("cazas").copy(c.fn,fn);if(error)throw error;
+      const m=mine.find(x=>x.id===c.id);if(m){m.fn=fn;const d=copiaPlana(m);delete d.foto;await sb.from("cartas").upsert({user_id:cuenta.id,id:m.id,datos:d,actualizado:new Date().toISOString()})}
+      c.fn=fn;faltan.push(c)}catch(e){console.warn("Kurcar: no se pudo copiar la foto de",c.id,e);faltan.push(c)}}
+  for(let i=0;i<faltan.length;i+=3)await Promise.all(faltan.slice(i,i+3).map(async c=>{
+    try{const {data,error}=await sb.storage.from("cazas").download(c.fn);if(error)throw error;
+      const foto=await blobAData(data);if(!fotoSegura(foto))return;FotosCache.poner(c.fn,foto);fotoSubida.set(c.id,huellaFoto(foto));pon(c.id,foto)}
+    catch(e){console.warn("Kurcar: no se pudo bajar la foto de",c.id,e)}}));
+  for(const c of viejas.slice(0,30)){if(fotoNubeOff)break;const m=mine.find(x=>x.id===c.id);if(m&&fotoSegura(m.foto))try{await AlmacenSupabase.guardarCarta(m)}catch(_){}}
+  if(cambio)try{render()}catch(_){}
+  limpiarFotosSueltas()}
+/* Una vez al día: borra de tu carpeta las fotos de cartas que ya no tienes (con más de 30 días, por si otro jugador aún tiene que copiarla). */
+async function limpiarFotosSueltas(){
+  try{const k="kurcar-fotos-limpias",hoy=new Date().toISOString().slice(0,10);if(fotoNubeOff||!cuenta||localStorage.getItem(k)===hoy)return;localStorage.setItem(k,hoy);
+    const {data,error}=await sb.storage.from("cazas").list(cuenta.id,{limit:1000});if(error||!data)return;
+    const ids=new Set(mine.map(c=>c.id)),lim=Date.now()-30*864e5;
+    const sobran=data.filter(f=>!ids.has(f.name.replace(/\.jpg$/,""))&&Date.parse(f.created_at||0)<lim).map(f=>`${cuenta.id}/${f.name}`);
+    if(sobran.length)await sb.storage.from("cazas").remove(sobran)}catch(_){}}
+/* Al borrar la cuenta: borra antes todas tus fotos del almacén (la base de datos no puede borrarlas sola). */
+async function borrarMisFotos(){try{for(let n=0;n<20;n++){const {data,error}=await sb.storage.from("cazas").list(cuenta.id,{limit:1000});if(error||!data||!data.length)return;
+  await sb.storage.from("cazas").remove(data.map(f=>`${cuenta.id}/${f.name}`))}}catch(_){}}
+
 const AlmacenSupabase={
   nombre:"Supabase",
   async cargar(){
@@ -2663,10 +2715,21 @@ const AlmacenSupabase={
       if(data.length<1000)break}
     const {data:pr,error}=await sb.from("progreso").select("datos").maybeSingle();
     if(error)throw error;
+    /* fotos de las cazas: las que este móvil ya tiene se ponen ya; las demás se bajan después (fotosDeFondo) */
+    const faltan=[],ajenas=[],viejas=[];
+    for(const c of cartas){
+      if(c.fn){const mia=c.fn===fnDe(c.id);if(!c.foto){const f=await FotosCache.leer(c.fn);if(fotoSegura(f)){c.foto=f;fotoSubida.set(c.id,huellaFoto(f))}}
+        if(!mia)ajenas.push(c);else if(!c.foto)faltan.push(c)}
+      else if(fotoSegura(c.foto)&&c.foto.startsWith("data:"))viejas.push(c)}
+    if(faltan.length||ajenas.length||viejas.length)setTimeout(()=>fotosDeFondo(faltan,ajenas,viejas),1500);else setTimeout(limpiarFotosSueltas,5000);
     return {cartas,meta:pr?pr.datos:null}},
-  async guardarCarta(c){const {error}=await sb.from("cartas").upsert({user_id:cuenta.id,id:c.id,datos:copiaPlana(c),actualizado:new Date().toISOString()});if(error)throw error},
-  async borrarCarta(id){const {error}=await sb.from("cartas").delete().eq("id",id);if(error)throw error},
-  async vaciar(ids){for(let i=0;i<ids.length;i+=200){const {error}=await sb.from("cartas").delete().in("id",ids.slice(i,i+200));if(error)throw error}},
+  async guardarCarta(c){const d=copiaPlana(c);
+    if(d.foto&&d.foto.startsWith("data:")){const fn=await subirFotoCaza(c.id,d.foto);if(fn){delete d.foto;d.fn=fn;c.fn=fn}}
+    const {error}=await sb.from("cartas").upsert({user_id:cuenta.id,id:c.id,datos:d,actualizado:new Date().toISOString()});if(error)throw error},
+  async borrarCarta(id){const {error}=await sb.from("cartas").delete().eq("id",id);if(error)throw error;
+    const fn=fnDe(id);if(fn&&!fotoNubeOff){fotoSubida.delete(id);FotosCache.quitar(fn);sb.storage.from("cazas").remove([fn]).catch(()=>{})}},
+  async vaciar(ids){for(let i=0;i<ids.length;i+=200){const {error}=await sb.from("cartas").delete().in("id",ids.slice(i,i+200));if(error)throw error;
+    const fns=ids.slice(i,i+200).map(fnDe).filter(Boolean);if(fns.length&&!fotoNubeOff)sb.storage.from("cazas").remove(fns).catch(()=>{})}},
   async guardarMeta(m){const {error}=await sb.from("progreso").upsert({user_id:cuenta.id,datos:copiaPlana(m),actualizado:new Date().toISOString()});if(error)throw error}
 };
 
@@ -6527,7 +6590,7 @@ async function hacerCuenta(crear,email,pass,avisoCuenta,bs){
   $("#cuenta-borrar").onclick=async()=>{const b=$("#cuenta-borrar"),m=$("#cuenta-msg3");m.hidden=false;m.classList.remove("ok");
     if($("#cuenta-borrar-txt").value.trim().toUpperCase()!=="BORRAR"){m.textContent="Escribe BORRAR en la casilla para confirmar.";return}
     b.disabled=true;m.textContent="Borrando…";
-    try{const {error}=await sb.rpc("kurcar_borrar_cuenta");if(error)throw error;
+    try{await borrarMisFotos();const {error}=await sb.rpc("kurcar_borrar_cuenta");if(error)throw error;
       try{localStorage.removeItem("cdc-cards");localStorage.removeItem("cdc-meta");indexedDB.deleteDatabase("kurcar")}catch(_){}
       try{await sb.auth.signOut({scope:"local"})}catch(_){}
       m.classList.add("ok");m.textContent="Tu cuenta y todos tus datos se han borrado.";setTimeout(()=>location.reload(),1500)}
